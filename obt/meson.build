@@ -81,11 +81,11 @@ obt_dep = declare_dependency(
     include_directories: root_inc,
     dependencies: [glib_dep, xml_dep, x11_dep],
 )
-meson.override_dependency('obt-3.5', obt_dep)
+meson.override_dependency(f'obt-@obt_version@', obt_dep)
 
 pkg.generate(
     libobt,
-    filebase: 'obt-3.5',
+    filebase: f'obt-@obt_version@',
     name: 'Obt',
     description: 'Openbox Toolkit Library',
     version: obt_version,

@@ -89,11 +89,11 @@ obrender_dep = declare_dependency(
     include_directories: root_inc,
     dependencies: [obt_dep, glib_dep, xft_dep, pangoxft_dep, x11_dep],
 )
-meson.override_dependency('obrender-3.5', obrender_dep)
+meson.override_dependency(f'obrender-@rr_version@', obrender_dep)
 
 pkg.generate(
     libobrender,
-    filebase: 'obrender-3.5',
+    filebase: f'obrender-@rr_version@',
     name: 'ObRender',
     description: 'Openbox Render Library',
     version: rr_version,

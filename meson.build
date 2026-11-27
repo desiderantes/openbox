@@ -5,7 +5,7 @@ project(
     license: 'GPL-2.0-or-later',
     meson_version: '>= 1.10.0',
     default_options: [
-        'c_std=gnu23,gnu17',
+        'c_std=gnu23',
         'warning_level=2',
         'b_ndebug=if-release',
     ],
@@ -29,10 +29,10 @@ default_theme = get_option('default-theme')
 # If backwards compatibility has been broken, set *_binary_age and *_interface_age to 0.
 # If you set anything to 0, also bump *_minor_version.
 rr_major_version = 3
-rr_minor_version = 6
-rr_micro_version = 33
-rr_interface_age = 1
-rr_binary_age = 1
+rr_minor_version = 7
+rr_micro_version = 34
+rr_interface_age = 0
+rr_binary_age = 0
 rr_version = f'@rr_major_version@.@rr_minor_version@'
 
 rr_current = rr_micro_version - rr_interface_age
@@ -43,10 +43,10 @@ rr_soversion = f'@rr_current_minus_age@'
 rr_so_version = f'@rr_current_minus_age@.@rr_age@.@rr_revision@'
 
 obt_major_version = 3
-obt_minor_version = 6
-obt_micro_version = 5
-obt_interface_age = 3
-obt_binary_age = 3
+obt_minor_version = 7
+obt_micro_version = 6
+obt_interface_age = 0
+obt_binary_age = 0
 obt_version = f'@obt_major_version@.@obt_minor_version@'
 
 obt_current = obt_micro_version - obt_interface_age

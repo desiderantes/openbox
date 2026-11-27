@@ -13,6 +13,20 @@
     window in a future release (and not focus any other window in its place).
   * Various small bugfixes.
   * Added focus.cycle.bg.color and focus.cycle.border.color theme options.
+  * Migrated the build system from Autotools to Meson and updated minimum
+    compiler and dependency versions (C23, GLib >= 2.88, Pango >= 1.57,
+    libxml2 >= 2.12, X11 >= 1.8).
+  * Modernized GLib usage across obt, obrender, and openbox (retired GSlice,
+    replaced ddparse and custom XDG/path/signal helpers with GKeyFile and
+    GLib/glib-unix APIs, adopted g_autoptr, g_rc_box, and GLib list/string
+    helpers).
+  * Ported obt unit tests to GTest with Meson TAP integration.
+  * Bumped libobrender and libobt ABI versions for 3.7 and enabled hidden
+    default symbol visibility.
+  * Added integer overflow checks for image and mask buffer allocations.
+  * Fixed a heap-use-after-free and memory leaks in client_fake_manage /
+    client_fake_unmanage, a NULL Imlib_Image free, and signed shift overflows
+    found by ASan/UBSan.
 
 3.6.1:
   * Bump ABI version of libobrender that should have been done in 3.6
