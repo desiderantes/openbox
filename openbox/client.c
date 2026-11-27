@@ -545,6 +545,7 @@ ObClient *client_fake_manage(Window window)
     /* do this minimal stuff to figure out the client's decorations */
 
     self = g_new0(ObClient, 1);
+    self->obwin.type = OB_WINDOW_CLASS_CLIENT;
     self->window = window;
 
     client_get_all(self, FALSE);
@@ -732,6 +733,17 @@ void client_fake_unmanage(ObClient *self)
     /* this is all that got allocated to get the decorations */
 
     frame_free(self->frame);
+    g_free(self->wm_command);
+    g_free(self->title);
+    g_free(self->icon_title);
+    g_free(self->original_title);
+    g_free(self->name);
+    g_free(self->class);
+    g_free(self->role);
+    g_free(self->group_name);
+    g_free(self->group_class);
+    g_free(self->client_machine);
+    g_free(self->sm_client_id);
     g_free(self);
 }
 
@@ -2768,9 +2780,14 @@ static void client_calc_layer_internal(ObClient *self)
 void client_calc_layer(ObClient *self)
 {
     GList *it, *fs_start, *fs_end;
+    GList *list;
+
+    if (!self->managed)
+        return;
+
     /* the client_calc_layer_internal calls below modify stacking_list,
        so we have to make a copy to iterate over */
-    GList *list = g_list_copy(stacking_list);
+    list = g_list_copy(stacking_list);
 
     /* skip over stuff above fullscreen layer */
     for (it = list; it; it = g_list_next(it))
@@ -3460,7 +3477,7 @@ void client_fullscreen(ObClient *self, gboolean fs)
        considered "fullscreen" and it affects their layer */
     client_calc_layer(self);
 
-    if (fs) {
+    if (fs && self->managed) {
         /* try focus us when we go into fullscreen mode */
         client_focus(self);
     }

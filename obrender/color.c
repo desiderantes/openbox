@@ -71,7 +71,7 @@ RrColor *RrColorNew(const RrInstance *inst, gint r, gint g, gint b)
     g_assert(g >= 0 && g < 256);
     g_assert(b >= 0 && b < 256);
 
-    key = (r << 24) + (g << 16) + (b << 8);
+    key = (gint)(((guint)r << 24) | ((guint)g << 16) | ((guint)b << 8));
 #ifndef NO_COLOR_CACHE
     if ((out = g_hash_table_lookup(RrColorHash(inst), &key))) {
         out->refcount++;
@@ -287,10 +287,10 @@ void RrIncreaseDepth(const RrInstance *inst, RrPixel32 *data, XImage *im)
                 r = (p32[x] >> RrRedOffset(inst)) & 0xff;
                 g = (p32[x] >> RrGreenOffset(inst)) & 0xff;
                 b = (p32[x] >> RrBlueOffset(inst)) & 0xff;
-                data[x] = (r << RrDefaultRedOffset)
-                    + (g << RrDefaultGreenOffset)
-                    + (b << RrDefaultBlueOffset)
-                    + (0xff << RrDefaultAlphaOffset);
+                data[x] = ((RrPixel32)r << RrDefaultRedOffset)
+                    | ((RrPixel32)g << RrDefaultGreenOffset)
+                    | ((RrPixel32)b << RrDefaultBlueOffset)
+                    | (0xffU << RrDefaultAlphaOffset);
             }
             data += im->width;
             p32 += im->bytes_per_line/4;
@@ -308,10 +308,10 @@ void RrIncreaseDepth(const RrInstance *inst, RrPixel32 *data, XImage *im)
                 b = (p16[x] & RrBlueMask(inst)) >>
                     RrBlueOffset(inst) <<
                     RrBlueShift(inst);
-                data[x] = (r << RrDefaultRedOffset)
-                    + (g << RrDefaultGreenOffset)
-                    + (b << RrDefaultBlueOffset)
-                    + (0xff << RrDefaultAlphaOffset);
+                data[x] = ((RrPixel32)r << RrDefaultRedOffset)
+                    | ((RrPixel32)g << RrDefaultGreenOffset)
+                    | ((RrPixel32)b << RrDefaultBlueOffset)
+                    | (0xffU << RrDefaultAlphaOffset);
             }
             data += im->width;
             p16 += im->bytes_per_line/2;
@@ -324,7 +324,7 @@ void RrIncreaseDepth(const RrInstance *inst, RrPixel32 *data, XImage *im)
         for (y = 0; y < im->height; y++) {
             for (x = 0; x < im->width; x++) {
                 if (!(((p8[x / 8]) >> (x % 8)) & 0x1))
-                    data[x] = 0xff << RrDefaultAlphaOffset; /* black */
+                    data[x] = 0xffU << RrDefaultAlphaOffset; /* black */
                 else
                     data[x] = 0xffffffff; /* white */
             }

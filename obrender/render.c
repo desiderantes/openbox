@@ -576,7 +576,7 @@ gboolean RrPixmapToRGBA(const RrInstance *inst,
         for (i = 0, y = 0; y < ph; ++y) {
             for (x = 0; x < pw; ++x, ++i) {
                 if (!((((unsigned)xm->data[di + x / 8]) >> (x % 8)) & 0x1))
-                    (*data)[i] &= ~(0xff << RrDefaultAlphaOffset);
+                    (*data)[i] &= ~(0xffU << RrDefaultAlphaOffset);
             }
             di += xm->bytes_per_line;
         }

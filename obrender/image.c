@@ -633,7 +633,7 @@ RsvgLoader* LoadWithRsvg(gchar *path,
                 ((r * 256 / (a + 1)) << RrDefaultRedOffset) +
                 ((g * 256 / (a + 1)) << RrDefaultGreenOffset) +
                 ((b * 256 / (a + 1)) << RrDefaultBlueOffset) +
-                (a << RrDefaultAlphaOffset);
+                ((RrPixel32)a << RrDefaultAlphaOffset);
         }
         in_row += in_stride / 4;
         out_row += *width;
