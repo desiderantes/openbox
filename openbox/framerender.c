@@ -46,8 +46,8 @@ void framerender_frame(ObFrame *self)
         gulong px;
 
         px = (self->focused ?
-              RrColorPixel(ob_rr_theme->cb_focused_color) :
-              RrColorPixel(ob_rr_theme->cb_unfocused_color));
+              rr_color_to_pixel(ob_rr_inst, ob_rr_theme->cb_focused_color) :
+              rr_color_to_pixel(ob_rr_inst, ob_rr_theme->cb_unfocused_color));
 
         XSetWindowBackground(obt_display, self->backback, px);
         XClearWindow(obt_display, self->backback);
@@ -68,7 +68,7 @@ void framerender_frame(ObFrame *self)
         XSetWindowBackground(obt_display, self->innerbrb, px);
         XClearWindow(obt_display, self->innerbrb);
 
-        px = RrColorPixel(self->focused ?
+        px = rr_color_to_pixel(ob_rr_inst, self->focused ?
             (self->client->undecorated ?
              ob_rr_theme->frame_undecorated_focused_border_color :
              ob_rr_theme->frame_focused_border_color) :
@@ -118,8 +118,8 @@ void framerender_frame(ObFrame *self)
         /* don't use the separator color for shaded windows */
         if (!self->client->shaded)
             px = (self->focused ?
-                  RrColorPixel(ob_rr_theme->title_separator_focused_color) :
-                  RrColorPixel(ob_rr_theme->title_separator_unfocused_color));
+                  rr_color_to_pixel(ob_rr_inst, ob_rr_theme->title_separator_focused_color) :
+                  rr_color_to_pixel(ob_rr_inst, ob_rr_theme->title_separator_unfocused_color));
 
         XSetWindowBackground(obt_display, self->titlebottom, px);
         XClearWindow(obt_display, self->titlebottom);
@@ -244,36 +244,36 @@ void framerender_frame(ObFrame *self)
         }
         clear = ob_rr_theme->a_clear;
 
-        RrPaint(t, self->title, self->width, ob_rr_theme->title_height);
+        rr_paint(t, self->title, self->width, ob_rr_theme->title_height);
 
         clear->surface.parent = t;
         clear->surface.parenty = 0;
 
         clear->surface.parentx = ob_rr_theme->grip_width;
 
-        RrPaint(clear, self->topresize,
+        rr_paint(clear, self->topresize,
                 self->width - ob_rr_theme->grip_width * 2,
                 ob_rr_theme->paddingy + 1);
 
         clear->surface.parentx = 0;
 
         if (ob_rr_theme->grip_width > 0)
-            RrPaint(clear, self->tltresize,
+            rr_paint(clear, self->tltresize,
                     ob_rr_theme->grip_width, ob_rr_theme->paddingy + 1);
         if (ob_rr_theme->title_height > 0)
-            RrPaint(clear, self->tllresize,
+            rr_paint(clear, self->tllresize,
                     ob_rr_theme->paddingx + 1, ob_rr_theme->title_height);
 
         clear->surface.parentx = self->width - ob_rr_theme->grip_width;
 
         if (ob_rr_theme->grip_width > 0)
-            RrPaint(clear, self->trtresize,
+            rr_paint(clear, self->trtresize,
                     ob_rr_theme->grip_width, ob_rr_theme->paddingy + 1);
 
         clear->surface.parentx = self->width - (ob_rr_theme->paddingx + 1);
 
         if (ob_rr_theme->title_height > 0)
-            RrPaint(clear, self->trrresize,
+            rr_paint(clear, self->trrresize,
                     ob_rr_theme->paddingx + 1, ob_rr_theme->title_height);
 
         /* set parents for any parent relative guys */
@@ -322,7 +322,7 @@ void framerender_frame(ObFrame *self)
         h = (self->focused ?
              ob_rr_theme->a_focused_handle : ob_rr_theme->a_unfocused_handle);
 
-        RrPaint(h, self->handle, self->width, ob_rr_theme->handle_height);
+        rr_paint(h, self->handle, self->width, ob_rr_theme->handle_height);
 
         if (self->decorations & OB_FRAME_DECOR_GRIPS) {
             g = (self->focused ?
@@ -334,13 +334,13 @@ void framerender_frame(ObFrame *self)
             g->surface.parentx = 0;
             g->surface.parenty = 0;
 
-            RrPaint(g, self->lgrip,
+            rr_paint(g, self->lgrip,
                     ob_rr_theme->grip_width, ob_rr_theme->handle_height);
 
             g->surface.parentx = self->width - ob_rr_theme->grip_width;
             g->surface.parenty = 0;
 
-            RrPaint(g, self->rgrip,
+            rr_paint(g, self->rgrip,
                     ob_rr_theme->grip_width, ob_rr_theme->handle_height);
         }
     }
@@ -353,7 +353,7 @@ static void framerender_label(ObFrame *self, RrAppearance *a)
     if (!self->label_on) return;
     /* set the texture's text! */
     a->texture[0].data.text.string = self->client->title;
-    RrPaint(a, self->label, self->label_width, ob_rr_theme->label_height);
+    rr_paint(a, self->label, self->label_width, ob_rr_theme->label_height);
 }
 
 static void framerender_icon(ObFrame *self, RrAppearance *a)
@@ -365,48 +365,48 @@ static void framerender_icon(ObFrame *self, RrAppearance *a)
     icon = client_icon(self->client);
 
     if (icon) {
-        RrAppearanceClearTextures(a);
+        rr_appearance_clear_textures(a);
         a->texture[0].type = RR_TEXTURE_IMAGE;
         a->texture[0].data.image.alpha = 0xff;
         a->texture[0].data.image.image = icon;
     } else {
-        RrAppearanceClearTextures(a);
+        rr_appearance_clear_textures(a);
         a->texture[0].type = RR_TEXTURE_NONE;
     }
 
-    RrPaint(a, self->icon,
+    rr_paint(a, self->icon,
             ob_rr_theme->button_size + 2, ob_rr_theme->button_size + 2);
 }
 
 static void framerender_max(ObFrame *self, RrAppearance *a)
 {
     if (!self->max_on) return;
-    RrPaint(a, self->max, ob_rr_theme->button_size, ob_rr_theme->button_size);
+    rr_paint(a, self->max, ob_rr_theme->button_size, ob_rr_theme->button_size);
 }
 
 static void framerender_iconify(ObFrame *self, RrAppearance *a)
 {
     if (!self->iconify_on) return;
-    RrPaint(a, self->iconify,
+    rr_paint(a, self->iconify,
             ob_rr_theme->button_size, ob_rr_theme->button_size);
 }
 
 static void framerender_desk(ObFrame *self, RrAppearance *a)
 {
     if (!self->desk_on) return;
-    RrPaint(a, self->desk, ob_rr_theme->button_size, ob_rr_theme->button_size);
+    rr_paint(a, self->desk, ob_rr_theme->button_size, ob_rr_theme->button_size);
 }
 
 static void framerender_shade(ObFrame *self, RrAppearance *a)
 {
     if (!self->shade_on) return;
-    RrPaint(a, self->shade,
+    rr_paint(a, self->shade,
             ob_rr_theme->button_size, ob_rr_theme->button_size);
 }
 
 static void framerender_close(ObFrame *self, RrAppearance *a)
 {
     if (!self->close_on) return;
-    RrPaint(a, self->close,
+    rr_paint(a, self->close,
             ob_rr_theme->button_size, ob_rr_theme->button_size);
 }

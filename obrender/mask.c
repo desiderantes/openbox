@@ -21,7 +21,7 @@
 #include "color.h"
 #include "mask.h"
 
-RrPixmapMask *RrPixmapMaskNew(const RrInstance *inst,
+RrPixmapMask *rr_pixmap_mask_new(const RrInstance *inst,
                               gint w, gint h, const gchar *data)
 {
     gsize byte_size;
@@ -37,45 +37,70 @@ RrPixmapMask *RrPixmapMaskNew(const RrInstance *inst,
     m->width = w;
     m->height = h;
     m->data = g_memdup2(data, byte_size);
-    m->mask = XCreateBitmapFromData(RrDisplay(inst), RrRootWindow(inst),
-                                    data, w, h);
     return m;
 }
 
-void RrPixmapMaskFree(RrPixmapMask *m)
+void rr_pixmap_mask_free(RrPixmapMask *m)
 {
     if (m) {
-        XFreePixmap(RrDisplay(m->inst), m->mask);
         g_free(m->data);
         g_free(m);
     }
 }
 
-void RrPixmapMaskDraw(Pixmap p, const RrTextureMask *m, const RrRect *area)
+void
+rr_mask_draw (cairo_t *cr, const RrTextureMask *m, const RrRect *area)
 {
     gint x, y;
-    if (m->mask == NULL) return; /* no mask given */
+    gint w, h;
+    gint row_bytes;
+    cairo_surface_t *surf;
+    guchar *dst;
+    gint stride;
 
-    /* set the clip region */
-    x = area->x + (area->width - m->mask->width) / 2;
-    y = area->y + (area->height - m->mask->height) / 2;
+    if (m->mask == NULL) {
+        return;
+    }
 
-    if (x < 0) x = 0;
-    if (y < 0) y = 0;
+    w = m->mask->width;
+    h = m->mask->height;
+    x = area->x + (area->width - w) / 2;
+    y = area->y + (area->height - h) / 2;
 
-    XSetClipMask(RrDisplay(m->mask->inst), RrColorGC(m->color), m->mask->mask);
-    XSetClipOrigin(RrDisplay(m->mask->inst), RrColorGC(m->color), x, y);
+    if (x < 0) {
+        x = 0;
+    }
+    if (y < 0) {
+        y = 0;
+    }
 
-    /* fill in the clipped region */
-    XFillRectangle(RrDisplay(m->mask->inst), p, RrColorGC(m->color), x, y,
-                   x + m->mask->width, y + m->mask->height);
+    surf = cairo_image_surface_create (CAIRO_FORMAT_A8, w, h);
+    if (cairo_surface_status (surf) != CAIRO_STATUS_SUCCESS) {
+        cairo_surface_destroy (surf);
+        return;
+    }
 
-    /* unset the clip region */
-    XSetClipMask(RrDisplay(m->mask->inst), RrColorGC(m->color), None);
-    XSetClipOrigin(RrDisplay(m->mask->inst), RrColorGC(m->color), 0, 0);
+    row_bytes = (w + 7) / 8;
+    dst = cairo_image_surface_get_data (surf);
+    stride = cairo_image_surface_get_stride (surf);
+
+    for (gint row = 0; row < h; ++row) {
+        const guchar *src_row = (const guchar *)m->mask->data + row * row_bytes;
+        guchar *dst_row = dst + row * stride;
+        for (gint col = 0; col < w; ++col) {
+            dst_row[col] = ((src_row[col / 8] >> (col % 8)) & 0x1) ? 0xff : 0x00;
+        }
+    }
+    cairo_surface_mark_dirty (surf);
+
+    cairo_save (cr);
+    rr_color_set_source (cr, m->color);
+    cairo_mask_surface (cr, surf, x, y);
+    cairo_restore (cr);
+    cairo_surface_destroy (surf);
 }
 
-RrPixmapMask *RrPixmapMaskCopy(const RrPixmapMask *src)
+RrPixmapMask *rr_pixmap_mask_copy(const RrPixmapMask *src)
 {
     gsize byte_size;
     RrPixmapMask *m;
@@ -91,7 +116,5 @@ RrPixmapMask *RrPixmapMaskCopy(const RrPixmapMask *src)
     m->width = src->width;
     m->height = src->height;
     m->data = g_memdup2(src->data, byte_size);
-    m->mask = XCreateBitmapFromData(RrDisplay(m->inst), RrRootWindow(m->inst),
-                                    m->data, m->width, m->height);
     return m;
 }

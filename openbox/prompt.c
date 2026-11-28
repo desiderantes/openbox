@@ -56,11 +56,11 @@ void prompt_startup(gboolean reconfig)
     /* note: this is not a copy, don't free it */
     prompt_a_bg = ob_rr_theme->osd_bg;
 
-    prompt_a_button = RrAppearanceCopy(ob_rr_theme->osd_unpressed_button);
-    prompt_a_focus = RrAppearanceCopy(ob_rr_theme->osd_focused_button);
-    prompt_a_press = RrAppearanceCopy(ob_rr_theme->osd_pressed_button);    
+    prompt_a_button = rr_appearance_copy(ob_rr_theme->osd_unpressed_button);
+    prompt_a_focus = rr_appearance_copy(ob_rr_theme->osd_focused_button);
+    prompt_a_press = rr_appearance_copy(ob_rr_theme->osd_pressed_button);    
 
-    prompt_a_msg = RrAppearanceCopy(ob_rr_theme->osd_hilite_label);
+    prompt_a_msg = rr_appearance_copy(ob_rr_theme->osd_hilite_label);
     prompt_a_msg->texture[0].data.text.flow = TRUE;
 
     if (reconfig) {
@@ -87,10 +87,10 @@ void prompt_shutdown(gboolean reconfig)
         g_assert(prompt_list == NULL);
     }
 
-    RrAppearanceFree(prompt_a_button);
-    RrAppearanceFree(prompt_a_focus);
-    RrAppearanceFree(prompt_a_press);
-    RrAppearanceFree(prompt_a_msg);
+    rr_appearance_free(prompt_a_button);
+    rr_appearance_free(prompt_a_focus);
+    rr_appearance_free(prompt_a_press);
+    rr_appearance_free(prompt_a_msg);
 }
 
 ObPrompt* prompt_new(const gchar *msg, const gchar *title,
@@ -218,7 +218,7 @@ static void prompt_layout(ObPrompt *self)
     gint w, h;
     gint maxw;
 
-    RrMargins(prompt_a_bg, &l, &t, &r, &b);
+    rr_margins(prompt_a_bg, &l, &t, &r, &b);
     l += OUTSIDE_MARGIN;
     t += OUTSIDE_MARGIN;
     r += OUTSIDE_MARGIN;
@@ -237,13 +237,13 @@ static void prompt_layout(ObPrompt *self)
         prompt_a_button->texture[0].data.text.string = self->button[i].text;
         prompt_a_focus->texture[0].data.text.string = self->button[i].text;
         prompt_a_press->texture[0].data.text.string = self->button[i].text;
-        RrMinSize(prompt_a_button, &bw, &bh);
+        rr_min_size(prompt_a_button, &bw, &bh);
         self->button[i].width = bw;
         self->button[i].height = bh;
-        RrMinSize(prompt_a_focus, &bw, &bh);
+        rr_min_size(prompt_a_focus, &bw, &bh);
         self->button[i].width = MAX(self->button[i].width, bw);
         self->button[i].height = MAX(self->button[i].height, bh);
-        RrMinSize(prompt_a_press, &bw, &bh);
+        rr_min_size(prompt_a_press, &bw, &bh);
         self->button[i].width = MAX(self->button[i].width, bw);
         self->button[i].height = MAX(self->button[i].height, bh);
 
@@ -259,7 +259,7 @@ static void prompt_layout(ObPrompt *self)
     /* measure the text message area */
     prompt_a_msg->texture[0].data.text.string = self->msg.text;
     prompt_a_msg->texture[0].data.text.maxwidth = self->msg_wbound;
-    RrMinSize(prompt_a_msg, &self->msg.width, &self->msg.height);
+    rr_min_size(prompt_a_msg, &self->msg.width, &self->msg.height);
 
     /* width and height inside the outer margins */
     w = MAX(self->msg.width, allbuttonsw);
@@ -331,7 +331,7 @@ static void setup_button_focus_tex(ObPromptElement *e, RrAppearance *a,
 
     if (!on) return;
 
-    RrMargins(a, &l, &t, &r, &b);
+    rr_margins(a, &l, &t, &r, &b);
     l += MIN(BUTTON_HMARGIN, BUTTON_VMARGIN) / 2;
     r += MIN(BUTTON_HMARGIN, BUTTON_VMARGIN) / 2;
     t += MIN(BUTTON_HMARGIN, BUTTON_VMARGIN) / 2;
@@ -379,7 +379,7 @@ static void render_button(ObPrompt *self, ObPromptElement *e)
         setup_button_focus_tex(e, a, TRUE);
 
     a->texture[0].data.text.string = e->text;
-    RrPaint(a, e->window, e->width, e->height);
+    rr_paint(a, e->window, e->width, e->height);
 
     /* turn off the keyfocus line so that it doesn't affect size calculations
      */
@@ -391,7 +391,7 @@ static void render_all(ObPrompt *self)
 {
     gint i;
 
-    RrPaint(prompt_a_bg, self->super.window, self->width, self->height);
+    rr_paint(prompt_a_bg, self->super.window, self->width, self->height);
 
     prompt_a_msg->surface.parent = prompt_a_bg;
     prompt_a_msg->surface.parentx = self->msg.x;
@@ -399,7 +399,7 @@ static void render_all(ObPrompt *self)
 
     prompt_a_msg->texture[0].data.text.string = self->msg.text;
     prompt_a_msg->texture[0].data.text.maxwidth = self->msg_wbound;
-    RrPaint(prompt_a_msg, self->msg.window, self->msg.width, self->msg.height);
+    rr_paint(prompt_a_msg, self->msg.window, self->msg.width, self->msg.height);
 
     for (i = 0; i < self->n_buttons; ++i)
         render_button(self, &self->button[i]);

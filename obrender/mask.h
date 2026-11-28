@@ -22,13 +22,15 @@
 
 #include "render.h"
 #include "geom.h"
+#include <cairo.h>
 
-RR_API RrPixmapMask *RrPixmapMaskNew(const RrInstance *inst,
+RR_API RrPixmapMask *rr_pixmap_mask_new(const RrInstance *inst,
                                      gint w, gint h, const gchar *data);
-RR_API void RrPixmapMaskFree(RrPixmapMask *m);
-RR_API RrPixmapMask *RrPixmapMaskCopy(const RrPixmapMask *src);
-RR_API void RrPixmapMaskDraw(Pixmap p, const RrTextureMask *m, const RrRect *area);
+RR_API void rr_pixmap_mask_free(RrPixmapMask *m);
+RR_API RrPixmapMask *rr_pixmap_mask_copy(const RrPixmapMask *src);
+RR_API void rr_mask_draw (cairo_t *cr, const RrTextureMask *m,
+                          const RrRect *area);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrPixmapMask, RrPixmapMaskFree)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrPixmapMask, rr_pixmap_mask_free)
 
 #endif

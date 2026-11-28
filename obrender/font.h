@@ -21,6 +21,7 @@
 #define __font_h
 #include "render.h"
 #include "geom.h"
+#include <cairo.h>
 #include <pango/pango.h>
 
 struct _RrFont {
@@ -32,10 +33,10 @@ struct _RrFont {
     gint descent; /*!< The font's descent in pango-units */
 };
 
-RR_API void RrFontDraw(XftDraw *d, RrTextureText *t, RrRect *position);
+RR_API void rr_font_draw (cairo_t *cr, RrTextureText *t, RrRect *position);
 
-/*! Increment the references for this font, RrFontClose will decrement until 0
+/*! Increment the references for this font, rr_font_close will decrement until 0
   and then really close it */
-RR_API void RrFontRef(RrFont *f);
+RR_API void rr_font_ref(RrFont *f);
 
 #endif /* __font_h */

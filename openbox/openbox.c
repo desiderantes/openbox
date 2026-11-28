@@ -162,14 +162,14 @@ gint main(gint argc, gchar **argv)
 
     ob_screen = DefaultScreen(obt_display);
 
-    ob_rr_inst = RrInstanceNew(obt_display, ob_screen);
+    ob_rr_inst = rr_instance_new(obt_display, ob_screen);
     if (ob_rr_inst == NULL)
         ob_exit_with_error(_("Failed to initialize the obrender library."));
     /* Saving 3 resizes of an RrImage makes a lot of sense for icons, as there
        are generally 3 icon sizes needed: the titlebar icon, the menu icon,
        and the alt-tab icon
     */
-    ob_rr_icons = RrImageCacheNew(3);
+    ob_rr_icons = rr_image_cache_new(3);
 
     XSynchronize(obt_display, xsync);
 
@@ -259,7 +259,7 @@ gint main(gint argc, gchar **argv)
             /* load the theme specified in the rc file */
             {
                 RrTheme *theme;
-                if ((theme = RrThemeNew(ob_rr_inst, config_theme, TRUE,
+                if ((theme = rr_theme_new(ob_rr_inst, config_theme, TRUE,
                                         config_font_activewindow,
                                         config_font_inactivewindow,
                                         config_font_menutitle,
@@ -267,7 +267,7 @@ gint main(gint argc, gchar **argv)
                                         config_font_activeosd,
                                         config_font_inactiveosd)))
                 {
-                    RrThemeFree(ob_rr_theme);
+                    rr_theme_free(ob_rr_theme);
                     ob_rr_theme = theme;
                 }
                 if (ob_rr_theme == NULL)
@@ -392,9 +392,9 @@ gint main(gint argc, gchar **argv)
 
     XSync(obt_display, FALSE);
 
-    RrThemeFree(ob_rr_theme);
-    RrImageCacheUnref(ob_rr_icons);
-    RrInstanceFree(ob_rr_inst);
+    rr_theme_free(ob_rr_theme);
+    rr_image_cache_unref(ob_rr_icons);
+    rr_instance_free(ob_rr_inst);
 
     session_shutdown(being_replaced);
 

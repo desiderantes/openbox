@@ -304,7 +304,7 @@ static void parse_menu_item(xmlNodePtr node, gpointer data)
             if (config_menu_show_icons &&
                 obt_xml_attr_string(node, "icon", &icon))
             {
-                e->data.normal.icon = RrImageNewFromName(ob_rr_icons, icon);
+                e->data.normal.icon = rr_image_new_from_name(ob_rr_icons, icon);
 
                 if (e->data.normal.icon)
                     e->data.normal.icon_alpha = 0xff;
@@ -367,7 +367,7 @@ static void parse_menu(xmlNodePtr node, gpointer data)
         if (config_menu_show_icons &&
             obt_xml_attr_string(node, "icon", &icon))
         {
-            e->data.submenu.icon = RrImageNewFromName(ob_rr_icons, icon);
+            e->data.submenu.icon = rr_image_new_from_name(ob_rr_icons, icon);
 
             if (e->data.submenu.icon)
                 e->data.submenu.icon_alpha = 0xff;
@@ -529,14 +529,14 @@ static void menu_entry_free(ObMenuEntry *self)
 {
     switch (self->type) {
     case OB_MENU_ENTRY_TYPE_NORMAL:
-        RrImageUnref(self->data.normal.icon);
+        rr_image_unref(self->data.normal.icon);
         g_free(self->data.normal.label);
         g_free(self->data.normal.collate_key);
         g_slist_free_full(self->data.normal.actions,
                           (GDestroyNotify)actions_act_unref);
         break;
     case OB_MENU_ENTRY_TYPE_SUBMENU:
-        RrImageUnref(self->data.submenu.icon);
+        rr_image_unref(self->data.submenu.icon);
         g_free(self->data.submenu.name);
         break;
     case OB_MENU_ENTRY_TYPE_SEPARATOR:

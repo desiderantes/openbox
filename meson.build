@@ -107,8 +107,8 @@ add_project_arguments(
     language: 'c',
 )
 pango_dep = dependency('pango', version: '>= 1.57.0')
-pangoxft_dep = dependency('pangoxft', version: '>= 1.57.0')
-xft_dep = dependency('xft', version: '>= 2.3.6')
+pangocairo_dep = dependency('pangocairo', version: '>= 1.57.0')
+cairo_dep = dependency('cairo', version: '>= 1.18.0')
 xml_dep = dependency('libxml-2.0', version: '>= 2.12.0')
 x11_dep = dependency('x11', version: '>= 1.8.0')
 xau_dep = dependency('xau', version: '>= 1.0.11')

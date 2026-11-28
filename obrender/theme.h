@@ -180,14 +180,14 @@ struct _RrTheme {
 
 /*! The font values are all optional. If a NULL is used for any of them, then
   the default font will be used. */
-RR_API RrTheme* RrThemeNew(const RrInstance *inst, const gchar *theme,
+RR_API RrTheme* rr_theme_new(const RrInstance *inst, const gchar *theme,
                            gboolean allow_fallback,
                            RrFont *active_window_font, RrFont *inactive_window_font,
                            RrFont *menu_title_font, RrFont *menu_item_font,
                            RrFont *active_osd_font, RrFont *inactive_osd_font);
-RR_API void RrThemeFree(RrTheme *theme);
+RR_API void rr_theme_free(RrTheme *theme);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrTheme, RrThemeFree)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrTheme, rr_theme_free)
 
 G_END_DECLS
 

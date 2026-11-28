@@ -111,8 +111,8 @@ static Window create_window(Window parent, guint bwidth, gulong mask,
                             XSetWindowAttributes *attr)
 {
     return XCreateWindow(obt_display, parent, 0, 0, 1, 1, bwidth,
-                         RrDepth(ob_rr_inst), InputOutput,
-                         RrVisual(ob_rr_inst), mask, attr);
+                         rr_depth(ob_rr_inst), InputOutput,
+                         rr_visual(ob_rr_inst), mask, attr);
 }
 
 void focus_cycle_popup_startup(gboolean reconfig)
@@ -123,11 +123,11 @@ void focus_cycle_popup_startup(gboolean reconfig)
     single_popup = icon_popup_new();
 
     popup.obwin.type = OB_WINDOW_CLASS_INTERNAL;
-    popup.a_bg = RrAppearanceCopy(ob_rr_theme->osd_bg);
-    popup.a_hilite_text = RrAppearanceCopy(ob_rr_theme->osd_hilite_label);
-    popup.a_text = RrAppearanceCopy(ob_rr_theme->osd_unhilite_label);
-    popup.a_icon = RrAppearanceCopy(ob_rr_theme->a_clear);
-    popup.a_arrow = RrAppearanceCopy(ob_rr_theme->a_clear_tex);
+    popup.a_bg = rr_appearance_copy(ob_rr_theme->osd_bg);
+    popup.a_hilite_text = rr_appearance_copy(ob_rr_theme->osd_hilite_label);
+    popup.a_text = rr_appearance_copy(ob_rr_theme->osd_unhilite_label);
+    popup.a_icon = rr_appearance_copy(ob_rr_theme->a_clear);
+    popup.a_arrow = rr_appearance_copy(ob_rr_theme->a_clear_tex);
 
     popup.a_hilite_text->surface.parent = popup.a_bg;
     popup.a_text->surface.parent = popup.a_bg;
@@ -138,18 +138,18 @@ void focus_cycle_popup_startup(gboolean reconfig)
 
     /* 2 textures. texture[0] is the icon.  texture[1] is the hilight, and
        may or may not be used */
-    RrAppearanceAddTextures(popup.a_icon, 2);
+    rr_appearance_add_textures(popup.a_icon, 2);
 
-    RrAppearanceClearTextures(popup.a_icon);
+    rr_appearance_clear_textures(popup.a_icon);
     popup.a_icon->texture[0].type = RR_TEXTURE_IMAGE;
 
-    RrAppearanceClearTextures(popup.a_arrow);
+    rr_appearance_clear_textures(popup.a_arrow);
     popup.a_arrow->texture[0].type = RR_TEXTURE_MASK;
     popup.a_arrow->texture[0].data.mask.color =
         ob_rr_theme->osd_text_active_color;
 
     attrib.override_redirect = True;
-    attrib.border_pixel=RrColorPixel(ob_rr_theme->osd_border_color);
+    attrib.border_pixel=rr_color_to_pixel(ob_rr_inst, ob_rr_theme->osd_border_color);
     popup.bg = create_window(obt_root(ob_screen), ob_rr_theme->obwidth,
                              CWOverrideRedirect | CWBorderPixel, &attrib);
 
@@ -178,9 +178,9 @@ void focus_cycle_popup_startup(gboolean reconfig)
         gint x, y, o;
 
         tc = ob_rr_theme->osd_text_active_color;
-        color = ((tc->r & 0xff) << RrDefaultRedOffset) +
-            ((tc->g & 0xff) << RrDefaultGreenOffset) +
-            ((tc->b & 0xff) << RrDefaultBlueOffset);
+        color = ((rr_color_red(tc) & 0xff) << RrDefaultRedOffset) +
+            ((rr_color_green(tc) & 0xff) << RrDefaultGreenOffset) +
+            ((rr_color_blue(tc) & 0xff) << RrDefaultBlueOffset);
 
         o = 0;
         for (x = 0; x < HILITE_SIZE; x++)
@@ -209,7 +209,7 @@ void focus_cycle_popup_startup(gboolean reconfig)
 
 static void popup_target_free(ObFocusCyclePopupTarget *t)
 {
-    RrImageUnref(t->icon);
+    rr_image_unref(t->icon);
     g_free(t->text);
     XDestroyWindow(obt_display, t->iconwin);
     XDestroyWindow(obt_display, t->textwin);
@@ -232,11 +232,11 @@ void focus_cycle_popup_shutdown(gboolean reconfig)
     XDestroyWindow(obt_display, popup.icon_mode_text);
     XDestroyWindow(obt_display, popup.bg);
 
-    RrAppearanceFree(popup.a_arrow);
-    RrAppearanceFree(popup.a_icon);
-    RrAppearanceFree(popup.a_hilite_text);
-    RrAppearanceFree(popup.a_text);
-    RrAppearanceFree(popup.a_bg);
+    rr_appearance_free(popup.a_arrow);
+    rr_appearance_free(popup.a_icon);
+    rr_appearance_free(popup.a_hilite_text);
+    rr_appearance_free(popup.a_text);
+    rr_appearance_free(popup.a_bg);
 }
 
 static gboolean popup_setup(ObFocusCyclePopup *p, gboolean create_targets,
@@ -300,7 +300,7 @@ static gboolean popup_setup(ObFocusCyclePopup *p, gboolean create_targets,
 
                 /* measure */
                 p->a_text->texture[0].data.text.string = text;
-                maxwidth = MAX(maxwidth, RrMinWidth(p->a_text));
+                maxwidth = MAX(maxwidth, rr_min_width(p->a_text));
 
                 if (!create_targets) {
                     g_free(text);
@@ -311,7 +311,7 @@ static gboolean popup_setup(ObFocusCyclePopup *p, gboolean create_targets,
                     t->client = ft;
                     t->text = text;
                     t->icon = client_icon(t->client);
-                    RrImageRef(t->icon); /* own the icon so it won't go away */
+                    rr_image_ref(t->icon); /* own the icon so it won't go away */
                     t->iconwin = create_window(p->bg, 0, 0, NULL);
                     t->textwin = create_window(p->bg, 0, 0, NULL);
 
@@ -407,7 +407,7 @@ static void popup_render(ObFocusCyclePopup *p, const ObClient *c)
     screen_area = screen_physical_area_primary(FALSE);
 
     /* get the outside margins */
-    RrMargins(p->a_bg, &ml, &mt, &mr, &mb);
+    rr_margins(p->a_bg, &ml, &mt, &mr, &mb);
 
     /* get our outside borders */
     l = ml + OUTSIDE_BORDER;
@@ -424,9 +424,9 @@ static void popup_render(ObFocusCyclePopup *p, const ObClient *c)
     w = MAX(w, POPUP_WIDTH); /* min width */
 
     /* get the text height */
-    texth = RrMinHeight(p->a_hilite_text);
+    texth = rr_min_height(p->a_hilite_text);
     if (mode == OB_FOCUS_CYCLE_POPUP_MODE_LIST)
-        texth = MAX(MAX(texth, RrMinHeight(p->a_text)), HILITE_SIZE);
+        texth = MAX(MAX(texth, rr_min_height(p->a_text)), HILITE_SIZE);
     else
         texth += TEXT_BORDER * 2;
 
@@ -568,7 +568,7 @@ static void popup_render(ObFocusCyclePopup *p, const ObClient *c)
 
     /* draw the background */
     if (!p->mapped)
-        RrPaint(p->a_bg, p->bg, w, h);
+        rr_paint(p->a_bg, p->bg, w, h);
 
     /* draw the scroll arrows */
     if (!p->mapped && mode == OB_FOCUS_CYCLE_POPUP_MODE_LIST) {
@@ -577,7 +577,7 @@ static void popup_render(ObFocusCyclePopup *p, const ObClient *c)
         p->a_arrow->surface.parent = p->a_bg;
         p->a_arrow->surface.parentx = up_arrow_x;
         p->a_arrow->surface.parenty = up_arrow_y;
-        RrPaint(p->a_arrow, p->list_mode_up, 
+        rr_paint(p->a_arrow, p->list_mode_up, 
                 ob_rr_theme->up_arrow_mask->width,
                 ob_rr_theme->up_arrow_mask->height);
 
@@ -586,7 +586,7 @@ static void popup_render(ObFocusCyclePopup *p, const ObClient *c)
         p->a_arrow->surface.parent = p->a_bg;
         p->a_arrow->surface.parentx = down_arrow_x;
         p->a_arrow->surface.parenty = down_arrow_y;
-        RrPaint(p->a_arrow, p->list_mode_down, 
+        rr_paint(p->a_arrow, p->list_mode_down, 
                 ob_rr_theme->down_arrow_mask->width,
                 ob_rr_theme->down_arrow_mask->height);
     }
@@ -660,7 +660,7 @@ static void popup_render(ObFocusCyclePopup *p, const ObClient *c)
             /* draw the icon */
             p->a_icon->surface.parentx = iconx;
             p->a_icon->surface.parenty = icony;
-            RrPaint(p->a_icon, target->iconwin, HILITE_SIZE, HILITE_SIZE);
+            rr_paint(p->a_icon, target->iconwin, HILITE_SIZE, HILITE_SIZE);
 
             /* draw the text */
             if (mode == OB_FOCUS_CYCLE_POPUP_MODE_LIST ||
@@ -674,7 +674,7 @@ static void popup_render(ObFocusCyclePopup *p, const ObClient *c)
                 text->surface.parenty =
                     mode == OB_FOCUS_CYCLE_POPUP_MODE_ICONS ?
                     icon_mode_texty : list_mode_texty;
-                RrPaint(text,
+                rr_paint(text,
                         (mode == OB_FOCUS_CYCLE_POPUP_MODE_ICONS ?
                          p->icon_mode_text : target->textwin),
                         textw, texth);

@@ -115,7 +115,7 @@ jobs:
             libxau-dev \
             libxcursor-dev \
             libxext-dev \
-            libxft-dev \
+            libcairo2-dev \
             libxinerama-dev \
             libxrandr-dev \
             libsm-dev \

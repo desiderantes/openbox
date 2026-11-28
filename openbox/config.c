@@ -792,12 +792,12 @@ static void parse_theme(xmlNodePtr node, gpointer d)
             g_free(s);
         }
 
-        *font = RrFontOpen(ob_rr_inst, name, size, weight, slant);
+        *font = rr_font_open(ob_rr_inst, name, size, weight, slant);
         g_free(name);
 
         if ((fnode = obt_xml_find_node(n->children, "description"))) {
             gchar *s = obt_xml_node_string(fnode);
-            RrFontDescriptionFromString(*font, s);
+            rr_font_description_from_string(*font, s);
             g_free(s);
         }
     }
@@ -1210,12 +1210,12 @@ void config_shutdown(void)
 
     g_free(config_title_layout);
 
-    RrFontClose(config_font_activewindow);
-    RrFontClose(config_font_inactivewindow);
-    RrFontClose(config_font_menuitem);
-    RrFontClose(config_font_menutitle);
-    RrFontClose(config_font_activeosd);
-    RrFontClose(config_font_inactiveosd);
+    rr_font_close(config_font_activewindow);
+    rr_font_close(config_font_inactivewindow);
+    rr_font_close(config_font_menuitem);
+    rr_font_close(config_font_menutitle);
+    rr_font_close(config_font_activeosd);
+    rr_font_close(config_font_inactiveosd);
 
     g_clear_slist(&config_desktops_names, g_free);
     g_clear_slist(&config_menu_files, g_free);

@@ -51,9 +51,9 @@
   owned by the caller of this function, and not freed afterward.
   This function does not allocate an RrImagePic, and can be used for setting
   up a temporary RrImagePic on the stack.  Such an object would then also
-  not be freed with RrImagePicFree.
+  not be freed with rr_image_pic_free.
 */
-static void RrImagePicInit(RrImagePic *pic, gint w, gint h, RrPixel32 *data)
+static void rr_image_pic_init(RrImagePic *pic, gint w, gint h, RrPixel32 *data)
 {
     gint i;
 
@@ -68,7 +68,7 @@ static void RrImagePicInit(RrImagePic *pic, gint w, gint h, RrPixel32 *data)
 /*! Create a new RrImagePic from some picture data.
   This makes a duplicate of the data.
 */
-static RrImagePic* RrImagePicNew(gint w, gint h, RrPixel32 *data)
+static RrImagePic* rr_image_pic_new(gint w, gint h, RrPixel32 *data)
 {
     RrImagePic *pic;
     gsize npix, nbytes;
@@ -79,7 +79,7 @@ static RrImagePic* RrImagePicNew(gint w, gint h, RrPixel32 *data)
         return NULL;
 
     pic = g_new(RrImagePic, 1);
-    RrImagePicInit(pic, w, h, g_memdup2(data, nbytes));
+    rr_image_pic_init(pic, w, h, g_memdup2(data, nbytes));
     return pic;
 }
 
@@ -87,7 +87,7 @@ static RrImagePic* RrImagePicNew(gint w, gint h, RrPixel32 *data)
 /*! Destroy an RrImagePic.
   This frees the RrImagePic object and everything inside it.
 */
-static void RrImagePicFree(RrImagePic *pic)
+static void rr_image_pic_free(RrImagePic *pic)
 {
     if (pic) {
         g_free(pic->data);
@@ -116,7 +116,7 @@ static void RrImagePicFree(RrImagePic *pic)
 /*! Free an RrImageSet and the stuff inside it.
   This should only occur when there are no more RrImages pointing to the set.
 */
-static void RrImageSetFree(RrImageSet *self)
+static void rr_image_set_free(RrImageSet *self)
 {
     GSList *it;
     gint i;
@@ -136,12 +136,12 @@ static void RrImageSetFree(RrImageSet *self)
            the cache's pic_table as well. */
         for (i = 0; i < self->n_original; ++i) {
             g_hash_table_remove(self->cache->pic_table, self->original[i]);
-            RrImagePicFree(self->original[i]);
+            rr_image_pic_free(self->original[i]);
         }
         g_free(self->original);
         for (i = 0; i < self->n_resized; ++i) {
             g_hash_table_remove(self->cache->pic_table, self->resized[i]);
-            RrImagePicFree(self->resized[i]);
+            rr_image_pic_free(self->resized[i]);
         }
         g_free(self->resized);
 
@@ -157,7 +157,7 @@ static void RrImageSetFree(RrImageSet *self)
    @param original TRUE if the picture is an original, FALSE if it is a resized
      version of another picture in the RrImageSet.
  */
-static void RrImageSetRemovePictureAt(RrImageSet *self, gint i,
+static void rr_image_set_remove_picture_at(RrImageSet *self, gint i,
                                       gboolean original)
 {
     RrImagePic ***list;
@@ -178,7 +178,7 @@ static void RrImageSetRemovePictureAt(RrImageSet *self, gint i,
     g_hash_table_remove(self->cache->pic_table, (*list)[i]);
 
     /* free the picture being removed */
-    RrImagePicFree((*list)[i]);
+    rr_image_pic_free((*list)[i]);
 
     /* copy the elements after the removed one in the array forward one space
        and shrink the array down one size */
@@ -193,7 +193,7 @@ static void RrImageSetRemovePictureAt(RrImageSet *self, gint i,
   Pictures are added to the front of the list, to maintain the ordering of
   newest to oldest.
 */
-static void RrImageSetAddPicture(RrImageSet *self, RrImagePic *pic,
+static void rr_image_set_add_picture(RrImageSet *self, RrImagePic *pic,
                                  gboolean original)
 {
     gint i;
@@ -210,7 +210,7 @@ static void RrImageSetAddPicture(RrImageSet *self, RrImagePic *pic,
             if (self->resized[i]->width == pic->width ||
                 self->resized[i]->height == pic->height)
             {
-                RrImageSetRemovePictureAt(self, i, FALSE);
+                rr_image_set_remove_picture_at(self, i, FALSE);
                 break;
             }
 
@@ -237,13 +237,13 @@ static void RrImageSetAddPicture(RrImageSet *self, RrImagePic *pic,
     g_debug("Adding %s picture to the cache:\n    "
             "Image 0x%lx, w %d h %d Hash %u",
             (*list == self->original ? "ORIGINAL" : "RESIZED"),
-            (gulong)self, pic->width, pic->height, RrImagePicHash(pic));
+            (gulong)self, pic->width, pic->height, rr_image_pic_hash(pic));
 #endif
 */
 }
 
 /*! Merges two image sets, destroying one, and returning the other. */
-RrImageSet* RrImageSetMergeSets(RrImageSet *b, RrImageSet *a)
+RrImageSet* rr_image_set_merge_sets(RrImageSet *b, RrImageSet *a)
 {
     gint a_i, b_i, merged_i;
     RrImagePic **original, **resized;
@@ -302,14 +302,14 @@ RrImageSet* RrImageSetMergeSets(RrImageSet *b, RrImageSet *a)
     tmp = a_i;
     for (; a_i < a->n_resized; ++a_i) {
         g_hash_table_remove(a->cache->pic_table, a->resized[a_i]);
-        RrImagePicFree(a->resized[a_i]);
+        rr_image_pic_free(a->resized[a_i]);
     }
     a->n_resized = tmp;
 
     tmp = b_i;
     for (; b_i < b->n_resized; ++b_i) {
         g_hash_table_remove(a->cache->pic_table, b->resized[b_i]);
-        RrImagePicFree(b->resized[b_i]);
+        rr_image_pic_free(b->resized[b_i]);
     }
     b->n_resized = tmp;
 
@@ -326,7 +326,7 @@ RrImageSet* RrImageSetMergeSets(RrImageSet *b, RrImageSet *a)
        the names and images will be all moved into a, and the merged picture
        lists will be placed in a.  the pictures in a and b are moved to new
        arrays, so the arrays in a and b need to be freed explicitly (the
-       RrImageSetFree function would free the picture data too which we do not
+       rr_image_set_free function would free the picture data too which we do not
        want here). then b can be freed.
     */
 
@@ -359,12 +359,12 @@ RrImageSet* RrImageSetMergeSets(RrImageSet *b, RrImageSet *a)
     a->n_resized = n_resized;
     a->resized = resized;
 
-    RrImageSetFree(b);
+    rr_image_set_free(b);
 
     return a;
 }
 
-static void RrImageSetAddName(RrImageSet *set, const gchar *name)
+static void rr_image_set_add_name(RrImageSet *set, const gchar *name)
 {
     gchar *n;
 
@@ -394,30 +394,30 @@ static void rr_image_free(RrImage *self)
 
     /* free the set as well if there are no images pointing to it */
     if (!set->images)
-        RrImageSetFree(set);
+        rr_image_set_free(set);
 }
 
-void RrImageRef(RrImage *self)
+void rr_image_ref(RrImage *self)
 {
     g_return_if_fail(self != NULL);
     g_rc_box_acquire(self);
 }
 
-void RrImageUnref(RrImage *self)
+void rr_image_unref(RrImage *self)
 {
     if (self)
         g_rc_box_release_full(self, (GDestroyNotify)rr_image_free);
 }
 
 /*! Set function that will be called just before RrImage is destroyed. */
-void RrImageSetDestroyFunc(RrImage *self, RrImageDestroyFunc func,
+void rr_image_set_destroy_func(RrImage *self, RrImageDestroyFunc func,
                            gpointer data)
 {
     self->destroy_func = func;
     self->destroy_data = data;
 }
 
-void RrImageAddFromData(RrImage *self, RrPixel32 *data, gint w, gint h)
+void rr_image_add_from_data(RrImage *self, RrPixel32 *data, gint w, gint h)
 {
     RrImagePic pic, *ppic;
     RrImageSet *set;
@@ -426,17 +426,17 @@ void RrImageAddFromData(RrImage *self, RrPixel32 *data, gint w, gint h)
     g_return_if_fail(data != NULL);
     g_return_if_fail(w > 0 && h > 0);
 
-    RrImagePicInit(&pic, w, h, data);
+    rr_image_pic_init(&pic, w, h, data);
     set = g_hash_table_lookup(self->set->cache->pic_table, &pic);
     if (set)
-        self->set = RrImageSetMergeSets(self->set, set);
+        self->set = rr_image_set_merge_sets(self->set, set);
     else {
-        ppic = RrImagePicNew(w, h, data);
-        RrImageSetAddPicture(self->set, ppic, TRUE);
+        ppic = rr_image_pic_new(w, h, data);
+        rr_image_set_add_picture(self->set, ppic, TRUE);
     }
 }
 
-RrImage* RrImageNewFromData(RrImageCache *cache, RrPixel32 *data,
+RrImage* rr_image_new_from_data(RrImageCache *cache, RrPixel32 *data,
                             gint w, gint h)
 {
     RrImagePic pic, *ppic;
@@ -449,11 +449,11 @@ RrImage* RrImageNewFromData(RrImageCache *cache, RrPixel32 *data,
 
     /* finds a picture in the cache, if it is already in there, and use the
        RrImageSet the picture lives in. */
-    RrImagePicInit(&pic, w, h, data);
+    rr_image_pic_init(&pic, w, h, data);
     set = g_hash_table_lookup(cache->pic_table, &pic);
     if (set) {
         self = set->images->data; /* just grab any RrImage from the list */
-        RrImageRef(self);
+        rr_image_ref(self);
         return self;
     }
 
@@ -466,8 +466,8 @@ RrImage* RrImageNewFromData(RrImageCache *cache, RrPixel32 *data,
     self->set->cache = cache;
     self->set->images = g_slist_append(self->set->images, self);
 
-    ppic = RrImagePicNew(w, h, data);
-    RrImageSetAddPicture(self->set, ppic, TRUE);
+    ppic = rr_image_pic_new(w, h, data);
+    rr_image_set_add_picture(self->set, ppic, TRUE);
 
     return self;
 }
@@ -480,7 +480,7 @@ struct _ImlibLoader
     Imlib_Image img;
 };
 
-void DestroyImlibLoader(ImlibLoader *loader)
+void destroy_imlib_loader(ImlibLoader *loader)
 {
     if (!loader)
         return;
@@ -489,7 +489,7 @@ void DestroyImlibLoader(ImlibLoader *loader)
     g_free(loader);
 }
 
-ImlibLoader* LoadWithImlib(gchar *path,
+ImlibLoader* load_with_imlib(gchar *path,
                            RrPixel32 **pixel_data,
                            gint *width,
                            gint *height)
@@ -528,7 +528,7 @@ struct _RsvgLoader
     RrPixel32 *pixel_data;
 };
 
-void DestroyRsvgLoader(RsvgLoader *loader)
+void destroy_rsvg_loader(RsvgLoader *loader)
 {
     if (!loader)
         return;
@@ -542,7 +542,7 @@ void DestroyRsvgLoader(RsvgLoader *loader)
     g_free(loader);
 }
 
-RsvgLoader* LoadWithRsvg(gchar *path,
+RsvgLoader* load_with_rsvg(gchar *path,
                          RrPixel32 **pixel_data,
                          gint *width,
                          gint *height)
@@ -550,7 +550,7 @@ RsvgLoader* LoadWithRsvg(gchar *path,
     RsvgLoader *loader = g_new0(RsvgLoader, 1);
 
     if (!(loader->handle = rsvg_handle_new_from_file(path, NULL))) {
-        DestroyRsvgLoader(loader);
+        destroy_rsvg_loader(loader);
         return NULL;
     }
 
@@ -577,7 +577,7 @@ RsvgLoader* LoadWithRsvg(gchar *path,
         ++(*height);
 
     if (*width <= 0 || *height <= 0) {
-        DestroyRsvgLoader(loader);
+        destroy_rsvg_loader(loader);
         return NULL;
     }
 
@@ -591,13 +591,13 @@ RsvgLoader* LoadWithRsvg(gchar *path,
     cairo_destroy(context);
 
     if (!success) {
-        DestroyRsvgLoader(loader);
+        destroy_rsvg_loader(loader);
         return NULL;
     }
 
     gsize npix;
     if (!g_size_checked_mul(&npix, (gsize)*width, (gsize)*height)) {
-        DestroyRsvgLoader(loader);
+        destroy_rsvg_loader(loader);
         return NULL;
     }
 
@@ -645,7 +645,7 @@ RsvgLoader* LoadWithRsvg(gchar *path,
 }
 #endif  /* USE_LIBRSVG */
 
-RrImage* RrImageNewFromName(RrImageCache *cache, const gchar *name)
+RrImage* rr_image_new_from_name(RrImageCache *cache, const gchar *name)
 {
     RrImage *self;
     RrImageSet *set;
@@ -667,7 +667,7 @@ RrImage* RrImageNewFromName(RrImageCache *cache, const gchar *name)
     set = g_hash_table_lookup(cache->name_table, name);
     if (set) {
         self = set->images->data;
-        RrImageRef(self);
+        rr_image_ref(self);
         return self;
     }
 
@@ -677,13 +677,13 @@ RrImage* RrImageNewFromName(RrImageCache *cache, const gchar *name)
     loaded = FALSE;
 #if defined(USE_LIBRSVG)
     if (!loaded) {
-        rsvg_loader = LoadWithRsvg(path, &data, &w, &h);
+        rsvg_loader = load_with_rsvg(path, &data, &w, &h);
         loaded = !!rsvg_loader;
     }
 #endif
 #if defined(USE_IMLIB2)
     if (!loaded) {
-        imlib_loader = LoadWithImlib(path, &data, &w, &h);
+        imlib_loader = load_with_imlib(path, &data, &w, &h);
         loaded = !!imlib_loader;
     }
 #endif
@@ -692,10 +692,10 @@ RrImage* RrImageNewFromName(RrImageCache *cache, const gchar *name)
         g_message("Cannot load image \"%s\" from file \"%s\"", name, path);
         g_free(path);
 #if defined(USE_LIBRSVG)
-        DestroyRsvgLoader(rsvg_loader);
+        destroy_rsvg_loader(rsvg_loader);
 #endif
 #if defined(USE_IMLIB2)
-        DestroyImlibLoader(imlib_loader);
+        destroy_imlib_loader(imlib_loader);
 #endif
         return NULL;
     }
@@ -712,14 +712,14 @@ RrImage* RrImageNewFromName(RrImageCache *cache, const gchar *name)
        asosciated with it.
     */
 
-    self = RrImageNewFromData(cache, data, w, h);
-    RrImageSetAddName(self->set, name);
+    self = rr_image_new_from_data(cache, data, w, h);
+    rr_image_set_add_name(self->set, name);
 
 #if defined(USE_LIBRSVG)
-    DestroyRsvgLoader(rsvg_loader);
+    destroy_rsvg_loader(rsvg_loader);
 #endif
 #if defined(USE_IMLIB2)
-    DestroyImlibLoader(imlib_loader);
+    destroy_imlib_loader(imlib_loader);
 #endif
 
     return self;
@@ -736,7 +736,7 @@ RrImage* RrImageNewFromName(RrImageCache *cache, const gchar *name)
   @return Returns a newly allocated RrImagePic object with a new version of the
     image in the requested size (keeping aspect ratio).
 */
-static RrImagePic* ResizeImage(RrPixel32 *src,
+static RrImagePic* resize_image(RrPixel32 *src,
                                gulong srcW, gulong srcH,
                                gulong dstW, gulong dstH)
 {
@@ -842,7 +842,7 @@ static RrImagePic* ResizeImage(RrPixel32 *src,
     }
 
     pic = g_new(RrImagePic, 1);
-    RrImagePicInit(pic, dstW, dstH, dststart);
+    rr_image_pic_init(pic, dstW, dstH, dststart);
 
     return pic;
 }
@@ -850,7 +850,7 @@ static RrImagePic* ResizeImage(RrPixel32 *src,
 /*! This draws an RGBA picture into the target, within the rectangle specified
   by the area parameter.  If the area's size differs from the source's then it
   will be centered within the rectangle */
-void DrawRGBA(RrPixel32 *target, gint target_w, gint target_h,
+void draw_rgba(RrPixel32 *target, gint target_w, gint target_h,
               RrPixel32 *source, gint source_w, gint source_h,
               gint alpha, RrRect *area)
 {
@@ -909,13 +909,13 @@ void DrawRGBA(RrPixel32 *target, gint target_w, gint target_h,
 }
 
 /*! Draw an RGBA texture into a target pixel buffer. */
-void RrImageDrawRGBA(RrPixel32 *target, RrTextureRGBA *rgba,
+void rr_image_draw_rgba(RrPixel32 *target, RrTextureRGBA *rgba,
                      gint target_w, gint target_h,
                      RrRect *area)
 {
     RrImagePic *scaled;
 
-    scaled = ResizeImage(rgba->data, rgba->width, rgba->height,
+    scaled = resize_image(rgba->data, rgba->width, rgba->height,
                          area->width, area->height);
 
     if (scaled) {
@@ -923,13 +923,13 @@ void RrImageDrawRGBA(RrPixel32 *target, RrTextureRGBA *rgba,
             g_warning("Scaling an RGBA! You should avoid this and just make "
                       "it the right size yourself!");
 #endif
-            DrawRGBA(target, target_w, target_h,
+            draw_rgba(target, target_w, target_h,
                      scaled->data, scaled->width, scaled->height,
                      rgba->alpha, area);
-            RrImagePicFree(scaled);
+            rr_image_pic_free(scaled);
     }
     else
-        DrawRGBA(target, target_w, target_h,
+        draw_rgba(target, target_w, target_h,
                  rgba->data, rgba->width, rgba->height,
                  rgba->alpha, area);
 }
@@ -939,7 +939,7 @@ void RrImageDrawRGBA(RrPixel32 *target, RrTextureRGBA *rgba,
   pictures will be resized and used (and stored in the RrImage as a "resized"
   picture).
  */
-void RrImageDrawImage(RrPixel32 *target, RrTextureImage *img,
+void rr_image_draw_image(RrPixel32 *target, RrTextureImage *img,
                       gint target_w, gint target_h,
                       RrRect *area)
 {
@@ -1032,7 +1032,7 @@ void RrImageDrawImage(RrPixel32 *target, RrTextureImage *img,
             min_i = min_aspect_i;
 
         /* resize the original to the given area */
-        pic = ResizeImage(set->original[min_i]->data,
+        pic = resize_image(set->original[min_i]->data,
                           set->original[min_i]->width,
                           set->original[min_i]->height,
                           area->width, area->height);
@@ -1043,7 +1043,7 @@ void RrImageDrawImage(RrPixel32 *target, RrTextureImage *img,
             /* merge this set with the one found in the cache - they are
                apparently the same image !  then next time we won't have to do
                this resizing, we will use the cache_set's pic instead. */
-            set = RrImageSetMergeSets(set, cache_set);
+            set = rr_image_set_merge_sets(set, cache_set);
             free_pic = TRUE;
         }
         else {
@@ -1052,10 +1052,10 @@ void RrImageDrawImage(RrPixel32 *target, RrTextureImage *img,
             while (set->n_resized >= set->cache->max_resized_saved)
                 /* remove the last one (last used one) to make space for
                  adding our resized picture */
-                RrImageSetRemovePictureAt(set, set->n_resized-1, FALSE);
+                rr_image_set_remove_picture_at(set, set->n_resized-1, FALSE);
             if (set->cache->max_resized_saved)
                 /* add it to the resized list */
-                RrImageSetAddPicture(set, pic, FALSE);
+                rr_image_set_add_picture(set, pic, FALSE);
             else
                 free_pic = TRUE; /* don't leak mem! */
         }
@@ -1067,9 +1067,9 @@ void RrImageDrawImage(RrPixel32 *target, RrTextureImage *img,
 
     g_assert(pic != NULL);
 
-    DrawRGBA(target, target_w, target_h,
+    draw_rgba(target, target_w, target_h,
              pic->data, pic->width, pic->height,
              img->alpha, area);
     if (free_pic)
-        RrImagePicFree(pic);
+        rr_image_pic_free(pic);
 }

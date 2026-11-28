@@ -21,8 +21,8 @@
 #ifndef __render_h
 #define __render_h
 
-#include <X11/Xlib.h> /* some platforms dont include this as needed for Xft */
-#include <pango/pangoxft.h>
+#include <X11/Xlib.h>
+#include <pango/pangocairo.h>
 #include <glib.h>
 
 G_BEGIN_DECLS
@@ -162,7 +162,6 @@ struct _RrTextureText {
 
 struct _RrPixmapMask {
     const RrInstance *inst;
-    Pixmap mask;
     gint width;
     gint height;
     gchar *data;
@@ -215,19 +214,18 @@ union _RrTextureData {
 
 struct _RrTexture {
     /* If changing the type of a texture, you should DEFINITELY call
-       RrAppearanceClearTextures() first! */
+       rr_appearance_clear_textures() first! */
     RrTextureType type;
     RrTextureData data;
 };
 
 struct _RrAppearance {
     const RrInstance *inst;
-    
+
     RrSurface surface;
     gint textures;
     RrTexture *texture;
     Pixmap pixmap;
-    XftDraw *xftdraw;
 
     /* cached for internal use */
     gint w, h;
@@ -344,83 +342,86 @@ struct _RrButton {
 #define RrDefaultFontWeight       RR_FONTWEIGHT_NORMAL
 #define RrDefaultFontSlant        RR_FONTSLANT_NORMAL
 
-RR_API RrInstance* RrInstanceNew (Display *display, gint screen);
-RR_API void        RrInstanceFree (RrInstance *inst);
+RR_API RrInstance *rr_instance_new_headless (void);
+RR_API RrInstance* rr_instance_new (Display *display, gint screen);
+RR_API void        rr_instance_free (RrInstance *inst);
 
-RR_API Display* RrDisplay      (const RrInstance *inst);
-RR_API gint     RrScreen       (const RrInstance *inst);
-RR_API Window   RrRootWindow   (const RrInstance *inst);
-RR_API Visual*  RrVisual       (const RrInstance *inst);
-RR_API gint     RrDepth        (const RrInstance *inst);
-RR_API Colormap RrColormap     (const RrInstance *inst);
-RR_API gint     RrRedOffset    (const RrInstance *inst);
-RR_API gint     RrGreenOffset  (const RrInstance *inst);
-RR_API gint     RrBlueOffset   (const RrInstance *inst);
-RR_API gint     RrRedShift     (const RrInstance *inst);
-RR_API gint     RrGreenShift   (const RrInstance *inst);
-RR_API gint     RrBlueShift    (const RrInstance *inst);
-RR_API gint     RrRedMask      (const RrInstance *inst);
-RR_API gint     RrGreenMask    (const RrInstance *inst);
-RR_API gint     RrBlueMask     (const RrInstance *inst);
+RR_API Display* rr_display      (const RrInstance *inst);
+RR_API gint     rr_screen       (const RrInstance *inst);
+RR_API Window   rr_root_window   (const RrInstance *inst);
+RR_API Visual*  rr_visual       (const RrInstance *inst);
+RR_API gint     rr_depth        (const RrInstance *inst);
+RR_API Colormap rr_colormap     (const RrInstance *inst);
+RR_API gint     rr_red_offset    (const RrInstance *inst);
+RR_API gint     rr_green_offset  (const RrInstance *inst);
+RR_API gint     rr_blue_offset   (const RrInstance *inst);
+RR_API gint     rr_red_shift     (const RrInstance *inst);
+RR_API gint     rr_green_shift   (const RrInstance *inst);
+RR_API gint     rr_blue_shift    (const RrInstance *inst);
+RR_API gint     rr_red_mask      (const RrInstance *inst);
+RR_API gint     rr_green_mask    (const RrInstance *inst);
+RR_API gint     rr_blue_mask     (const RrInstance *inst);
 
-RR_API RrColor *RrColorNew   (const RrInstance *inst, gint r, gint g, gint b);
-RR_API RrColor *RrColorCopy  (RrColor *c);
-RR_API RrColor *RrColorParse (const RrInstance *inst, gchar *colorname);
-RR_API void     RrColorFree  (RrColor *in);
+RR_API RrColor *rr_color_new_rgba        (double red, double green, double blue, double alpha);
+RR_API RrColor *rr_color_new          (const RrInstance *inst, gint r, gint g, gint b);
+RR_API RrColor *rr_color_copy         (const RrColor *c);
+RR_API RrColor *rr_color_parse        (const RrInstance *inst, gchar *colorname);
+RR_API void     rr_color_free         (RrColor *in);
 
-RR_API gint     RrColorRed   (const RrColor *c);
-RR_API gint     RrColorGreen (const RrColor *c);
-RR_API gint     RrColorBlue  (const RrColor *c);
-RR_API gulong   RrColorPixel (const RrColor *c);
-RR_API GC       RrColorGC    (RrColor *c);
+RR_API gint     rr_color_red          (const RrColor *c);
+RR_API gint     rr_color_green        (const RrColor *c);
+RR_API gint     rr_color_blue         (const RrColor *c);
+RR_API void     rr_color_set_source (cairo_t *cr, const RrColor *c);
+RR_API gulong   rr_color_to_pixel   (const RrInstance *inst, const RrColor *c);
 
-RR_API RrAppearance *RrAppearanceNew  (const RrInstance *inst, gint numtex);
-RR_API RrAppearance *RrAppearanceCopy (RrAppearance *a);
-RR_API void          RrAppearanceFree (RrAppearance *a);
-RR_API void          RrAppearanceRemoveTextures(RrAppearance *a);
-RR_API void          RrAppearanceAddTextures(RrAppearance *a, gint numtex);
+RR_API RrAppearance *rr_appearance_new  (const RrInstance *inst, gint numtex);
+RR_API RrAppearance *rr_appearance_copy (RrAppearance *a);
+RR_API void          rr_appearance_free (RrAppearance *a);
+RR_API void          rr_appearance_remove_textures(RrAppearance *a);
+RR_API void          rr_appearance_add_textures(RrAppearance *a, gint numtex);
 /*! Always call this when changing the type of a texture in an appearance */
-RR_API void          RrAppearanceClearTextures(RrAppearance *a);
+RR_API void          rr_appearance_clear_textures(RrAppearance *a);
 
-RR_API RrButton *RrButtonNew (const RrInstance *inst);
-RR_API void      RrButtonFree(RrButton *b);
+RR_API RrButton *rr_button_new (const RrInstance *inst);
+RR_API void      rr_button_free(RrButton *b);
 
-RR_API RrFont *RrFontOpen          (const RrInstance *inst, const gchar *name,
+RR_API RrFont *rr_font_open          (const RrInstance *inst, const gchar *name,
                                     gint size, RrFontWeight weight, RrFontSlant slant);
-RR_API RrFont *RrFontOpenDefault   (const RrInstance *inst);
-RR_API void    RrFontClose         (RrFont *f);
+RR_API RrFont *rr_font_open_default   (const RrInstance *inst);
+RR_API void    rr_font_close         (RrFont *f);
 /*! Returns an RrSize, that was allocated with g_new().  Use g_free() to
   free it. */
-RR_API RrSize *RrFontMeasureString (const RrFont *f, const gchar *str,
+RR_API RrSize *rr_font_measure_string (const RrFont *f, const gchar *str,
                                     gint shadow_offset_x, gint shadow_offset_y,
                                     gboolean flow, gint maxwidth);
-RR_API gint    RrFontHeight        (const RrFont *f, gint shadow_offset_y);
-RR_API gint    RrFontMaxCharWidth  (const RrFont *f);
+RR_API gint    rr_font_height        (const RrFont *f, gint shadow_offset_y);
+RR_API gint    rr_font_max_char_width  (const RrFont *f);
 /*! Select a font from a pango description string */
-RR_API void    RrFontDescriptionFromString(RrFont *font, gchar *description);
+RR_API void    rr_font_description_from_string(RrFont *font, gchar *description);
 
+RR_API gboolean rr_appearance_render (RrAppearance *a, gint w, gint h);
 /* Paint into the appearance. The old pixmap is returned (if there was one). It
    is the responsibility of the caller to call XFreePixmap on the return when
    it is non-null. */
-RR_API Pixmap RrPaintPixmap (RrAppearance *a, gint w, gint h);
-RR_API void   RrPaint       (RrAppearance *a, Window win, gint w, gint h);
-RR_API void   RrMinSize     (RrAppearance *a, gint *w, gint *h);
-RR_API gint   RrMinWidth    (RrAppearance *a);
+RR_API Pixmap rr_paint_pixmap (RrAppearance *a, gint w, gint h);
+RR_API void   rr_paint       (RrAppearance *a, Window win, gint w, gint h);
+RR_API void   rr_min_size     (RrAppearance *a, gint *w, gint *h);
+RR_API gint   rr_min_width    (RrAppearance *a);
 /* For text textures, if flow is TRUE, then the string must be set before
    calling this, otherwise it doesn't need to be */
-RR_API gint   RrMinHeight   (RrAppearance *a);
-RR_API void   RrMargins     (RrAppearance *a, gint *l, gint *t, gint *r, gint *b);
+RR_API gint   rr_min_height   (RrAppearance *a);
+RR_API void   rr_margins     (RrAppearance *a, gint *l, gint *t, gint *r, gint *b);
 
-RR_API gboolean RrPixmapToRGBA(const RrInstance *inst,
+RR_API gboolean rr_pixmap_to_rgba(const RrInstance *inst,
                                Pixmap pmap, Pixmap mask,
                                gint *w, gint *h, RrPixel32 **data);
 
 /*! Create a new image cache for RrImages.
   @param max_resized_saved The number of resized copies of an image to save
 */
-RR_API RrImageCache* RrImageCacheNew(gint max_resized_saved);
-RR_API void          RrImageCacheRef(RrImageCache *self);
-RR_API void          RrImageCacheUnref(RrImageCache *self);
+RR_API RrImageCache* rr_image_cache_new(gint max_resized_saved);
+RR_API void          rr_image_cache_ref(RrImageCache *self);
+RR_API void          rr_image_cache_unref(RrImageCache *self);
 
 /*! Create a new image, or return one from the cache that matches.
   @param cache The image cache.
@@ -432,7 +433,7 @@ RR_API void          RrImageCacheUnref(RrImageCache *self);
   @return Returns NULL if unable to load an image by the name and it is not in
     the cache already
 */
-RR_API RrImage* RrImageNewFromName(RrImageCache *cache, const gchar *name);
+RR_API RrImage* rr_image_new_from_name(RrImageCache *cache, const gchar *name);
 
 /*! Create a new image, or return one from the cache that matches.
   @param cache The image cache.
@@ -443,7 +444,7 @@ RR_API RrImage* RrImageNewFromName(RrImageCache *cache, const gchar *name);
   @return Returns NULL if unable to load an image by the name and it is not in
     the cache already
 */
-RR_API RrImage* RrImageNewFromData(RrImageCache *cache, RrPixel32 *data,
+RR_API RrImage* rr_image_new_from_data(RrImageCache *cache, RrPixel32 *data,
                                    gint w, gint h);
 
 /*! Add a new size of a picture to an image.
@@ -453,18 +454,18 @@ RR_API RrImage* RrImageNewFromData(RrImageCache *cache, RrPixel32 *data,
   others in the RrImage - classifying them as being the same logical image at a
   different dimention.
 */
-RR_API void RrImageAddFromData(RrImage *image, RrPixel32 *data, gint w, gint h);
+RR_API void rr_image_add_from_data(RrImage *image, RrPixel32 *data, gint w, gint h);
 
-RR_API void RrImageRef(RrImage *im);
-RR_API void RrImageUnref(RrImage *im);
+RR_API void rr_image_ref(RrImage *im);
+RR_API void rr_image_unref(RrImage *im);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrInstance, RrInstanceFree)
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrColor, RrColorFree)
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrAppearance, RrAppearanceFree)
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrButton, RrButtonFree)
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrFont, RrFontClose)
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrImageCache, RrImageCacheUnref)
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrImage, RrImageUnref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrInstance, rr_instance_free)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrColor, rr_color_free)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrAppearance, rr_appearance_free)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrButton, rr_button_free)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrFont, rr_font_close)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrImageCache, rr_image_cache_unref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrImage, rr_image_unref)
 
 G_END_DECLS
 

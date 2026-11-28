@@ -73,14 +73,14 @@ static RrFont *get_font(RrFont *target, RrFont **default_font,
                         const RrInstance *inst)
 {
     if (target) {
-        RrFontRef(target);
+        rr_font_ref(target);
         return target;
     } else {
         /* Only load the default font once */
         if (*default_font) {
-            RrFontRef(*default_font);
+            rr_font_ref(*default_font);
         } else {
-            *default_font = RrFontOpenDefault(inst);
+            *default_font = rr_font_open_default(inst);
         }
         return *default_font;
     }
@@ -102,7 +102,7 @@ static RrFont *get_font(RrFont *target, RrFont **default_font,
 
 #define READ_MASK_COPY(x_file, x_var, x_copysrc) \
     if (!read_mask(inst, path, x_file, & x_var)) \
-        x_var = RrPixmapMaskCopy(x_copysrc);
+        x_var = rr_pixmap_mask_copy(x_copysrc);
 
 #define READ_APPEARANCE(x_resstr, x_var, x_parrel) \
     if (!read_appearance(db, inst, x_resstr, x_var, x_parrel)) \
@@ -110,23 +110,23 @@ static RrFont *get_font(RrFont *target, RrFont **default_font,
 
 #define READ_APPEARANCE_COPY(x_resstr, x_var, x_parrel, x_defval) \
     if (!read_appearance(db, inst, x_resstr, x_var, x_parrel)) {\
-        RrAppearanceFree(x_var); \
-        x_var = RrAppearanceCopy(x_defval); }
+        rr_appearance_free(x_var); \
+        x_var = rr_appearance_copy(x_defval); }
 
 #define READ_APPEARANCE_COPY_TEXTURES(x_resstr, x_var, x_parrel, x_defval, n_tex) \
     if (!read_appearance(db, inst, x_resstr, x_var, x_parrel)) {\
-        RrAppearanceFree(x_var); \
-        x_var = RrAppearanceCopy(x_defval); \
-        RrAppearanceRemoveTextures(x_var); \
-        RrAppearanceAddTextures(x_var, 5); }
+        rr_appearance_free(x_var); \
+        x_var = rr_appearance_copy(x_defval); \
+        rr_appearance_remove_textures(x_var); \
+        rr_appearance_add_textures(x_var, 5); }
 
 #define READ_APPEARANCE_(x_res1, x_res2, x_var, x_parrel, x_defval) \
     if (!read_appearance(db, inst, x_res1, x_var, x_parrel) && \
         !read_appearance(db, inst, x_res2, x_var, x_parrel)) {\
-        RrAppearanceFree(x_var); \
-        x_var = RrAppearanceCopy(x_defval); }
+        rr_appearance_free(x_var); \
+        x_var = rr_appearance_copy(x_defval); }
 
-RrTheme* RrThemeNew(const RrInstance *inst, const gchar *name,
+RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
                     gboolean allow_fallback,
                     RrFont *active_window_font, RrFont *inactive_window_font,
                     RrFont *menu_title_font, RrFont *menu_item_font,
@@ -164,20 +164,20 @@ RrTheme* RrThemeNew(const RrInstance *inst, const gchar *name,
     }
 
     /* initialize temp reading textures */
-    fbs.focused_disabled = RrAppearanceNew(inst, 1);
-    fbs.unfocused_disabled = RrAppearanceNew(inst, 1);
-    fbs.focused_hover = RrAppearanceNew(inst, 1);
-    fbs.unfocused_hover = RrAppearanceNew(inst, 1);
-    fbs.focused_unpressed_toggled = RrAppearanceNew(inst, 1);
-    fbs.unfocused_unpressed_toggled = RrAppearanceNew(inst, 1);
-    fbs.focused_hover_toggled = RrAppearanceNew(inst, 1);
-    fbs.unfocused_hover_toggled = RrAppearanceNew(inst, 1);
-    fbs.focused_pressed_toggled = RrAppearanceNew(inst, 1);
-    fbs.unfocused_pressed_toggled = RrAppearanceNew(inst, 1);
-    fbs.focused_unpressed = RrAppearanceNew(inst, 1);
-    fbs.focused_pressed = RrAppearanceNew(inst, 1);
-    fbs.unfocused_unpressed = RrAppearanceNew(inst, 1);
-    fbs.unfocused_pressed = RrAppearanceNew(inst, 1);
+    fbs.focused_disabled = rr_appearance_new(inst, 1);
+    fbs.unfocused_disabled = rr_appearance_new(inst, 1);
+    fbs.focused_hover = rr_appearance_new(inst, 1);
+    fbs.unfocused_hover = rr_appearance_new(inst, 1);
+    fbs.focused_unpressed_toggled = rr_appearance_new(inst, 1);
+    fbs.unfocused_unpressed_toggled = rr_appearance_new(inst, 1);
+    fbs.focused_hover_toggled = rr_appearance_new(inst, 1);
+    fbs.unfocused_hover_toggled = rr_appearance_new(inst, 1);
+    fbs.focused_pressed_toggled = rr_appearance_new(inst, 1);
+    fbs.unfocused_pressed_toggled = rr_appearance_new(inst, 1);
+    fbs.focused_unpressed = rr_appearance_new(inst, 1);
+    fbs.focused_pressed = rr_appearance_new(inst, 1);
+    fbs.unfocused_unpressed = rr_appearance_new(inst, 1);
+    fbs.unfocused_pressed = rr_appearance_new(inst, 1);
 
     /* initialize theme */
     theme = g_new0(RrTheme, 1);
@@ -186,45 +186,45 @@ RrTheme* RrThemeNew(const RrInstance *inst, const gchar *name,
     theme->name = g_strdup(name ? name : DEFAULT_THEME);
 
     /* init buttons */
-    theme->btn_max = RrButtonNew(inst);
-    theme->btn_close = RrButtonNew(inst);
-    theme->btn_desk = RrButtonNew(inst);
-    theme->btn_shade = RrButtonNew(inst);
-    theme->btn_iconify = RrButtonNew(inst);
+    theme->btn_max = rr_button_new(inst);
+    theme->btn_close = rr_button_new(inst);
+    theme->btn_desk = rr_button_new(inst);
+    theme->btn_shade = rr_button_new(inst);
+    theme->btn_iconify = rr_button_new(inst);
 
     /* init appearances */
-    theme->a_focused_grip = RrAppearanceNew(inst, 0);
-    theme->a_unfocused_grip = RrAppearanceNew(inst, 0);
-    theme->a_focused_title = RrAppearanceNew(inst, 0);
-    theme->a_unfocused_title = RrAppearanceNew(inst, 0);
-    theme->a_focused_label = RrAppearanceNew(inst, 1);
-    theme->a_unfocused_label = RrAppearanceNew(inst, 1);
-    theme->a_icon = RrAppearanceNew(inst, 1);
-    theme->a_focused_handle = RrAppearanceNew(inst, 0);
-    theme->a_unfocused_handle = RrAppearanceNew(inst, 0);
-    theme->a_menu = RrAppearanceNew(inst, 0);
-    theme->a_menu_title = RrAppearanceNew(inst, 0);
-    theme->a_menu_text_title = RrAppearanceNew(inst, 1);
-    theme->a_menu_normal = RrAppearanceNew(inst, 0);
-    theme->a_menu_selected = RrAppearanceNew(inst, 0);
-    theme->a_menu_disabled = RrAppearanceNew(inst, 0);
+    theme->a_focused_grip = rr_appearance_new(inst, 0);
+    theme->a_unfocused_grip = rr_appearance_new(inst, 0);
+    theme->a_focused_title = rr_appearance_new(inst, 0);
+    theme->a_unfocused_title = rr_appearance_new(inst, 0);
+    theme->a_focused_label = rr_appearance_new(inst, 1);
+    theme->a_unfocused_label = rr_appearance_new(inst, 1);
+    theme->a_icon = rr_appearance_new(inst, 1);
+    theme->a_focused_handle = rr_appearance_new(inst, 0);
+    theme->a_unfocused_handle = rr_appearance_new(inst, 0);
+    theme->a_menu = rr_appearance_new(inst, 0);
+    theme->a_menu_title = rr_appearance_new(inst, 0);
+    theme->a_menu_text_title = rr_appearance_new(inst, 1);
+    theme->a_menu_normal = rr_appearance_new(inst, 0);
+    theme->a_menu_selected = rr_appearance_new(inst, 0);
+    theme->a_menu_disabled = rr_appearance_new(inst, 0);
     /* a_menu_disabled_selected is copied from a_menu_selected */
-    theme->a_menu_text_normal = RrAppearanceNew(inst, 1);
-    theme->a_menu_text_selected = RrAppearanceNew(inst, 1);
-    theme->a_menu_text_disabled = RrAppearanceNew(inst, 1);
-    theme->a_menu_text_disabled_selected = RrAppearanceNew(inst, 1);
-    theme->a_menu_bullet_normal = RrAppearanceNew(inst, 1);
-    theme->a_menu_bullet_selected = RrAppearanceNew(inst, 1);
-    theme->a_clear = RrAppearanceNew(inst, 0);
-    theme->a_clear_tex = RrAppearanceNew(inst, 1);
-    theme->osd_bg = RrAppearanceNew(inst, 0);
-    theme->osd_hilite_label = RrAppearanceNew(inst, 1);
-    theme->osd_hilite_bg = RrAppearanceNew(inst, 0);
-    theme->osd_unhilite_label = RrAppearanceNew(inst, 1);
-    theme->osd_unhilite_bg = RrAppearanceNew(inst, 0);
-    theme->osd_unpressed_button = RrAppearanceNew(inst, 1);
-    theme->osd_pressed_button = RrAppearanceNew(inst, 5);
-    theme->osd_focused_button = RrAppearanceNew(inst, 5);
+    theme->a_menu_text_normal = rr_appearance_new(inst, 1);
+    theme->a_menu_text_selected = rr_appearance_new(inst, 1);
+    theme->a_menu_text_disabled = rr_appearance_new(inst, 1);
+    theme->a_menu_text_disabled_selected = rr_appearance_new(inst, 1);
+    theme->a_menu_bullet_normal = rr_appearance_new(inst, 1);
+    theme->a_menu_bullet_selected = rr_appearance_new(inst, 1);
+    theme->a_clear = rr_appearance_new(inst, 0);
+    theme->a_clear_tex = rr_appearance_new(inst, 1);
+    theme->osd_bg = rr_appearance_new(inst, 0);
+    theme->osd_hilite_label = rr_appearance_new(inst, 1);
+    theme->osd_hilite_bg = rr_appearance_new(inst, 0);
+    theme->osd_unhilite_label = rr_appearance_new(inst, 1);
+    theme->osd_unhilite_bg = rr_appearance_new(inst, 0);
+    theme->osd_unpressed_button = rr_appearance_new(inst, 1);
+    theme->osd_pressed_button = rr_appearance_new(inst, 5);
+    theme->osd_focused_button = rr_appearance_new(inst, 5);
 
     /* load the font stuff */
     theme->win_font_focused = get_font(active_window_font,
@@ -276,171 +276,171 @@ RrTheme* RrThemeNew(const RrInstance *inst, const gchar *name,
     READ_COLOR_("window.active.border.color",
                 "border.color",
                 theme->frame_focused_border_color,
-                RrColorNew(inst, 0, 0, 0));
+                rr_color_new(inst, 0, 0, 0));
     READ_COLOR("window.undecorated.active.border.color",
                theme->frame_undecorated_focused_border_color,
-               RrColorCopy(theme->frame_focused_border_color));
+               rr_color_copy(theme->frame_focused_border_color));
     READ_COLOR("window.active.title.separator.color",
                theme->title_separator_focused_color,
-               RrColorCopy(theme->frame_focused_border_color));
+               rr_color_copy(theme->frame_focused_border_color));
 
     READ_COLOR("window.inactive.border.color",
                theme->frame_unfocused_border_color,
-               RrColorCopy(theme->frame_focused_border_color));
+               rr_color_copy(theme->frame_focused_border_color));
 
     READ_COLOR("window.undecorated.inactive.border.color",
                theme->frame_undecorated_unfocused_border_color,
-               RrColorCopy(theme->frame_unfocused_border_color));
+               rr_color_copy(theme->frame_unfocused_border_color));
 
     READ_COLOR("window.inactive.title.separator.color",
                theme->title_separator_unfocused_color,
-               RrColorCopy(theme->frame_unfocused_border_color));
+               rr_color_copy(theme->frame_unfocused_border_color));
 
     READ_COLOR("menu.border.color",
                theme->menu_border_color,
-               RrColorCopy(theme->frame_focused_border_color));
+               rr_color_copy(theme->frame_focused_border_color));
 
     READ_COLOR("osd.border.color", 
                theme->osd_border_color,
-               RrColorCopy(theme->frame_focused_border_color));
+               rr_color_copy(theme->frame_focused_border_color));
 
     READ_COLOR("window.active.client.color",
                theme->cb_focused_color,
-               RrColorNew(inst, 0xff, 0xff, 0xff));
+               rr_color_new(inst, 0xff, 0xff, 0xff));
 
     READ_COLOR("window.inactive.client.color",
                theme->cb_unfocused_color,
-               RrColorNew(inst, 0xff, 0xff, 0xff));
+               rr_color_new(inst, 0xff, 0xff, 0xff));
 
     READ_COLOR("window.active.label.text.color",
                theme->title_focused_color,
-               RrColorNew(inst, 0x0, 0x0, 0x0));
+               rr_color_new(inst, 0x0, 0x0, 0x0));
 
     READ_COLOR("window.inactive.label.text.color",
                theme->title_unfocused_color,
-               RrColorNew(inst, 0xff, 0xff, 0xff));
+               rr_color_new(inst, 0xff, 0xff, 0xff));
 
     READ_COLOR_("osd.active.label.text.color",
                 "osd.label.text.color",
                 theme->osd_text_active_color,
-                RrColorCopy(theme->title_focused_color));
+                rr_color_copy(theme->title_focused_color));
 
     READ_COLOR_("osd.inactive.label.text.color",
                 "osd.label.text.color",
                 theme->osd_text_inactive_color,
-                RrColorCopy(theme->title_unfocused_color));
+                rr_color_copy(theme->title_unfocused_color));
 
     READ_COLOR("window.active.button.unpressed.image.color",
                theme->titlebut_focused_unpressed_color,
-               RrColorNew(inst, 0, 0, 0));
+               rr_color_new(inst, 0, 0, 0));
 
     READ_COLOR("window.inactive.button.unpressed.image.color",
                theme->titlebut_unfocused_unpressed_color,
-               RrColorNew(inst, 0xff, 0xff, 0xff));
+               rr_color_new(inst, 0xff, 0xff, 0xff));
 
     READ_COLOR("window.active.button.pressed.image.color",
                theme->titlebut_focused_pressed_color,
-               RrColorCopy(theme->titlebut_focused_unpressed_color));
+               rr_color_copy(theme->titlebut_focused_unpressed_color));
 
     READ_COLOR("window.inactive.button.pressed.image.color",
                theme->titlebut_unfocused_pressed_color,
-               RrColorCopy(theme->titlebut_unfocused_unpressed_color));
+               rr_color_copy(theme->titlebut_unfocused_unpressed_color));
 
     READ_COLOR("window.active.button.disabled.image.color",
                theme->titlebut_focused_disabled_color,
-               RrColorNew(inst, 0xff, 0xff, 0xff));
+               rr_color_new(inst, 0xff, 0xff, 0xff));
 
     READ_COLOR("window.inactive.button.disabled.image.color",
                theme->titlebut_unfocused_disabled_color,
-               RrColorNew(inst, 0, 0, 0));
+               rr_color_new(inst, 0, 0, 0));
 
     READ_COLOR("window.active.button.hover.image.color",
                theme->titlebut_focused_hover_color,
-               RrColorCopy(theme->titlebut_focused_unpressed_color));
+               rr_color_copy(theme->titlebut_focused_unpressed_color));
 
     READ_COLOR("window.inactive.button.hover.image.color",
                theme->titlebut_unfocused_hover_color,
-               RrColorCopy(theme->titlebut_unfocused_unpressed_color));
+               rr_color_copy(theme->titlebut_unfocused_unpressed_color));
 
     READ_COLOR_("window.active.button.toggled.unpressed.image.color",
                 "window.active.button.toggled.image.color",
                 theme->titlebut_focused_unpressed_toggled_color,
-                RrColorCopy(theme->titlebut_focused_pressed_color));
+                rr_color_copy(theme->titlebut_focused_pressed_color));
 
     READ_COLOR_("window.inactive.button.toggled.unpressed.image.color",
                 "window.inactive.button.toggled.image.color",
                 theme->titlebut_unfocused_unpressed_toggled_color,
-                RrColorCopy(theme->titlebut_unfocused_pressed_color));
+                rr_color_copy(theme->titlebut_unfocused_pressed_color));
 
     READ_COLOR("window.active.button.toggled.hover.image.color",
                theme->titlebut_focused_hover_toggled_color,
-               RrColorCopy(theme->titlebut_focused_unpressed_toggled_color));
+               rr_color_copy(theme->titlebut_focused_unpressed_toggled_color));
 
     READ_COLOR("window.inactive.button.toggled.hover.image.color",
                theme->titlebut_unfocused_hover_toggled_color,
-               RrColorCopy(theme->titlebut_unfocused_unpressed_toggled_color));
+               rr_color_copy(theme->titlebut_unfocused_unpressed_toggled_color));
 
     READ_COLOR("window.active.button.toggled.pressed.image.color",
                theme->titlebut_focused_pressed_toggled_color,
-               RrColorCopy(theme->titlebut_focused_pressed_color));
+               rr_color_copy(theme->titlebut_focused_pressed_color));
 
     READ_COLOR("window.inactive.button.toggled.pressed.image.color",
                theme->titlebut_unfocused_pressed_toggled_color,
-               RrColorCopy(theme->titlebut_unfocused_pressed_color));
+               rr_color_copy(theme->titlebut_unfocused_pressed_color));
 
     READ_COLOR("menu.title.text.color",
                theme->menu_title_color,
-               RrColorNew(inst, 0, 0, 0));
+               rr_color_new(inst, 0, 0, 0));
 
     READ_COLOR("menu.items.text.color",
                theme->menu_color,
-               RrColorNew(inst, 0xff, 0xff, 0xff));
+               rr_color_new(inst, 0xff, 0xff, 0xff));
 
     READ_COLOR("menu.bullet.image.color",
                theme->menu_bullet_color,
-               RrColorCopy(theme->menu_color));
+               rr_color_copy(theme->menu_color));
    
     READ_COLOR("menu.items.disabled.text.color",
                theme->menu_disabled_color,
-               RrColorNew(inst, 0, 0, 0));
+               rr_color_new(inst, 0, 0, 0));
 
     READ_COLOR("menu.items.active.disabled.text.color",
                theme->menu_disabled_selected_color,
-               RrColorCopy(theme->menu_disabled_color));
+               rr_color_copy(theme->menu_disabled_color));
 
     READ_COLOR("menu.items.active.text.color",
                theme->menu_selected_color,
-               RrColorNew(inst, 0, 0, 0));
+               rr_color_new(inst, 0, 0, 0));
 
     READ_COLOR("menu.separator.color",
                theme->menu_sep_color,
-               RrColorCopy(theme->menu_color));
+               rr_color_copy(theme->menu_color));
     
     READ_COLOR("menu.bullet.selected.image.color", 
                theme->menu_bullet_selected_color,
-               RrColorCopy(theme->menu_selected_color));
+               rr_color_copy(theme->menu_selected_color));
 
     READ_COLOR("osd.button.unpressed.text.color",
                theme->osd_unpressed_color,
-               RrColorCopy(theme->osd_text_active_color));
+               rr_color_copy(theme->osd_text_active_color));
     READ_COLOR("osd.button.pressed.text.color",
                theme->osd_pressed_color,
-               RrColorCopy(theme->osd_text_active_color));
+               rr_color_copy(theme->osd_text_active_color));
     READ_COLOR("osd.button.focused.text.color",
                theme->osd_focused_color,
-               RrColorCopy(theme->osd_text_active_color));
+               rr_color_copy(theme->osd_text_active_color));
     READ_COLOR("osd.button.pressed.box.color",
                theme->osd_pressed_lineart,
-               RrColorCopy(theme->titlebut_focused_pressed_color));
+               rr_color_copy(theme->titlebut_focused_pressed_color));
     READ_COLOR("osd.button.focused.box.color",
                theme->osd_focused_lineart,
-               RrColorCopy(theme->titlebut_focused_hover_color));
+               rr_color_copy(theme->titlebut_focused_hover_color));
     READ_COLOR("focus.cycle.bg.color",
                theme->focus_cycle_bg_color,
-               RrColorNew(inst, 0, 0, 0));
+               rr_color_new(inst, 0, 0, 0));
     READ_COLOR("focus.cycle.border.color",
                theme->focus_cycle_border_color,
-               RrColorNew(inst, 0xFF, 0xFF, 0xFF));
+               rr_color_new(inst, 0xFF, 0xFF, 0xFF));
  
     /* load window buttons */
 
@@ -530,17 +530,17 @@ RrTheme* RrThemeNew(const RrInstance *inst, const gchar *name,
     if (!read_mask(inst, path, "bullet.xbm", &theme->menu_bullet_mask))
     {
         guchar data[] = { 0x01, 0x03, 0x07, 0x0f, 0x07, 0x03, 0x01 };
-        theme->menu_bullet_mask = RrPixmapMaskNew(inst, 4, 7, (gchar*)data);
+        theme->menu_bullet_mask = rr_pixmap_mask_new(inst, 4, 7, (gchar*)data);
     }
 
     /* up and down arrows */
     {
         guchar data[] = { 0xfe, 0x00, 0x7c, 0x00, 0x38, 0x00, 0x10, 0x00 };
-        theme->down_arrow_mask = RrPixmapMaskNew(inst, 9, 4, (gchar*)data);
+        theme->down_arrow_mask = rr_pixmap_mask_new(inst, 9, 4, (gchar*)data);
     }
     {
         guchar data[] = { 0x10, 0x00, 0x38, 0x00, 0x7c, 0x00, 0xfe, 0x00 };
-        theme->up_arrow_mask = RrPixmapMaskNew(inst, 9, 4, (gchar*)data);
+        theme->up_arrow_mask = rr_pixmap_mask_new(inst, 9, 4, (gchar*)data);
     }
 
     /* setup the default window icon */
@@ -564,47 +564,47 @@ RrTheme* RrThemeNew(const RrInstance *inst, const gchar *name,
     READ_APPEARANCE("menu.items.active.bg", theme->a_menu_selected, TRUE);
 
     theme->a_menu_disabled_selected =
-        RrAppearanceCopy(theme->a_menu_selected);
+        rr_appearance_copy(theme->a_menu_selected);
 
     /* read appearances for non-decorations (on-screen-display) */
     if (!read_appearance(db, inst, "osd.bg", theme->osd_bg, FALSE))
     {
-        RrAppearanceFree(theme->osd_bg);
-        theme->osd_bg = RrAppearanceCopy(theme->a_focused_title);
+        rr_appearance_free(theme->osd_bg);
+        theme->osd_bg = rr_appearance_copy(theme->a_focused_title);
     }
     if (!read_appearance(db, inst, "osd.active.label.bg",
                          theme->osd_hilite_label, TRUE) &&
         !read_appearance(db, inst, "osd.label.bg",
                          theme->osd_hilite_label, TRUE))
     {
-        RrAppearanceFree(theme->osd_hilite_label);
-        theme->osd_hilite_label = RrAppearanceCopy(theme->a_focused_label);
+        rr_appearance_free(theme->osd_hilite_label);
+        theme->osd_hilite_label = rr_appearance_copy(theme->a_focused_label);
     }
     if (!read_appearance(db, inst, "osd.inactive.label.bg",
                          theme->osd_unhilite_label, TRUE))
     {
-        RrAppearanceFree(theme->osd_unhilite_label);
-        theme->osd_unhilite_label = RrAppearanceCopy(theme->a_unfocused_label);
+        rr_appearance_free(theme->osd_unhilite_label);
+        theme->osd_unhilite_label = rr_appearance_copy(theme->a_unfocused_label);
     }
     /* osd_hilite_fg can't be parentrel */
     if (!read_appearance(db, inst, "osd.hilight.bg",
                          theme->osd_hilite_bg, FALSE))
     {
-        RrAppearanceFree(theme->osd_hilite_bg);
+        rr_appearance_free(theme->osd_hilite_bg);
         if (theme->a_focused_label->surface.grad != RR_SURFACE_PARENTREL)
-            theme->osd_hilite_bg = RrAppearanceCopy(theme->a_focused_label);
+            theme->osd_hilite_bg = rr_appearance_copy(theme->a_focused_label);
         else
-            theme->osd_hilite_bg = RrAppearanceCopy(theme->a_focused_title);
+            theme->osd_hilite_bg = rr_appearance_copy(theme->a_focused_title);
     }
     /* osd_unhilite_fg can't be parentrel either */
     if (!read_appearance(db, inst, "osd.unhilight.bg",
                          theme->osd_unhilite_bg, FALSE))
     {
-        RrAppearanceFree(theme->osd_unhilite_bg);
+        rr_appearance_free(theme->osd_unhilite_bg);
         if (theme->a_unfocused_label->surface.grad != RR_SURFACE_PARENTREL)
-            theme->osd_unhilite_bg=RrAppearanceCopy(theme->a_unfocused_label);
+            theme->osd_unhilite_bg=rr_appearance_copy(theme->a_unfocused_label);
         else
-            theme->osd_unhilite_bg=RrAppearanceCopy(theme->a_unfocused_title);
+            theme->osd_unhilite_bg=rr_appearance_copy(theme->a_unfocused_title);
     }
 
     /* osd buttons */
@@ -649,10 +649,10 @@ RrTheme* RrThemeNew(const RrInstance *inst, const gchar *name,
             j = (i > 0 ? 0 : 255);
             i = ABS(i*255/100);
 
-            theme->title_focused_shadow_color = RrColorNew(inst, j, j, j);
+            theme->title_focused_shadow_color = rr_color_new(inst, j, j, j);
             theme->title_focused_shadow_alpha = i;
         } else {
-            theme->title_focused_shadow_color = RrColorNew(inst, 0, 0, 0);
+            theme->title_focused_shadow_color = rr_color_new(inst, 0, 0, 0);
             theme->title_focused_shadow_alpha = 50;
         }
     }
@@ -684,10 +684,10 @@ RrTheme* RrThemeNew(const RrInstance *inst, const gchar *name,
             j = (i > 0 ? 0 : 255);
             i = ABS(i*255/100);
 
-            theme->osd_text_active_shadow_color = RrColorNew(inst, j, j, j);
+            theme->osd_text_active_shadow_color = rr_color_new(inst, j, j, j);
             theme->osd_text_active_shadow_alpha = i;
         } else {
-            theme->osd_text_active_shadow_color = RrColorNew(inst, 0, 0, 0);
+            theme->osd_text_active_shadow_color = rr_color_new(inst, 0, 0, 0);
             theme->osd_text_active_shadow_alpha = 50;
         }
     } else {
@@ -698,9 +698,9 @@ RrTheme* RrThemeNew(const RrInstance *inst, const gchar *name,
             theme->a_focused_label->texture[0].data.text.shadow_offset_y;
         if (theme->title_focused_shadow_color)
             theme->osd_text_active_shadow_color =
-                RrColorCopy(theme->title_focused_shadow_color);
+                rr_color_copy(theme->title_focused_shadow_color);
         else
-            theme->osd_text_active_shadow_color = RrColorNew(inst, 0, 0, 0);
+            theme->osd_text_active_shadow_color = rr_color_new(inst, 0, 0, 0);
         theme->osd_text_active_shadow_alpha =
             theme->title_focused_shadow_alpha;
     }
@@ -766,10 +766,10 @@ RrTheme* RrThemeNew(const RrInstance *inst, const gchar *name,
             j = (i > 0 ? 0 : 255);
             i = ABS(i*255/100);
 
-            theme->title_unfocused_shadow_color = RrColorNew(inst, j, j, j);
+            theme->title_unfocused_shadow_color = rr_color_new(inst, j, j, j);
             theme->title_unfocused_shadow_alpha = i;
         } else {
-            theme->title_unfocused_shadow_color = RrColorNew(inst, 0, 0, 0);
+            theme->title_unfocused_shadow_color = rr_color_new(inst, 0, 0, 0);
             theme->title_unfocused_shadow_alpha = 50;
         }
     }
@@ -803,10 +803,10 @@ RrTheme* RrThemeNew(const RrInstance *inst, const gchar *name,
             j = (i > 0 ? 0 : 255);
             i = ABS(i*255/100);
 
-            theme->osd_text_inactive_shadow_color = RrColorNew(inst, j, j, j);
+            theme->osd_text_inactive_shadow_color = rr_color_new(inst, j, j, j);
             theme->osd_text_inactive_shadow_alpha = i;
         } else {
-            theme->osd_text_inactive_shadow_color = RrColorNew(inst, 0, 0, 0);
+            theme->osd_text_inactive_shadow_color = rr_color_new(inst, 0, 0, 0);
             theme->osd_text_inactive_shadow_alpha = 50;
         }
     } else {
@@ -817,9 +817,9 @@ RrTheme* RrThemeNew(const RrInstance *inst, const gchar *name,
             theme->a_unfocused_label->texture[0].data.text.shadow_offset_y;
         if (theme->title_unfocused_shadow_color)
             theme->osd_text_inactive_shadow_color =
-                RrColorCopy(theme->title_unfocused_shadow_color);
+                rr_color_copy(theme->title_unfocused_shadow_color);
         else
-            theme->osd_text_inactive_shadow_color = RrColorNew(inst, 0, 0, 0);
+            theme->osd_text_inactive_shadow_color = rr_color_new(inst, 0, 0, 0);
         theme->osd_text_inactive_shadow_alpha =
             theme->title_unfocused_shadow_alpha;
     }
@@ -851,9 +851,9 @@ RrTheme* RrThemeNew(const RrInstance *inst, const gchar *name,
             j = (i > 0 ? 0 : 255);
             i = ABS(i*255/100);
 
-            theme->menu_title_shadow_color = RrColorNew(inst, j, j, j);
+            theme->menu_title_shadow_color = rr_color_new(inst, j, j, j);
         } else {
-            theme->menu_title_shadow_color = RrColorNew(inst, 0, 0, 0);
+            theme->menu_title_shadow_color = rr_color_new(inst, 0, 0, 0);
             i = 50;
         }
 
@@ -917,9 +917,9 @@ RrTheme* RrThemeNew(const RrInstance *inst, const gchar *name,
             j = (i > 0 ? 0 : 255);
             i = ABS(i*255/100);
 
-            theme->menu_text_shadow_color = RrColorNew(inst, j, j, j);
+            theme->menu_text_shadow_color = rr_color_new(inst, j, j, j);
         } else {
-            theme->menu_text_shadow_color = RrColorNew(inst, 0, 0, 0);
+            theme->menu_text_shadow_color = rr_color_new(inst, 0, 0, 0);
             i = 50;
         }
 
@@ -950,23 +950,23 @@ RrTheme* RrThemeNew(const RrInstance *inst, const gchar *name,
     XrmDestroyDatabase(db);
 
     /* set the font heights */
-    theme->win_font_height = RrFontHeight(theme->win_font_focused,
+    theme->win_font_height = rr_font_height(theme->win_font_focused,
         theme->a_focused_label->texture[0].data.text.shadow_offset_y);
     theme->win_font_height =
         MAX(theme->win_font_height,
-            RrFontHeight(theme->win_font_focused,
+            rr_font_height(theme->win_font_focused,
                 theme->a_unfocused_label->texture[0].data.text.shadow_offset_y));
-    theme->menu_title_font_height = RrFontHeight(theme->menu_title_font,
+    theme->menu_title_font_height = rr_font_height(theme->menu_title_font,
         theme->a_menu_text_title->texture[0].data.text.shadow_offset_y);
-    theme->menu_font_height = RrFontHeight(theme->menu_font,
+    theme->menu_font_height = rr_font_height(theme->menu_font,
         theme->a_menu_text_normal->texture[0].data.text.shadow_offset_y);
 
     /* calculate some last extents */
     {
         gint ft, fb, fl, fr, ut, ub, ul, ur;
 
-        RrMargins(theme->a_focused_label, &fl, &ft, &fr, &fb);
-        RrMargins(theme->a_unfocused_label, &ul, &ut, &ur, &ub);
+        rr_margins(theme->a_focused_label, &fl, &ft, &fr, &fb);
+        rr_margins(theme->a_unfocused_label, &ul, &ut, &ur, &ub);
         theme->label_height = theme->win_font_height + MAX(ft + fb, ut + ub);
         theme->label_height += theme->label_height % 2;
 
@@ -975,15 +975,15 @@ RrTheme* RrThemeNew(const RrInstance *inst, const gchar *name,
            right now, so if anyone complains, here is how to keep text from
            going over the title's bevel/border with a padding.width of 0 and a
            bevelless/borderless label
-           RrMargins(theme->a_focused_title, &fl, &ft, &fr, &fb);
-           RrMargins(theme->a_unfocused_title, &ul, &ut, &ur, &ub);
+           rr_margins(theme->a_focused_title, &fl, &ft, &fr, &fb);
+           rr_margins(theme->a_unfocused_title, &ul, &ut, &ur, &ub);
            theme->title_height = theme->label_height +
            MAX(MAX(theme->padding * 2, ft + fb),
            MAX(theme->padding * 2, ut + ub));
         */
         theme->title_height = theme->label_height + theme->paddingy * 2;
 
-        RrMargins(theme->a_menu_title, &ul, &ut, &ur, &ub);
+        rr_margins(theme->a_menu_title, &ul, &ut, &ur, &ub);
         theme->menu_title_label_height = theme->menu_title_font_height+ut+ub;
         theme->menu_title_height = theme->menu_title_label_height +
             theme->paddingy * 2;
@@ -991,130 +991,130 @@ RrTheme* RrThemeNew(const RrInstance *inst, const gchar *name,
     theme->button_size = theme->label_height - 2;
     theme->grip_width = 25;
 
-    RrAppearanceFree(fbs.focused_disabled);
-    RrAppearanceFree(fbs.unfocused_disabled);
-    RrAppearanceFree(fbs.focused_hover);
-    RrAppearanceFree(fbs.unfocused_hover);
-    RrAppearanceFree(fbs.focused_unpressed);
-    RrAppearanceFree(fbs.focused_pressed);
-    RrAppearanceFree(fbs.unfocused_unpressed);
-    RrAppearanceFree(fbs.unfocused_pressed);
-    RrAppearanceFree(fbs.focused_hover_toggled);
-    RrAppearanceFree(fbs.unfocused_hover_toggled);
-    RrAppearanceFree(fbs.focused_unpressed_toggled);
-    RrAppearanceFree(fbs.focused_pressed_toggled);
-    RrAppearanceFree(fbs.unfocused_unpressed_toggled);
-    RrAppearanceFree(fbs.unfocused_pressed_toggled);
+    rr_appearance_free(fbs.focused_disabled);
+    rr_appearance_free(fbs.unfocused_disabled);
+    rr_appearance_free(fbs.focused_hover);
+    rr_appearance_free(fbs.unfocused_hover);
+    rr_appearance_free(fbs.focused_unpressed);
+    rr_appearance_free(fbs.focused_pressed);
+    rr_appearance_free(fbs.unfocused_unpressed);
+    rr_appearance_free(fbs.unfocused_pressed);
+    rr_appearance_free(fbs.focused_hover_toggled);
+    rr_appearance_free(fbs.unfocused_hover_toggled);
+    rr_appearance_free(fbs.focused_unpressed_toggled);
+    rr_appearance_free(fbs.focused_pressed_toggled);
+    rr_appearance_free(fbs.unfocused_unpressed_toggled);
+    rr_appearance_free(fbs.unfocused_pressed_toggled);
 
     return theme;
 }
 
-void RrThemeFree(RrTheme *theme)
+void rr_theme_free(RrTheme *theme)
 {
     if (theme) {
         g_free(theme->name);
 
-        RrButtonFree(theme->btn_max);
-        RrButtonFree(theme->btn_close);
-        RrButtonFree(theme->btn_desk);
-        RrButtonFree(theme->btn_shade);
-        RrButtonFree(theme->btn_iconify);
+        rr_button_free(theme->btn_max);
+        rr_button_free(theme->btn_close);
+        rr_button_free(theme->btn_desk);
+        rr_button_free(theme->btn_shade);
+        rr_button_free(theme->btn_iconify);
 
-        RrColorFree(theme->menu_border_color);
-        RrColorFree(theme->osd_border_color);
-        RrColorFree(theme->frame_focused_border_color);
-        RrColorFree(theme->frame_undecorated_focused_border_color);
-        RrColorFree(theme->frame_unfocused_border_color);
-        RrColorFree(theme->frame_undecorated_unfocused_border_color);
-        RrColorFree(theme->title_separator_focused_color);
-        RrColorFree(theme->title_separator_unfocused_color);
-        RrColorFree(theme->cb_unfocused_color);
-        RrColorFree(theme->cb_focused_color);
-        RrColorFree(theme->title_focused_color);
-        RrColorFree(theme->title_unfocused_color);
-        RrColorFree(theme->titlebut_focused_disabled_color);
-        RrColorFree(theme->titlebut_unfocused_disabled_color);
-        RrColorFree(theme->titlebut_focused_hover_color);
-        RrColorFree(theme->titlebut_unfocused_hover_color);
-        RrColorFree(theme->titlebut_focused_hover_toggled_color);
-        RrColorFree(theme->titlebut_unfocused_hover_toggled_color);
-        RrColorFree(theme->titlebut_focused_pressed_toggled_color);
-        RrColorFree(theme->titlebut_unfocused_pressed_toggled_color);
-        RrColorFree(theme->titlebut_focused_unpressed_toggled_color);
-        RrColorFree(theme->titlebut_unfocused_unpressed_toggled_color);
-        RrColorFree(theme->titlebut_focused_pressed_color);
-        RrColorFree(theme->titlebut_unfocused_pressed_color);
-        RrColorFree(theme->titlebut_focused_unpressed_color);
-        RrColorFree(theme->titlebut_unfocused_unpressed_color);
-        RrColorFree(theme->menu_title_color);
-        RrColorFree(theme->menu_sep_color);
-        RrColorFree(theme->menu_color);
-        RrColorFree(theme->menu_bullet_color);
-        RrColorFree(theme->menu_bullet_selected_color);
-        RrColorFree(theme->menu_selected_color);
-        RrColorFree(theme->menu_disabled_color);
-        RrColorFree(theme->menu_disabled_selected_color);
-        RrColorFree(theme->title_focused_shadow_color);
-        RrColorFree(theme->title_unfocused_shadow_color);
-        RrColorFree(theme->osd_text_active_color);
-        RrColorFree(theme->osd_text_inactive_color);
-        RrColorFree(theme->osd_text_active_shadow_color);
-        RrColorFree(theme->osd_text_inactive_shadow_color);
-        RrColorFree(theme->osd_pressed_color);
-        RrColorFree(theme->osd_unpressed_color);
-        RrColorFree(theme->osd_focused_color);
-        RrColorFree(theme->osd_pressed_lineart);
-        RrColorFree(theme->osd_focused_lineart);
-        RrColorFree(theme->menu_title_shadow_color);
-        RrColorFree(theme->menu_text_shadow_color);
-        RrColorFree(theme->focus_cycle_bg_color);
-        RrColorFree(theme->focus_cycle_border_color);
+        rr_color_free(theme->menu_border_color);
+        rr_color_free(theme->osd_border_color);
+        rr_color_free(theme->frame_focused_border_color);
+        rr_color_free(theme->frame_undecorated_focused_border_color);
+        rr_color_free(theme->frame_unfocused_border_color);
+        rr_color_free(theme->frame_undecorated_unfocused_border_color);
+        rr_color_free(theme->title_separator_focused_color);
+        rr_color_free(theme->title_separator_unfocused_color);
+        rr_color_free(theme->cb_unfocused_color);
+        rr_color_free(theme->cb_focused_color);
+        rr_color_free(theme->title_focused_color);
+        rr_color_free(theme->title_unfocused_color);
+        rr_color_free(theme->titlebut_focused_disabled_color);
+        rr_color_free(theme->titlebut_unfocused_disabled_color);
+        rr_color_free(theme->titlebut_focused_hover_color);
+        rr_color_free(theme->titlebut_unfocused_hover_color);
+        rr_color_free(theme->titlebut_focused_hover_toggled_color);
+        rr_color_free(theme->titlebut_unfocused_hover_toggled_color);
+        rr_color_free(theme->titlebut_focused_pressed_toggled_color);
+        rr_color_free(theme->titlebut_unfocused_pressed_toggled_color);
+        rr_color_free(theme->titlebut_focused_unpressed_toggled_color);
+        rr_color_free(theme->titlebut_unfocused_unpressed_toggled_color);
+        rr_color_free(theme->titlebut_focused_pressed_color);
+        rr_color_free(theme->titlebut_unfocused_pressed_color);
+        rr_color_free(theme->titlebut_focused_unpressed_color);
+        rr_color_free(theme->titlebut_unfocused_unpressed_color);
+        rr_color_free(theme->menu_title_color);
+        rr_color_free(theme->menu_sep_color);
+        rr_color_free(theme->menu_color);
+        rr_color_free(theme->menu_bullet_color);
+        rr_color_free(theme->menu_bullet_selected_color);
+        rr_color_free(theme->menu_selected_color);
+        rr_color_free(theme->menu_disabled_color);
+        rr_color_free(theme->menu_disabled_selected_color);
+        rr_color_free(theme->title_focused_shadow_color);
+        rr_color_free(theme->title_unfocused_shadow_color);
+        rr_color_free(theme->osd_text_active_color);
+        rr_color_free(theme->osd_text_inactive_color);
+        rr_color_free(theme->osd_text_active_shadow_color);
+        rr_color_free(theme->osd_text_inactive_shadow_color);
+        rr_color_free(theme->osd_pressed_color);
+        rr_color_free(theme->osd_unpressed_color);
+        rr_color_free(theme->osd_focused_color);
+        rr_color_free(theme->osd_pressed_lineart);
+        rr_color_free(theme->osd_focused_lineart);
+        rr_color_free(theme->menu_title_shadow_color);
+        rr_color_free(theme->menu_text_shadow_color);
+        rr_color_free(theme->focus_cycle_bg_color);
+        rr_color_free(theme->focus_cycle_border_color);
 
         g_free(theme->def_win_icon);
         
-        RrPixmapMaskFree(theme->menu_bullet_mask);
-        RrPixmapMaskFree(theme->down_arrow_mask);
-        RrPixmapMaskFree(theme->up_arrow_mask);
+        rr_pixmap_mask_free(theme->menu_bullet_mask);
+        rr_pixmap_mask_free(theme->down_arrow_mask);
+        rr_pixmap_mask_free(theme->up_arrow_mask);
 
-        RrFontClose(theme->win_font_focused);
-        RrFontClose(theme->win_font_unfocused);
-        RrFontClose(theme->menu_title_font);
-        RrFontClose(theme->menu_font);
-        RrFontClose(theme->osd_font_hilite);
-        RrFontClose(theme->osd_font_unhilite);
+        rr_font_close(theme->win_font_focused);
+        rr_font_close(theme->win_font_unfocused);
+        rr_font_close(theme->menu_title_font);
+        rr_font_close(theme->menu_font);
+        rr_font_close(theme->osd_font_hilite);
+        rr_font_close(theme->osd_font_unhilite);
 
-        RrAppearanceFree(theme->a_focused_grip);
-        RrAppearanceFree(theme->a_unfocused_grip);
-        RrAppearanceFree(theme->a_focused_title);
-        RrAppearanceFree(theme->a_unfocused_title);
-        RrAppearanceFree(theme->a_focused_label);
-        RrAppearanceFree(theme->a_unfocused_label);
-        RrAppearanceFree(theme->a_icon);
-        RrAppearanceFree(theme->a_focused_handle);
-        RrAppearanceFree(theme->a_unfocused_handle);
-        RrAppearanceFree(theme->a_menu);
-        RrAppearanceFree(theme->a_menu_title);
-        RrAppearanceFree(theme->a_menu_text_title);
-        RrAppearanceFree(theme->a_menu_normal);
-        RrAppearanceFree(theme->a_menu_selected);
-        RrAppearanceFree(theme->a_menu_disabled);
-        RrAppearanceFree(theme->a_menu_disabled_selected);
-        RrAppearanceFree(theme->a_menu_text_normal);
-        RrAppearanceFree(theme->a_menu_text_selected);
-        RrAppearanceFree(theme->a_menu_text_disabled);
-        RrAppearanceFree(theme->a_menu_text_disabled_selected);
-        RrAppearanceFree(theme->a_menu_bullet_normal);
-        RrAppearanceFree(theme->a_menu_bullet_selected);
-        RrAppearanceFree(theme->a_clear);
-        RrAppearanceFree(theme->a_clear_tex);
-        RrAppearanceFree(theme->osd_bg);
-        RrAppearanceFree(theme->osd_hilite_bg);
-        RrAppearanceFree(theme->osd_hilite_label);
-        RrAppearanceFree(theme->osd_unhilite_bg);
-        RrAppearanceFree(theme->osd_unhilite_label);
-        RrAppearanceFree(theme->osd_pressed_button);
-        RrAppearanceFree(theme->osd_unpressed_button);
-        RrAppearanceFree(theme->osd_focused_button);
+        rr_appearance_free(theme->a_focused_grip);
+        rr_appearance_free(theme->a_unfocused_grip);
+        rr_appearance_free(theme->a_focused_title);
+        rr_appearance_free(theme->a_unfocused_title);
+        rr_appearance_free(theme->a_focused_label);
+        rr_appearance_free(theme->a_unfocused_label);
+        rr_appearance_free(theme->a_icon);
+        rr_appearance_free(theme->a_focused_handle);
+        rr_appearance_free(theme->a_unfocused_handle);
+        rr_appearance_free(theme->a_menu);
+        rr_appearance_free(theme->a_menu_title);
+        rr_appearance_free(theme->a_menu_text_title);
+        rr_appearance_free(theme->a_menu_normal);
+        rr_appearance_free(theme->a_menu_selected);
+        rr_appearance_free(theme->a_menu_disabled);
+        rr_appearance_free(theme->a_menu_disabled_selected);
+        rr_appearance_free(theme->a_menu_text_normal);
+        rr_appearance_free(theme->a_menu_text_selected);
+        rr_appearance_free(theme->a_menu_text_disabled);
+        rr_appearance_free(theme->a_menu_text_disabled_selected);
+        rr_appearance_free(theme->a_menu_bullet_normal);
+        rr_appearance_free(theme->a_menu_bullet_selected);
+        rr_appearance_free(theme->a_clear);
+        rr_appearance_free(theme->a_clear_tex);
+        rr_appearance_free(theme->osd_bg);
+        rr_appearance_free(theme->osd_hilite_bg);
+        rr_appearance_free(theme->osd_hilite_label);
+        rr_appearance_free(theme->osd_unhilite_bg);
+        rr_appearance_free(theme->osd_unhilite_label);
+        rr_appearance_free(theme->osd_pressed_button);
+        rr_appearance_free(theme->osd_unpressed_button);
+        rr_appearance_free(theme->osd_focused_button);
 
         g_free(theme);
     }
@@ -1227,7 +1227,7 @@ static gboolean read_color(XrmDatabase db, const RrInstance *inst,
         /* retvalue.addr is inside the xrdb database so we can't destroy it
            but we can edit it in place, as g_strstrip does. */
         g_strstrip(retvalue.addr);
-        c = RrColorParse(inst, retvalue.addr);
+        c = rr_color_parse(inst, retvalue.addr);
         if (c != NULL) {
             *value = c;
             ret = TRUE;
@@ -1250,7 +1250,7 @@ static gboolean read_mask(const RrInstance *inst, const gchar *path,
     s = g_build_filename(path, maskname, NULL);
     if (XReadBitmapFileData(s, &w, &h, &b, &hx, &hy) == BitmapSuccess) {
         ret = TRUE;
-        *value = RrPixmapMaskNew(inst, w, h, (gchar*)b);
+        *value = rr_pixmap_mask_new(inst, w, h, (gchar*)b);
         XFree(b);
     }
     g_free(s);
@@ -1350,17 +1350,17 @@ static gboolean read_appearance(XrmDatabase db, const RrInstance *inst,
                          &value->surface.border,
                          allow_trans);
         if (!read_color(db, inst, cname, &value->surface.primary))
-            value->surface.primary = RrColorNew(inst, 0, 0, 0);
+            value->surface.primary = rr_color_new(inst, 0, 0, 0);
         if (!read_color(db, inst, ctoname, &value->surface.secondary))
-            value->surface.secondary = RrColorNew(inst, 0, 0, 0);
+            value->surface.secondary = rr_color_new(inst, 0, 0, 0);
         if (value->surface.border)
             if (!read_color(db, inst, bcname,
                             &value->surface.border_color))
-                value->surface.border_color = RrColorNew(inst, 0, 0, 0);
+                value->surface.border_color = rr_color_new(inst, 0, 0, 0);
         if (value->surface.interlaced)
             if (!read_color(db, inst, icname,
                             &value->surface.interlace_color))
-                value->surface.interlace_color = RrColorNew(inst, 0, 0, 0);
+                value->surface.interlace_color = rr_color_new(inst, 0, 0, 0);
         if (read_int(db, hname, &i) && i >= 0)
             value->surface.bevel_light_adjust = i;
         if (read_int(db, sname, &i) && i >= 0 && i <= 256)
@@ -1372,31 +1372,31 @@ static gboolean read_appearance(XrmDatabase db, const RrInstance *inst,
             if (!read_color(db, inst, csplitname,
                             &value->surface.split_primary))
             {
-                r = value->surface.primary->r;
+                r = rr_color_red(value->surface.primary);
                 r += r >> 2;
-                g = value->surface.primary->g;
+                g = rr_color_green(value->surface.primary);
                 g += g >> 2;
-                b = value->surface.primary->b;
+                b = rr_color_blue(value->surface.primary);
                 b += b >> 2;
                 if (r > 0xFF) r = 0xFF;
                 if (g > 0xFF) g = 0xFF;
                 if (b > 0xFF) b = 0xFF;
-                value->surface.split_primary = RrColorNew(inst, r, g, b);
+                value->surface.split_primary = rr_color_new(inst, r, g, b);
             }
 
             if (!read_color(db, inst, ctosplitname,
                             &value->surface.split_secondary))
             {
-                r = value->surface.secondary->r;
+                r = rr_color_red(value->surface.secondary);
                 r += r >> 4;
-                g = value->surface.secondary->g;
+                g = rr_color_green(value->surface.secondary);
                 g += g >> 4;
-                b = value->surface.secondary->b;
+                b = rr_color_blue(value->surface.secondary);
                 b += b >> 4;
                 if (r > 0xFF) r = 0xFF;
                 if (g > 0xFF) g = 0xFF;
                 if (b > 0xFF) b = 0xFF;
-                value->surface.split_secondary = RrColorNew(inst, r, g, b);
+                value->surface.split_secondary = rr_color_new(inst, r, g, b);
             }
         }
 
@@ -1436,8 +1436,8 @@ static void set_default_appearance(RrAppearance *a)
     a->surface.bevel = RR_BEVEL_1;
     a->surface.interlaced = FALSE;
     a->surface.border = FALSE;
-    a->surface.primary = RrColorNew(a->inst, 0, 0, 0);
-    a->surface.secondary = RrColorNew(a->inst, 0, 0, 0);
+    a->surface.primary = rr_color_new(a->inst, 0, 0, 0);
+    a->surface.secondary = rr_color_new(a->inst, 0, 0, 0);
 }
 
 /* Reads the output from gimp's C-Source file format into valid RGBA data for
@@ -1484,16 +1484,16 @@ static void read_button_styles(XrmDatabase db, const RrInstance *inst,
     g_snprintf(name, 128, "%s.xbm", btnname);
     if (!read_mask(inst, path, name, &btn->unpressed_mask) && normal_mask)
     {
-        btn->unpressed_mask = RrPixmapMaskNew(inst, 6, 6, (gchar*)normal_mask);
+        btn->unpressed_mask = rr_pixmap_mask_new(inst, 6, 6, (gchar*)normal_mask);
         userdef = FALSE;
     }
     g_snprintf(name, 128, "%s_toggled.xbm", btnname);
     if (toggled_mask && !read_mask(inst, path, name, &btn->unpressed_toggled_mask))
     {
         if (userdef)
-            btn->unpressed_toggled_mask = RrPixmapMaskCopy(btn->unpressed_mask);
+            btn->unpressed_toggled_mask = rr_pixmap_mask_copy(btn->unpressed_mask);
         else
-            btn->unpressed_toggled_mask = RrPixmapMaskNew(inst, 6, 6, (gchar*)toggled_mask);
+            btn->unpressed_toggled_mask = rr_pixmap_mask_new(inst, 6, 6, (gchar*)toggled_mask);
     }
 #define READ_BUTTON_MASK_COPY(type, fallback) \
     g_snprintf(name, 128, "%s_" #type ".xbm", btnname); \
@@ -1509,9 +1509,9 @@ static void read_button_styles(XrmDatabase db, const RrInstance *inst,
 
 #define READ_BUTTON_APPEARANCE(typedots, type, fallback) \
     g_snprintf(name, 128, "window.active.button.%s." typedots ".image.color", btnname); \
-    READ_COLOR(name, btn->focused_##type##_color, RrColorCopy(theme->titlebut_focused_##type##_color)); \
+    READ_COLOR(name, btn->focused_##type##_color, rr_color_copy(theme->titlebut_focused_##type##_color)); \
     g_snprintf(name, 128, "window.inactive.button.%s." typedots ".image.color", btnname); \
-    READ_COLOR(name, btn->unfocused_##type##_color, RrColorCopy(theme->titlebut_unfocused_##type##_color)); \
+    READ_COLOR(name, btn->unfocused_##type##_color, rr_color_copy(theme->titlebut_unfocused_##type##_color)); \
     if (fallback) { \
         g_snprintf(name, 128, "window.active.button.%s." typedots ".bg", btnname); \
         g_snprintf(name2, 128, "window.active.button.%s.toggled.bg", btnname); \

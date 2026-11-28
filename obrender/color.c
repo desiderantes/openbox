@@ -26,112 +26,119 @@
 #include <X11/Xutil.h>
 #include <string.h>
 
-void RrColorAllocateGC(RrColor *in)
+static gboolean
+rr_color_parse_hex_component (const gchar *s, gint *out)
 {
-    XGCValues gcv;
+    gsize len = strlen (s);
+    gchar *end = NULL;
+    guint64 val;
 
-    gcv.foreground = in->pixel;
-    gcv.cap_style = CapProjecting;
-    in->gc = XCreateGC(RrDisplay(in->inst),
-                       RrRootWindow(in->inst),
-                       GCForeground | GCCapStyle, &gcv);
+    if (len < 1 || len > 4) {
+        return FALSE;
+    }
+
+    val = g_ascii_strtoull (s, &end, 16);
+    if (!end || *end != '\0') {
+        return FALSE;
+    }
+
+    /* Scale 4/8/12/16-bit X11 rgb: components to 8-bit [0..255]. */
+    switch (len) {
+    case 1:
+        *out = (gint)((val << 4) | val);
+        return TRUE;
+    case 2:
+        *out = (gint)val;
+        return TRUE;
+    case 3:
+        *out = (gint)(val >> 4);
+        return TRUE;
+    case 4:
+        *out = (gint)(val >> 8);
+        return TRUE;
+    default:
+        return FALSE;
+    }
 }
 
-RrColor *RrColorParse(const RrInstance *inst, gchar *colorname)
+static gboolean
+rr_color_parse_rgb_spec (const gchar *spec, gint *r, gint *g, gint *b)
 {
-    XColor xcol;
+    if (!g_str_has_prefix (spec, "rgb:")) {
+        return FALSE;
+    }
+
+    g_auto (GStrv) parts = g_strsplit (spec + 4, "/", -1);
+    if (!parts || !parts[0] || !parts[1] || !parts[2] || parts[3] != NULL) {
+        return FALSE;
+    }
+
+    return rr_color_parse_hex_component (parts[0], r) &&
+           rr_color_parse_hex_component (parts[1], g) &&
+           rr_color_parse_hex_component (parts[2], b);
+}
+
+RrColor *
+rr_color_new_rgba (double red, double green, double blue, double alpha)
+{
+    RrColor *out = g_new (RrColor, 1);
+
+    out->red = CLAMP (red, 0.0, 1.0);
+    out->green = CLAMP (green, 0.0, 1.0);
+    out->blue = CLAMP (blue, 0.0, 1.0);
+    out->alpha = CLAMP (alpha, 0.0, 1.0);
+    return out;
+}
+
+RrColor *rr_color_parse(const RrInstance *inst, gchar *colorname)
+{
+    PangoColor pcol;
+    gint r, g, b;
 
     g_assert(colorname != NULL);
-    /* get rgb values from colorname */
 
-    xcol.red = 0;
-    xcol.green = 0;
-    xcol.blue = 0;
-    xcol.pixel = 0;
-    if (!XParseColor(RrDisplay(inst), RrColormap(inst), colorname, &xcol)) {
-        g_message("Unable to parse color '%s'", colorname);
-        return NULL;
+    if (pango_color_parse (&pcol, colorname)) {
+        return rr_color_new_rgba (pcol.red / 65535.0, pcol.green / 65535.0,
+                             pcol.blue / 65535.0, 1.0);
     }
-    return RrColorNew(inst, xcol.red >> 8, xcol.green >> 8, xcol.blue >> 8);
+
+    if (rr_color_parse_rgb_spec (colorname, &r, &g, &b)) {
+        return rr_color_new_rgba (r / 255.0, g / 255.0, b / 255.0, 1.0);
+    }
+
+    g_message ("Unable to parse color '%s'", colorname);
+    return NULL;
 }
 
-/*#define NO_COLOR_CACHE*/
-#ifdef DEBUG
-gint id;
-#endif
-
-RrColor *RrColorNew(const RrInstance *inst, gint r, gint g, gint b)
+RrColor *rr_color_new(const RrInstance *inst, gint r, gint g, gint b)
 {
-    /* this should be replaced with something far cooler */
-    RrColor *out = NULL;
-    XColor xcol;
-    gint key;
-
     g_assert(r >= 0 && r < 256);
     g_assert(g >= 0 && g < 256);
     g_assert(b >= 0 && b < 256);
 
-    key = (gint)(((guint)r << 24) | ((guint)g << 16) | ((guint)b << 8));
-#ifndef NO_COLOR_CACHE
-    if ((out = g_hash_table_lookup(RrColorHash(inst), &key))) {
-        out->refcount++;
-    } else {
-#endif
-        xcol.red = (r << 8) | r;
-        xcol.green = (g << 8) | g;
-        xcol.blue = (b << 8) | b;
-        if (XAllocColor(RrDisplay(inst), RrColormap(inst), &xcol)) {
-            out = g_new(RrColor, 1);
-            out->inst = inst;
-            out->r = xcol.red >> 8;
-            out->g = xcol.green >> 8;
-            out->b = xcol.blue >> 8;
-            out->gc = None;
-            out->pixel = xcol.pixel;
-            out->key = key;
-            out->refcount = 1;
-#ifdef DEBUG
-            out->id = id++;
-#endif
-#ifndef NO_COLOR_CACHE
-            g_hash_table_insert(RrColorHash(inst), &out->key, out);
-        }
-#endif
-    }
-    return out;
+    return rr_color_new_rgba (r / 255.0, g / 255.0, b / 255.0, 1.0);
 }
 
-RrColor *RrColorCopy(RrColor* c)
+RrColor *rr_color_copy(const RrColor *c)
 {
-    return RrColorNew(c->inst, c->r, c->g, c->b);
+    return c ? g_memdup2 (c, sizeof (*c)) : NULL;
 }
 
-void RrColorFree(RrColor *c)
+void rr_color_free(RrColor *c)
 {
-    if (c) {
-        if (--c->refcount < 1) {
-#ifndef NO_COLOR_CACHE
-            g_assert(g_hash_table_lookup(RrColorHash(c->inst), &c->key));
-            g_hash_table_remove(RrColorHash(c->inst), &c->key);
-#endif
-            if (c->pixel) XFreeColors(RrDisplay(c->inst), RrColormap(c->inst),
-                                      &c->pixel, 1, 0);
-            if (c->gc) XFreeGC(RrDisplay(c->inst), c->gc);
-            g_free(c);
-        }
-    }
+    g_free (c);
 }
 
-void RrReduceDepth(const RrInstance *inst, RrPixel32 *data, XImage *im)
+void rr_reduce_depth(const RrInstance *inst, RrPixel32 *data, XImage *im)
 {
     gint r, g, b;
     gint x,y;
-    gint ro = RrRedOffset(inst);
-    gint bo = RrBlueOffset(inst);
-    gint go = RrGreenOffset(inst);
-    gint rs = RrRedShift(inst);
-    gint bs = RrBlueShift(inst);
-    gint gs = RrGreenShift(inst);
+    gint ro = rr_red_offset(inst);
+    gint bo = rr_blue_offset(inst);
+    gint go = rr_green_offset(inst);
+    gint rs = rr_red_shift(inst);
+    gint bs = rr_blue_shift(inst);
+    gint gs = rr_green_shift(inst);
     RrPixel32 *p32 = (RrPixel32 *) im->data;
     RrPixel16 *p16 = (RrPixel16 *) im->data;
     RrPixel8  *p8  = (RrPixel8 *)  im->data;
@@ -190,47 +197,24 @@ void RrReduceDepth(const RrInstance *inst, RrPixel32 *data, XImage *im)
         }
         break;
     case 8:
-        if (RrVisual(inst)->class == TrueColor) {
-            for (y = 0; y < im->height; y++) {
-                for (x = 0; x < im->width; x++) {
-                    r = (data[x] >> RrDefaultRedOffset) & 0xFF;
-                    r = r >> rs;
-                    g = (data[x] >> RrDefaultGreenOffset) & 0xFF;
-                    g = g >> gs;
-                    b = (data[x] >> RrDefaultBlueOffset) & 0xFF;
-                    b = b >> bs;
-                    p8[x] = (r << ro) + (g << go) + (b << bo);
-                }
-                data += im->width;
-                p8 += im->bytes_per_line;
+        for (y = 0; y < im->height; y++) {
+            for (x = 0; x < im->width; x++) {
+                r = (data[x] >> RrDefaultRedOffset) & 0xFF;
+                r = r >> rs;
+                g = (data[x] >> RrDefaultGreenOffset) & 0xFF;
+                g = g >> gs;
+                b = (data[x] >> RrDefaultBlueOffset) & 0xFF;
+                b = b >> bs;
+                p8[x] = (r << ro) + (g << go) + (b << bo);
             }
-        } else {
-            for (y = 0; y < im->height; y++) {
-                for (x = 0; x < im->width; x++) {
-                    p8[x] = RrPickColor(inst,
-                                        data[x] >> RrDefaultRedOffset,
-                                        data[x] >> RrDefaultGreenOffset,
-                                        data[x] >> RrDefaultBlueOffset)->pixel;
-                }
-                data += im->width;
-                p8 += im->bytes_per_line;
-            }
+            data += im->width;
+            p8 += im->bytes_per_line;
         }
         break;
     default:
         g_error("This image bit depth (%i) is currently unhandled", im->bits_per_pixel);
 
     }
-}
-
-XColor *RrPickColor(const RrInstance *inst, gint r, gint g, gint b)
-{
-  r = (r & 0xff) >> (8-RrPseudoBPC(inst));
-  g = (g & 0xff) >> (8-RrPseudoBPC(inst));
-  b = (b & 0xff) >> (8-RrPseudoBPC(inst));
-  return &RrPseudoColors(inst)[(r << (2*RrPseudoBPC(inst))) +
-                               (g << (1*RrPseudoBPC(inst))) +
-                               b];
 }
 
 static void swap_byte_order(XImage *im)
@@ -269,7 +253,7 @@ static void swap_byte_order(XImage *im)
         im->byte_order = LSBFirst;
 }
 
-void RrIncreaseDepth(const RrInstance *inst, RrPixel32 *data, XImage *im)
+void rr_increase_depth(const RrInstance *inst, RrPixel32 *data, XImage *im)
 {
     gint r, g, b;
     gint x,y;
@@ -284,9 +268,9 @@ void RrIncreaseDepth(const RrInstance *inst, RrPixel32 *data, XImage *im)
     case 32:
         for (y = 0; y < im->height; y++) {
             for (x = 0; x < im->width; x++) {
-                r = (p32[x] >> RrRedOffset(inst)) & 0xff;
-                g = (p32[x] >> RrGreenOffset(inst)) & 0xff;
-                b = (p32[x] >> RrBlueOffset(inst)) & 0xff;
+                r = (p32[x] >> rr_red_offset(inst)) & 0xff;
+                g = (p32[x] >> rr_green_offset(inst)) & 0xff;
+                b = (p32[x] >> rr_blue_offset(inst)) & 0xff;
                 data[x] = ((RrPixel32)r << RrDefaultRedOffset)
                     | ((RrPixel32)g << RrDefaultGreenOffset)
                     | ((RrPixel32)b << RrDefaultBlueOffset)
@@ -299,15 +283,15 @@ void RrIncreaseDepth(const RrInstance *inst, RrPixel32 *data, XImage *im)
     case 16:
         for (y = 0; y < im->height; y++) {
             for (x = 0; x < im->width; x++) {
-                r = (p16[x] & RrRedMask(inst)) >>
-                    RrRedOffset(inst) <<
-                    RrRedShift(inst);
-                g = (p16[x] & RrGreenMask(inst)) >>
-                    RrGreenOffset(inst) <<
-                    RrGreenShift(inst);
-                b = (p16[x] & RrBlueMask(inst)) >>
-                    RrBlueOffset(inst) <<
-                    RrBlueShift(inst);
+                r = (p16[x] & rr_red_mask(inst)) >>
+                    rr_red_offset(inst) <<
+                    rr_red_shift(inst);
+                g = (p16[x] & rr_green_mask(inst)) >>
+                    rr_green_offset(inst) <<
+                    rr_green_shift(inst);
+                b = (p16[x] & rr_blue_mask(inst)) >>
+                    rr_blue_offset(inst) <<
+                    rr_blue_shift(inst);
                 data[x] = ((RrPixel32)r << RrDefaultRedOffset)
                     | ((RrPixel32)g << RrDefaultGreenOffset)
                     | ((RrPixel32)b << RrDefaultBlueOffset)
@@ -338,29 +322,35 @@ void RrIncreaseDepth(const RrInstance *inst, RrPixel32 *data, XImage *im)
     }
 }
 
-gint RrColorRed(const RrColor *c)
+gint rr_color_red(const RrColor *c)
 {
-    return c->r;
+    return (gint)(CLAMP (c->red, 0.0, 1.0) * 255.0 + 0.5);
 }
 
-gint RrColorGreen(const RrColor *c)
+gint rr_color_green(const RrColor *c)
 {
-    return c->g;
+    return (gint)(CLAMP (c->green, 0.0, 1.0) * 255.0 + 0.5);
 }
 
-gint RrColorBlue(const RrColor *c)
+gint rr_color_blue(const RrColor *c)
 {
-    return c->b;
+    return (gint)(CLAMP (c->blue, 0.0, 1.0) * 255.0 + 0.5);
 }
 
-gulong RrColorPixel(const RrColor *c)
+void
+rr_color_set_source (cairo_t *cr, const RrColor *c)
 {
-    return c->pixel;
+    cairo_set_source_rgba (cr, c->red, c->green, c->blue, c->alpha);
 }
 
-GC RrColorGC(RrColor *c)
+gulong
+rr_color_to_pixel (const RrInstance *inst, const RrColor *c)
 {
-    if (!c->gc)
-        RrColorAllocateGC(c);
-    return c->gc;
+    gint r = rr_color_red (c);
+    gint g = rr_color_green (c);
+    gint b = rr_color_blue (c);
+
+    return ((gulong)(r >> rr_red_shift (inst)) << rr_red_offset (inst)) |
+           ((gulong)(g >> rr_green_shift (inst)) << rr_green_offset (inst)) |
+           ((gulong)(b >> rr_blue_shift (inst)) << rr_blue_offset (inst));
 }

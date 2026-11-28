@@ -27,6 +27,7 @@
 #include "gettext.h"
 
 #include <glib.h>
+#include <pango/pangocairo.h>
 #include <string.h>
 #include <stdlib.h>
 
@@ -46,7 +47,7 @@ static void measure_font(const RrInstance *inst, RrFont *f)
 
 }
 
-void RrFontDescriptionFromString(RrFont *font, gchar *description)
+void rr_font_description_from_string(RrFont *font, gchar *description)
 {
     PangoFontDescription *desc;
     desc = pango_font_description_from_string(description);
@@ -55,7 +56,7 @@ void RrFontDescriptionFromString(RrFont *font, gchar *description)
     pango_layout_set_font_description(font->layout, font->font_desc);
 }
 
-RrFont *RrFontOpen(const RrInstance *inst, const gchar *name, gint size,
+RrFont *rr_font_open(const RrInstance *inst, const gchar *name, gint size,
                    RrFontWeight weight, RrFontSlant slant)
 {
     RrFont *out;
@@ -113,9 +114,9 @@ RrFont *RrFontOpen(const RrInstance *inst, const gchar *name, gint size,
     return out;
 }
 
-RrFont *RrFontOpenDefault(const RrInstance *inst)
+RrFont *rr_font_open_default(const RrInstance *inst)
 {
-    return RrFontOpen(inst, RrDefaultFontFamily, RrDefaultFontSize,
+    return rr_font_open(inst, RrDefaultFontFamily, RrDefaultFontSize,
                       RrDefaultFontWeight, RrDefaultFontSlant);
 }
 
@@ -125,13 +126,13 @@ static void rr_font_free(RrFont *f)
     pango_font_description_free(f->font_desc);
 }
 
-void RrFontRef(RrFont *f)
+void rr_font_ref(RrFont *f)
 {
     g_return_if_fail(f != NULL);
     g_rc_box_acquire(f);
 }
 
-void RrFontClose(RrFont *f)
+void rr_font_close(RrFont *f)
 {
     if (f)
         g_rc_box_release_full(f, (GDestroyNotify)rr_font_free);
@@ -166,7 +167,7 @@ static void font_measure_full(const RrFont *f, const gchar *str,
     *y = rect.height + ABS(shadow_y);
 }
 
-RrSize *RrFontMeasureString(const RrFont *f, const gchar *str,
+RrSize *rr_font_measure_string(const RrFont *f, const gchar *str,
                             gint shadow_x, gint shadow_y,
                             gboolean flow, gint maxwidth)
 {
@@ -180,7 +181,7 @@ RrSize *RrFontMeasureString(const RrFont *f, const gchar *str,
     return size;
 }
 
-gint RrFontHeight(const RrFont *f, gint shadow_y)
+gint rr_font_height(const RrFont *f, gint shadow_y)
 {
     return (f->ascent + f->descent) / PANGO_SCALE + ABS(shadow_y);
 }
@@ -208,36 +209,34 @@ static inline int font_calculate_baseline(RrFont *f, gint height)
         / PANGO_SCALE; /* back to pixels */
 }
 
-void RrFontDraw(XftDraw *d, RrTextureText *t, RrRect *area)
+void
+rr_font_draw (cairo_t *cr, RrTextureText *t, RrRect *area)
 {
-    gint x,y,w;
-    XftColor c;
+    gint x, y, w;
     gint mw;
     PangoRectangle rect;
     PangoAttrList *attrlist;
     PangoEllipsizeMode ell;
 
-    g_assert(!t->flow || t->maxwidth > 0);
+    g_assert (!t->flow || t->maxwidth > 0);
 
     y = area->y;
-    if (!t->flow)
-        /* center the text vertically
-           We do this centering based on the 'baseline' since different fonts
-           have different top edges. It looks bad when the whole string is
-           moved when 1 character from a non-default language is included in
-           the string */
-        y += font_calculate_baseline(t->font, area->height);
+    if (!t->flow) {
+        /* center the text vertically based on the baseline */
+        y += font_calculate_baseline (t->font, area->height);
+    }
 
     /* the +2 and -4 leave a small blank edge on the sides */
     x = area->x + 2;
     w = area->width;
-    if (t->flow) w = MAX(w, t->maxwidth);
+    if (t->flow) {
+        w = MAX (w, t->maxwidth);
+    }
     w -= 4;
-    /* h = area->height; */
 
-    if (t->flow)
+    if (t->flow) {
         ell = PANGO_ELLIPSIZE_NONE;
-    else {
+    } else {
         switch (t->ellipsize) {
         case RR_ELLIPSIZE_NONE:
             ell = PANGO_ELLIPSIZE_NONE;
@@ -252,22 +251,18 @@ void RrFontDraw(XftDraw *d, RrTextureText *t, RrRect *area)
             ell = PANGO_ELLIPSIZE_END;
             break;
         default:
-            g_assert_not_reached();
+            g_assert_not_reached ();
         }
     }
 
-    pango_layout_set_text(t->font->layout, t->string, -1);
-    pango_layout_set_width(t->font->layout, w * PANGO_SCALE);
-    pango_layout_set_ellipsize(t->font->layout, ell);
-    pango_layout_set_single_paragraph_mode(t->font->layout, !t->flow);
+    pango_layout_set_text (t->font->layout, t->string, -1);
+    pango_layout_set_width (t->font->layout, w * PANGO_SCALE);
+    pango_layout_set_ellipsize (t->font->layout, ell);
+    pango_layout_set_single_paragraph_mode (t->font->layout, !t->flow);
 
-    /* * * end of setting up the layout * * */
-
-    pango_layout_get_pixel_extents(t->font->layout, NULL, &rect);
+    pango_layout_get_pixel_extents (t->font->layout, NULL, &rect);
     mw = rect.width;
 
-    /* pango_layout_set_alignment doesn't work with
-       pango_xft_render_layout_line */
     switch (t->justify) {
     case RR_JUSTIFY_LEFT:
         break;
@@ -278,88 +273,59 @@ void RrFontDraw(XftDraw *d, RrTextureText *t, RrRect *area)
         x += (w - mw) / 2;
         break;
     case RR_JUSTIFY_NUM_TYPES:
-        g_assert_not_reached();
+        g_assert_not_reached ();
     }
+
+    cairo_save (cr);
+    cairo_rectangle (cr, area->x, area->y, area->width, area->height);
+    cairo_clip (cr);
 
     if (t->shadow_offset_x || t->shadow_offset_y) {
-        /* From nvidia's readme (chapter 23):
-
-           When rendering to a 32-bit window, keep in mind that the X RENDER
-           extension, used by most composite managers, expects "premultiplied
-           alpha" colors. This means that if your color has components (r,g,b)
-           and alpha value a, then you must render (a*r, a*g, a*b, a) into the
-           target window.
-        */
-        c.color.red = (t->shadow_color->r | t->shadow_color->r << 8) *
-            t->shadow_alpha / 255;
-        c.color.green = (t->shadow_color->g | t->shadow_color->g << 8) *
-            t->shadow_alpha / 255;
-        c.color.blue = (t->shadow_color->b | t->shadow_color->b << 8) *
-            t->shadow_alpha / 255;
-        c.color.alpha = 0xffff * t->shadow_alpha / 255;
-        c.pixel = t->shadow_color->pixel;
-
-        /* see below... */
+        cairo_set_source_rgba (cr, t->shadow_color->red,
+                               t->shadow_color->green, t->shadow_color->blue,
+                               t->shadow_color->alpha *
+                                   (t->shadow_alpha / 255.0));
+        cairo_move_to (cr, x + t->shadow_offset_x, y + t->shadow_offset_y);
         if (!t->flow) {
-            pango_xft_render_layout_line
-                (d, &c,
-                 pango_layout_get_line_readonly(t->font->layout, 0),
-                 (x + t->shadow_offset_x) * PANGO_SCALE,
-                 (y + t->shadow_offset_y) * PANGO_SCALE);
-        }
-        else {
-            pango_xft_render_layout(d, &c, t->font->layout,
-                                    (x + t->shadow_offset_x) * PANGO_SCALE,
-                                    (y + t->shadow_offset_y) * PANGO_SCALE);
+            pango_cairo_show_layout_line (
+                cr, pango_layout_get_line_readonly (t->font->layout, 0));
+        } else {
+            pango_cairo_show_layout (cr, t->font->layout);
         }
     }
 
-    c.color.red = t->color->r | t->color->r << 8;
-    c.color.green = t->color->g | t->color->g << 8;
-    c.color.blue = t->color->b | t->color->b << 8;
-    c.color.alpha = 0xff | 0xff << 8; /* fully opaque text */
-    c.pixel = t->color->pixel;
+    rr_color_set_source (cr, t->color);
 
     if (t->shortcut) {
         const gchar *s = t->string + t->shortcut_pos;
 
         t->font->shortcut_underline->start_index = t->shortcut_pos;
-        t->font->shortcut_underline->end_index = t->shortcut_pos +
-            (g_utf8_next_char(s) - s);
+        t->font->shortcut_underline->end_index =
+            t->shortcut_pos + (g_utf8_next_char (s) - s);
 
-        /* the attributes are owned by the layout.
-           re-add the attributes to the layout after changing the
-           start and end index */
-        attrlist = pango_layout_get_attributes(t->font->layout);
-        pango_attr_list_ref(attrlist);
-        pango_layout_set_attributes(t->font->layout, attrlist);
-        pango_attr_list_unref(attrlist);
+        attrlist = pango_layout_get_attributes (t->font->layout);
+        pango_attr_list_ref (attrlist);
+        pango_layout_set_attributes (t->font->layout, attrlist);
+        pango_attr_list_unref (attrlist);
     }
 
-    /* layout_line() uses y to specify the baseline
-       The line doesn't need to be freed, it's a part of the layout */
+    cairo_move_to (cr, x, y);
     if (!t->flow) {
-        pango_xft_render_layout_line
-            (d, &c,
-             pango_layout_get_line_readonly(t->font->layout, 0),
-             x * PANGO_SCALE,
-             y * PANGO_SCALE);
-    }
-    else {
-        pango_xft_render_layout(d, &c, t->font->layout,
-                                x * PANGO_SCALE,
-                                y * PANGO_SCALE);
+        pango_cairo_show_layout_line (
+            cr, pango_layout_get_line_readonly (t->font->layout, 0));
+    } else {
+        pango_cairo_show_layout (cr, t->font->layout);
     }
 
     if (t->shortcut) {
         t->font->shortcut_underline->start_index = 0;
         t->font->shortcut_underline->end_index = 0;
-        /* the attributes are owned by the layout.
-           re-add the attributes to the layout after changing the
-           start and end index */
-        attrlist = pango_layout_get_attributes(t->font->layout);
-        pango_attr_list_ref(attrlist);
-        pango_layout_set_attributes(t->font->layout, attrlist);
-        pango_attr_list_unref(attrlist);
+
+        attrlist = pango_layout_get_attributes (t->font->layout);
+        pango_attr_list_ref (attrlist);
+        pango_layout_set_attributes (t->font->layout, attrlist);
+        pango_attr_list_unref (attrlist);
     }
+
+    cairo_restore (cr);
 }

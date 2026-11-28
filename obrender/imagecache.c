@@ -20,7 +20,7 @@
 #include "imagecache.h"
 #include "image.h"
 
-static gboolean RrImagePicEqual(const RrImagePic *p1,
+static gboolean rr_image_pic_equal(const RrImagePic *p1,
                                 const RrImagePic *p2);
 
 static void rr_image_cache_free(RrImageCache *self)
@@ -32,7 +32,7 @@ static void rr_image_cache_free(RrImageCache *self)
     g_clear_pointer(&self->name_table, g_hash_table_destroy);
 }
 
-RrImageCache* RrImageCacheNew(gint max_resized_saved)
+RrImageCache* rr_image_cache_new(gint max_resized_saved)
 {
     RrImageCache *self;
 
@@ -40,19 +40,19 @@ RrImageCache* RrImageCacheNew(gint max_resized_saved)
 
     self = g_rc_box_new0(RrImageCache);
     self->max_resized_saved = max_resized_saved;
-    self->pic_table = g_hash_table_new((GHashFunc)RrImagePicHash,
-                                       (GEqualFunc)RrImagePicEqual);
+    self->pic_table = g_hash_table_new((GHashFunc)rr_image_pic_hash,
+                                       (GEqualFunc)rr_image_pic_equal);
     self->name_table = g_hash_table_new(g_str_hash, g_str_equal);
     return self;
 }
 
-void RrImageCacheRef(RrImageCache *self)
+void rr_image_cache_ref(RrImageCache *self)
 {
     g_return_if_fail(self != NULL);
     g_rc_box_acquire(self);
 }
 
-void RrImageCacheUnref(RrImageCache *self)
+void rr_image_cache_unref(RrImageCache *self)
 {
     if (self)
         g_rc_box_release_full(self, (GDestroyNotify)rr_image_cache_free);
@@ -127,12 +127,12 @@ guint32 hashword(const guint32 *key, gint length, guint32 initval)
 */
 #define HASH_INITVAL 0xf00d
 
-guint RrImagePicHash(const RrImagePic *p)
+guint rr_image_pic_hash(const RrImagePic *p)
 {
     return hashword(p->data, p->width * p->height, HASH_INITVAL);
 }
 
-static gboolean RrImagePicEqual(const RrImagePic *p1,
+static gboolean rr_image_pic_equal(const RrImagePic *p1,
                                 const RrImagePic *p2)
 {
     return p1->width == p2->width && p1->height == p2->height &&

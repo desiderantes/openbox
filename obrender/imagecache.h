@@ -23,7 +23,7 @@
 
 struct _RrImagePic;
 
-guint RrImagePicHash(const struct _RrImagePic *p);
+guint rr_image_pic_hash(const struct _RrImagePic *p);
 
 /*! Create a new image cache.  An image cache is basically a hash table to look
   up RrImages.  Each RrImage in the cache may contain one or more Pictures,

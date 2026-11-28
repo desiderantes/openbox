@@ -82,7 +82,7 @@ openbox_deps = [
     obt_dep,
     glib_dep,
     pango_dep,
-    pangoxft_dep,
+    pangocairo_dep,
     xml_dep,
     x11_dep,
 ]

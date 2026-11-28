@@ -27,6 +27,8 @@
   * Fixed a heap-use-after-free and memory leaks in client_fake_manage /
     client_fake_unmanage, a NULL Imlib_Image free, and signed shift overflows
     found by ASan/UBSan.
+  * Migrated libobrender from Xft/PangoXft to Cairo (>= 1.18) and PangoCairo
+    (>= 1.57), dropping legacy 8-bit PseudoColor, X11 GC, and RrColor stuff.
 
 3.6.1:
   * Bump ABI version of libobrender that should have been done in 3.6

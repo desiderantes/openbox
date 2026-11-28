@@ -33,9 +33,9 @@
 
 static ObMenu *combined_menu;
 
-#define SEPARATOR -1
-#define ADD_DESKTOP -2
-#define REMOVE_DESKTOP -3
+#define SEPARATOR (-1)
+#define ADD_DESKTOP (-2)
+#define REMOVE_DESKTOP (-3)
 
 static void self_cleanup(ObMenu *menu, gpointer data)
 {
@@ -84,7 +84,7 @@ static gboolean self_update(ObMenuFrame *frame, gpointer data)
 
                 if (config_menu_show_icons) {
                     e->data.normal.icon = client_icon(c);
-                    RrImageRef(e->data.normal.icon);
+                    rr_image_ref(e->data.normal.icon);
                     e->data.normal.icon_alpha =
                         c->iconic ? OB_ICONIC_ALPHA : 0xff;
                 }

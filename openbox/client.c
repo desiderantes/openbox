@@ -112,7 +112,7 @@ static void client_setup_decor_undecorated(ObClient *self);
 
 void client_startup(gboolean reconfig)
 {
-    client_default_icon = RrImageNewFromData(
+    client_default_icon = rr_image_new_from_data(
         ob_rr_icons, ob_rr_theme->def_win_icon,
         ob_rr_theme->def_win_icon_w, ob_rr_theme->def_win_icon_h);
 
@@ -123,7 +123,7 @@ void client_startup(gboolean reconfig)
 
 void client_shutdown(gboolean reconfig)
 {
-    RrImageUnref(client_default_icon);
+    rr_image_unref(client_default_icon);
     client_default_icon = NULL;
 
     if (reconfig) return;
@@ -710,7 +710,7 @@ void client_unmanage(ObClient *self)
     ob_debug("Unmanaged window 0x%lx", self->window);
 
     /* free all data allocated in the client struct */
-    RrImageUnref(self->icon_set);
+    rr_image_unref(self->icon_set);
     g_slist_free(self->transients);
     g_slist_free(self->parents);
     g_free(self->startup_id);
@@ -2329,9 +2329,9 @@ void client_update_icons(ObClient *self)
 
             /* add it to the image cache as an original */
             if (!img)
-                img = RrImageNewFromData(ob_rr_icons, &data[i], w, h);
+                img = rr_image_new_from_data(ob_rr_icons, &data[i], w, h);
             else
-                RrImageAddFromData(img, &data[i], w, h);
+                rr_image_add_from_data(img, &data[i], w, h);
 
             i += w*h;
         }
@@ -2348,7 +2348,7 @@ void client_update_icons(ObClient *self)
             if (hints->flags & IconPixmapHint) {
                 gboolean xicon;
                 obt_display_ignore_errors(TRUE);
-                xicon = RrPixmapToRGBA(ob_rr_inst,
+                xicon = rr_pixmap_to_rgba(ob_rr_inst,
                                        hints->icon_pixmap,
                                        (hints->flags & IconMaskHint ?
                                         hints->icon_mask : None),
@@ -2358,9 +2358,9 @@ void client_update_icons(ObClient *self)
                 if (xicon) {
                     if (w > 0 && h > 0) {
                         if (!img)
-                            img = RrImageNewFromData(ob_rr_icons, data, w, h);
+                            img = rr_image_new_from_data(ob_rr_icons, data, w, h);
                         else
-                            RrImageAddFromData(img, data, w, h);
+                            rr_image_add_from_data(img, data, w, h);
                     }
 
                     g_free(data);
@@ -2371,7 +2371,7 @@ void client_update_icons(ObClient *self)
     }
 
     /* set the client's icons to be whatever we found */
-    RrImageUnref(self->icon_set);
+    rr_image_unref(self->icon_set);
     self->icon_set = img;
 
     /* if the client has no icon at all, then we set a default icon onto it.

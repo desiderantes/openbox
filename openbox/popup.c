@@ -36,23 +36,23 @@ ObPopup *popup_new(void)
     self->obwin.type = OB_WINDOW_CLASS_INTERNAL;
     self->gravity = NorthWestGravity;
     self->x = self->y = self->textw = self->h = 0;
-    self->a_bg = RrAppearanceCopy(ob_rr_theme->osd_bg);
-    self->a_text = RrAppearanceCopy(ob_rr_theme->osd_hilite_label);
+    self->a_bg = rr_appearance_copy(ob_rr_theme->osd_bg);
+    self->a_text = rr_appearance_copy(ob_rr_theme->osd_hilite_label);
     self->iconwm = self->iconhm = 1;
 
     attrib.override_redirect = True;
     self->bg = XCreateWindow(obt_display, obt_root(ob_screen),
-                             0, 0, 1, 1, 0, RrDepth(ob_rr_inst),
-                             InputOutput, RrVisual(ob_rr_inst),
+                             0, 0, 1, 1, 0, rr_depth(ob_rr_inst),
+                             InputOutput, rr_visual(ob_rr_inst),
                              CWOverrideRedirect, &attrib);
 
     self->text = XCreateWindow(obt_display, self->bg,
-                               0, 0, 1, 1, 0, RrDepth(ob_rr_inst),
-                               InputOutput, RrVisual(ob_rr_inst), 0, NULL);
+                               0, 0, 1, 1, 0, rr_depth(ob_rr_inst),
+                               InputOutput, rr_visual(ob_rr_inst), 0, NULL);
 
     XSetWindowBorderWidth(obt_display, self->bg, ob_rr_theme->obwidth);
     XSetWindowBorder(obt_display, self->bg,
-                     RrColorPixel(ob_rr_theme->osd_border_color));
+                     rr_color_to_pixel(ob_rr_inst, ob_rr_theme->osd_border_color));
 
     XMapWindow(obt_display, self->text);
 
@@ -68,8 +68,8 @@ void popup_free(ObPopup *self)
                              will be shown */
         XDestroyWindow(obt_display, self->bg);
         XDestroyWindow(obt_display, self->text);
-        RrAppearanceFree(self->a_bg);
-        RrAppearanceFree(self->a_text);
+        rr_appearance_free(self->a_bg);
+        rr_appearance_free(self->a_text);
         window_remove(self->bg);
         stacking_remove(self);
         g_free(self);
@@ -103,7 +103,7 @@ void popup_height(ObPopup *self, gint h)
     gint texth;
 
     /* don't let the height be smaller than the text */
-    texth = RrMinHeight(self->a_text) + ob_rr_theme->paddingy * 2;
+    texth = rr_min_height(self->a_text) + ob_rr_theme->paddingy * 2;
     self->h = MAX(h, texth);
 }
 
@@ -111,14 +111,14 @@ void popup_text_width_to_string(ObPopup *self, gchar *text)
 {
     if (text[0] != '\0') {
         self->a_text->texture[0].data.text.string = text;
-        self->textw = RrMinWidth(self->a_text);
+        self->textw = rr_min_width(self->a_text);
     } else
         self->textw = 0;
 }
 
 void popup_height_to_string(ObPopup *self, gchar *text)
 {
-    self->h = RrMinHeight(self->a_text) + ob_rr_theme->paddingy * 2;
+    self->h = rr_min_height(self->a_text) + ob_rr_theme->paddingy * 2;
 }
 
 void popup_text_width_to_strings(ObPopup *self, gchar **strings, gint num)
@@ -167,7 +167,7 @@ void popup_delay_show(ObPopup *self, gulong msec, gchar *text)
        fill the whole dialog with the text appearance, don't use the bg at all
     */
     if (hasicon || self->a_text->surface.grad == RR_SURFACE_PARENTREL)
-        RrMargins(self->a_bg, &l, &t, &r, &b);
+        rr_margins(self->a_bg, &l, &t, &r, &b);
     else
         l = t = r = b = 0;
 
@@ -176,10 +176,10 @@ void popup_delay_show(ObPopup *self, gulong msec, gchar *text)
 
     /* measure the text out */
     if (text[0] != '\0') {
-        RrMinSize(self->a_text, &textw, &texth);
+        rr_min_size(self->a_text, &textw, &texth);
     } else {
         textw = 0;
-        texth = RrMinHeight(self->a_text);
+        texth = rr_min_height(self->a_text);
     }
 
     /* get the height, which is also used for the icon width */
@@ -287,14 +287,14 @@ void popup_delay_show(ObPopup *self, gulong msec, gchar *text)
        fill the whole dialog with the text appearance, don't use the bg at all
     */
     if (hasicon || self->a_text->surface.grad == RR_SURFACE_PARENTREL)
-        RrPaint(self->a_bg, self->bg, w, h);
+        rr_paint(self->a_bg, self->bg, w, h);
 
     if (textw) {
         self->a_text->surface.parent = self->a_bg;
         self->a_text->surface.parentx = textx;
         self->a_text->surface.parenty = texty;
         XMoveResizeWindow(obt_display, self->text, textx, texty, textw, texth);
-        RrPaint(self->a_text, self->text, textw, texth);
+        rr_paint(self->a_text, self->text, textw, texth);
     }
 
     if (hasicon)
@@ -341,7 +341,7 @@ static void icon_popup_draw_icon(gint x, gint y, gint w, gint h, gpointer data)
     self->a_icon->surface.parentx = x;
     self->a_icon->surface.parenty = y;
     XMoveResizeWindow(obt_display, self->icon, x, y, w, h);
-    RrPaint(self->a_icon, self->icon, w, h);
+    rr_paint(self->a_icon, self->icon, w, h);
 }
 
 ObIconPopup *icon_popup_new(void)
@@ -350,11 +350,11 @@ ObIconPopup *icon_popup_new(void)
 
     self = g_new0(ObIconPopup, 1);
     self->popup = popup_new();
-    self->a_icon = RrAppearanceCopy(ob_rr_theme->a_clear_tex);
+    self->a_icon = rr_appearance_copy(ob_rr_theme->a_clear_tex);
     self->icon = XCreateWindow(obt_display, self->popup->bg,
                                0, 0, 1, 1, 0,
-                               RrDepth(ob_rr_inst), InputOutput,
-                               RrVisual(ob_rr_inst), 0, NULL);
+                               rr_depth(ob_rr_inst), InputOutput,
+                               rr_visual(ob_rr_inst), 0, NULL);
     XMapWindow(obt_display, self->icon);
 
     self->popup->hasicon = TRUE;
@@ -368,7 +368,7 @@ void icon_popup_free(ObIconPopup *self)
 {
     if (self) {
         XDestroyWindow(obt_display, self->icon);
-        RrAppearanceFree(self->a_icon);
+        rr_appearance_free(self->a_icon);
         popup_free(self->popup);
         g_free(self);
     }
@@ -378,12 +378,12 @@ void icon_popup_delay_show(ObIconPopup *self, gulong msec,
                            gchar *text, RrImage *icon)
 {
     if (icon) {
-        RrAppearanceClearTextures(self->a_icon);
+        rr_appearance_clear_textures(self->a_icon);
         self->a_icon->texture[0].type = RR_TEXTURE_IMAGE;
         self->a_icon->texture[0].data.image.alpha = 0xff;
         self->a_icon->texture[0].data.image.image = icon;
     } else {
-        RrAppearanceClearTextures(self->a_icon);
+        rr_appearance_clear_textures(self->a_icon);
         self->a_icon->texture[0].type = RR_TEXTURE_NONE;
     }
 
@@ -495,7 +495,7 @@ static void pager_popup_draw_icon(gint px, gint py, gint w, gint h,
                 a->surface.parenty = y + py;
                 XMoveResizeWindow(obt_display, self->wins[n],
                                   x + px, y + py, eachw, eachh);
-                RrPaint(a, self->wins[n], eachw, eachh);
+                rr_paint(a, self->wins[n], eachw, eachh);
             }
             n += horz_inc;
         }
@@ -512,8 +512,8 @@ ObPagerPopup *pager_popup_new(void)
 
     self->desks = 0;
     self->wins = g_new(Window, self->desks);
-    self->hilight = RrAppearanceCopy(ob_rr_theme->osd_hilite_bg);
-    self->unhilight = RrAppearanceCopy(ob_rr_theme->osd_unhilite_bg);
+    self->hilight = rr_appearance_copy(ob_rr_theme->osd_hilite_bg);
+    self->unhilight = rr_appearance_copy(ob_rr_theme->osd_unhilite_bg);
 
     self->popup->hasicon = TRUE;
     self->popup->draw_icon = pager_popup_draw_icon;
@@ -530,8 +530,8 @@ void pager_popup_free(ObPagerPopup *self)
         for (i = 0; i < self->desks; ++i)
             XDestroyWindow(obt_display, self->wins[i]);
         g_free(self->wins);
-        RrAppearanceFree(self->hilight);
-        RrAppearanceFree(self->unhilight);
+        rr_appearance_free(self->hilight);
+        rr_appearance_free(self->unhilight);
         popup_free(self->popup);
         g_free(self);
     }
@@ -554,11 +554,11 @@ void pager_popup_delay_show(ObPagerPopup *self, gulong msec,
             XSetWindowAttributes attr;
 
             attr.border_pixel =
-                RrColorPixel(ob_rr_theme->osd_border_color);
+                rr_color_to_pixel(ob_rr_inst, ob_rr_theme->osd_border_color);
             self->wins[i] = XCreateWindow(obt_display, self->popup->bg,
                                           0, 0, 1, 1, ob_rr_theme->obwidth,
-                                          RrDepth(ob_rr_inst), InputOutput,
-                                          RrVisual(ob_rr_inst), CWBorderPixel,
+                                          rr_depth(ob_rr_inst), InputOutput,
+                                          rr_visual(ob_rr_inst), CWBorderPixel,
                                           &attr);
             XMapWindow(obt_display, self->wins[i]);
         }

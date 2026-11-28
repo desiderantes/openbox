@@ -21,7 +21,7 @@
 
 #include <X11/Xlib.h>
 #include <glib.h>
-#include <pango/pangoxft.h>
+#include <pango/pangocairo.h>
 #include "obrender/version.h"
 
 struct _RrInstance {
@@ -44,15 +44,6 @@ struct _RrInstance {
     gint red_mask;
     gint green_mask;
     gint blue_mask;
-
-    gint pseudo_bpc;
-    XColor *pseudo_colors;
-
-    GHashTable *color_hash;
 };
-
-RR_API guint       RrPseudoBPC    (const RrInstance *inst);
-RR_API XColor*     RrPseudoColors (const RrInstance *inst);
-RR_API GHashTable* RrColorHash    (const RrInstance *inst);
 
 #endif

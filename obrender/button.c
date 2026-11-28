@@ -25,7 +25,7 @@
 #include <X11/Xutil.h>
 #include <string.h>
 
-RrButton *RrButtonNew (const RrInstance *inst)
+RrButton *rr_button_new (const RrInstance *inst)
 {
     RrButton *out = NULL;
 
@@ -34,64 +34,64 @@ RrButton *RrButtonNew (const RrInstance *inst)
     out->inst = inst;
 
     /* allocate appearances */
-    out->a_focused_unpressed = RrAppearanceNew(inst, 1);
-    out->a_unfocused_unpressed = RrAppearanceNew(inst, 1);
-    out->a_focused_pressed = RrAppearanceNew(inst, 1);
-    out->a_unfocused_pressed = RrAppearanceNew(inst, 1);
-    out->a_focused_disabled = RrAppearanceNew(inst, 1);
-    out->a_unfocused_disabled = RrAppearanceNew(inst, 1);
-    out->a_focused_hover = RrAppearanceNew(inst, 1);
-    out->a_unfocused_hover = RrAppearanceNew(inst, 1);
-    out->a_focused_unpressed_toggled = RrAppearanceNew(inst, 1);
-    out->a_unfocused_unpressed_toggled = RrAppearanceNew(inst, 1);
-    out->a_focused_pressed_toggled = RrAppearanceNew(inst, 1);
-    out->a_unfocused_pressed_toggled = RrAppearanceNew(inst, 1);
-    out->a_focused_hover_toggled = RrAppearanceNew(inst, 1);
-    out->a_unfocused_hover_toggled = RrAppearanceNew(inst, 1);
+    out->a_focused_unpressed = rr_appearance_new(inst, 1);
+    out->a_unfocused_unpressed = rr_appearance_new(inst, 1);
+    out->a_focused_pressed = rr_appearance_new(inst, 1);
+    out->a_unfocused_pressed = rr_appearance_new(inst, 1);
+    out->a_focused_disabled = rr_appearance_new(inst, 1);
+    out->a_unfocused_disabled = rr_appearance_new(inst, 1);
+    out->a_focused_hover = rr_appearance_new(inst, 1);
+    out->a_unfocused_hover = rr_appearance_new(inst, 1);
+    out->a_focused_unpressed_toggled = rr_appearance_new(inst, 1);
+    out->a_unfocused_unpressed_toggled = rr_appearance_new(inst, 1);
+    out->a_focused_pressed_toggled = rr_appearance_new(inst, 1);
+    out->a_unfocused_pressed_toggled = rr_appearance_new(inst, 1);
+    out->a_focused_hover_toggled = rr_appearance_new(inst, 1);
+    out->a_unfocused_hover_toggled = rr_appearance_new(inst, 1);
 
     return out;
 }
 
-void RrButtonFree(RrButton *b)
+void rr_button_free(RrButton *b)
 {
     /* colors */
-    RrColorFree(b->focused_unpressed_color);
-    RrColorFree(b->unfocused_unpressed_color);
-    RrColorFree(b->focused_pressed_color);
-    RrColorFree(b->unfocused_pressed_color);
-    RrColorFree(b->focused_disabled_color);
-    RrColorFree(b->unfocused_disabled_color);
-    RrColorFree(b->focused_hover_color);
-    RrColorFree(b->unfocused_hover_color);
-    RrColorFree(b->focused_hover_toggled_color);
-    RrColorFree(b->unfocused_hover_toggled_color);
-    RrColorFree(b->focused_pressed_toggled_color);
-    RrColorFree(b->unfocused_pressed_toggled_color);
-    RrColorFree(b->focused_unpressed_toggled_color);
-    RrColorFree(b->unfocused_unpressed_toggled_color);
+    rr_color_free(b->focused_unpressed_color);
+    rr_color_free(b->unfocused_unpressed_color);
+    rr_color_free(b->focused_pressed_color);
+    rr_color_free(b->unfocused_pressed_color);
+    rr_color_free(b->focused_disabled_color);
+    rr_color_free(b->unfocused_disabled_color);
+    rr_color_free(b->focused_hover_color);
+    rr_color_free(b->unfocused_hover_color);
+    rr_color_free(b->focused_hover_toggled_color);
+    rr_color_free(b->unfocused_hover_toggled_color);
+    rr_color_free(b->focused_pressed_toggled_color);
+    rr_color_free(b->unfocused_pressed_toggled_color);
+    rr_color_free(b->focused_unpressed_toggled_color);
+    rr_color_free(b->unfocused_unpressed_toggled_color);
 
     /* masks */
-    RrPixmapMaskFree(b->unpressed_mask);
-    RrPixmapMaskFree(b->pressed_mask);
-    RrPixmapMaskFree(b->disabled_mask);
-    RrPixmapMaskFree(b->hover_mask);
-    RrPixmapMaskFree(b->unpressed_toggled_mask);
-    RrPixmapMaskFree(b->hover_toggled_mask);
-    RrPixmapMaskFree(b->pressed_toggled_mask);
+    rr_pixmap_mask_free(b->unpressed_mask);
+    rr_pixmap_mask_free(b->pressed_mask);
+    rr_pixmap_mask_free(b->disabled_mask);
+    rr_pixmap_mask_free(b->hover_mask);
+    rr_pixmap_mask_free(b->unpressed_toggled_mask);
+    rr_pixmap_mask_free(b->hover_toggled_mask);
+    rr_pixmap_mask_free(b->pressed_toggled_mask);
 
     /* appearances */
-    RrAppearanceFree(b->a_focused_unpressed);
-    RrAppearanceFree(b->a_unfocused_unpressed);
-    RrAppearanceFree(b->a_focused_pressed);
-    RrAppearanceFree(b->a_unfocused_pressed);
-    RrAppearanceFree(b->a_focused_disabled);
-    RrAppearanceFree(b->a_unfocused_disabled);
-    RrAppearanceFree(b->a_focused_hover);
-    RrAppearanceFree(b->a_unfocused_hover);
-    RrAppearanceFree(b->a_focused_unpressed_toggled);
-    RrAppearanceFree(b->a_unfocused_unpressed_toggled);
-    RrAppearanceFree(b->a_focused_pressed_toggled);
-    RrAppearanceFree(b->a_unfocused_pressed_toggled);
-    RrAppearanceFree(b->a_focused_hover_toggled);
-    RrAppearanceFree(b->a_unfocused_hover_toggled);
+    rr_appearance_free(b->a_focused_unpressed);
+    rr_appearance_free(b->a_unfocused_unpressed);
+    rr_appearance_free(b->a_focused_pressed);
+    rr_appearance_free(b->a_unfocused_pressed);
+    rr_appearance_free(b->a_focused_disabled);
+    rr_appearance_free(b->a_unfocused_disabled);
+    rr_appearance_free(b->a_focused_hover);
+    rr_appearance_free(b->a_unfocused_hover);
+    rr_appearance_free(b->a_focused_unpressed_toggled);
+    rr_appearance_free(b->a_unfocused_unpressed_toggled);
+    rr_appearance_free(b->a_focused_pressed_toggled);
+    rr_appearance_free(b->a_unfocused_pressed_toggled);
+    rr_appearance_free(b->a_focused_hover_toggled);
+    rr_appearance_free(b->a_unfocused_hover_toggled);
 }

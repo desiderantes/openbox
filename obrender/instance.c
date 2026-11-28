@@ -22,42 +22,34 @@
 
 static RrInstance *definst = NULL;
 
-static void RrTrueColorSetup (RrInstance *inst);
-static void RrPseudoColorSetup (RrInstance *inst);
+static void rr_true_color_setup (RrInstance *inst);
 
-#ifdef DEBUG
-#include "color.h"
-#endif
-static void
-dest(gpointer data)
+RrInstance *
+rr_instance_new_headless (void)
 {
-#ifdef DEBUG
-    RrColor *c = data;
-    if (c->refcount > 0)
-        g_error("color %d (%d,%d,%d) in hash table with %d "
-                "leftover references",
-                c->id, RrColorRed(c), RrColorGreen(c), RrColorBlue(c),
-                c->refcount);
-#endif
+    RrInstance *inst = g_new0 (RrInstance, 1);
+
+    inst->depth = 32;
+    inst->pango = pango_font_map_create_context (
+        pango_cairo_font_map_get_default ());
+
+    inst->red_offset = RrDefaultRedOffset;
+    inst->green_offset = RrDefaultGreenOffset;
+    inst->blue_offset = RrDefaultBlueOffset;
+    inst->red_mask = 0xff << RrDefaultRedOffset;
+    inst->green_mask = 0xff << RrDefaultGreenOffset;
+    inst->blue_mask = 0xff << RrDefaultBlueOffset;
+
+    if (!definst) {
+        definst = inst;
+    }
+
+    return inst;
 }
 
-#if 0
-static void f(gpointer key, gpointer value, gpointer n)
+RrInstance* rr_instance_new (Display *display, gint screen)
 {
-    RrColor *c = value;
-    if (c->id == *(gint*)n)
-        g_message("color %d has %d references", c->id, c->refcount);
-}
-
-void print_refs(gint id)
-{
-    g_hash_table_foreach(RrColorHash(definst), f, &id);
-}
-#endif
-
-RrInstance* RrInstanceNew (Display *display, gint screen)
-{
-    definst = g_new(RrInstance, 1);
+    definst = g_new0(RrInstance, 1);
     definst->display = display;
     definst->screen = screen;
 
@@ -65,32 +57,20 @@ RrInstance* RrInstanceNew (Display *display, gint screen)
     definst->visual = DefaultVisual(display, screen);
     definst->colormap = DefaultColormap(display, screen);
     definst->pango = pango_font_map_create_context(
-        pango_xft_get_font_map(display, screen));
+        pango_cairo_font_map_get_default());
 
-    definst->pseudo_colors = NULL;
-
-    definst->color_hash = g_hash_table_new_full(g_int_hash, g_int_equal,
-                                                NULL, dest);
-
-    switch (definst->visual->class) {
-    case TrueColor:
-        RrTrueColorSetup(definst);
-        break;
-    case PseudoColor:
-    case StaticColor:
-    case GrayScale:
-    case StaticGray:
-        RrPseudoColorSetup(definst);
-        break;
-    default:
-        g_critical("Unsupported visual class");
-        g_free (definst);
-        return definst = NULL;
+    if (definst->visual->class == TrueColor) {
+        rr_true_color_setup(definst);
+        return definst;
     }
-    return definst;
+
+    g_critical("Unsupported visual class");
+    g_object_unref(definst->pango);
+    g_free(definst);
+    return definst = NULL;
 }
 
-static void RrTrueColorSetup (RrInstance *inst)
+static void rr_true_color_setup (RrInstance *inst)
 {
   gulong red_mask, green_mask, blue_mask;
   XImage *timage = NULL;
@@ -118,191 +98,86 @@ static void RrTrueColorSetup (RrInstance *inst)
   XFree(timage);
 }
 
-#define RrPseudoNcolors(inst) (1 << (inst->pseudo_bpc * 3))
-
-static void RrPseudoColorSetup (RrInstance *inst)
-{
-    XColor icolors[256];
-    gint tr, tg, tb, n, r, g, b, i, incolors, ii;
-    gulong dev;
-    gint cpc, _ncolors;
-
-    /* determine the number of colors and the bits-per-color */
-    inst->pseudo_bpc = 2; /* XXX THIS SHOULD BE A USER OPTION */
-    g_assert(inst->pseudo_bpc >= 1);
-    _ncolors = RrPseudoNcolors(inst);
-
-    if (_ncolors > 1 << inst->depth) {
-        g_message("Invalid colormap size. Resizing.");
-        inst->pseudo_bpc = 1 << (inst->depth/3) >> 3;
-        _ncolors = 1 << (inst->pseudo_bpc * 3);
-    }
-
-    /* build a color cube */
-    inst->pseudo_colors = g_new(XColor, _ncolors);
-    cpc = 1 << inst->pseudo_bpc; /* colors per channel */
-
-    for (n = 0, r = 0; r < cpc; r++)
-        for (g = 0; g < cpc; g++)
-            for (b = 0; b < cpc; b++, n++) {
-                tr = (gint)(((gfloat)(r)/(gfloat)(cpc-1)) * 0xFF);
-                tg = (gint)(((gfloat)(g)/(gfloat)(cpc-1)) * 0xFF);
-                tb = (gint)(((gfloat)(b)/(gfloat)(cpc-1)) * 0xFF);
-                inst->pseudo_colors[n].red = tr | tr << 8;
-                inst->pseudo_colors[n].green = tg | tg << 8;
-                inst->pseudo_colors[n].blue = tb | tb << 8;
-                /* used to track allocation */
-                inst->pseudo_colors[n].flags = DoRed|DoGreen|DoBlue;
-            }
-
-    /* allocate the colors */
-    for (i = 0; i < _ncolors; i++)
-        if (!XAllocColor(inst->display, inst->colormap,
-                         &inst->pseudo_colors[i]))
-            inst->pseudo_colors[i].flags = 0; /* mark it as unallocated */
-
-    /* try allocate any colors that failed allocation above */
-
-    /* get the allocated values from the X server
-       (only the first 256 XXX why!?)
-     */
-    incolors = (((1 << inst->depth) > 256) ? 256 : (1 << inst->depth));
-    for (i = 0; i < incolors; i++)
-        icolors[i].pixel = i;
-    XQueryColors(inst->display, inst->colormap, icolors, incolors);
-
-    /* try match unallocated ones */
-    for (i = 0; i < _ncolors; i++) {
-        if (!inst->pseudo_colors[i].flags) { /* if it wasn't allocated... */
-            gulong closest = 0xffffffff, close = 0;
-            for (ii = 0; ii < incolors; ii++) {
-                /* find deviations */
-                r = (inst->pseudo_colors[i].red - icolors[ii].red) & 0xff;
-                g = (inst->pseudo_colors[i].green - icolors[ii].green) & 0xff;
-                b = (inst->pseudo_colors[i].blue - icolors[ii].blue) & 0xff;
-                /* find a weighted absolute deviation */
-                dev = (r * r) + (g * g) + (b * b);
-
-                if (dev < closest) {
-                    closest = dev;
-                    close = ii;
-                }
-            }
-
-            inst->pseudo_colors[i].red = icolors[close].red;
-            inst->pseudo_colors[i].green = icolors[close].green;
-            inst->pseudo_colors[i].blue = icolors[close].blue;
-            inst->pseudo_colors[i].pixel = icolors[close].pixel;
-
-            /* try alloc this closest color, it had better succeed! */
-            if (XAllocColor(inst->display, inst->colormap,
-                            &inst->pseudo_colors[i]))
-                /* mark as alloced */
-                inst->pseudo_colors[i].flags = DoRed|DoGreen|DoBlue;
-            else
-                /* wtf has gone wrong, its already alloced for chissake! */
-                g_assert_not_reached();
-        }
-    }
-}
-
-void RrInstanceFree (RrInstance *inst)
+void rr_instance_free (RrInstance *inst)
 {
     if (inst) {
         if (inst == definst) definst = NULL;
-        g_free(inst->pseudo_colors);
-        g_hash_table_destroy(inst->color_hash);
         g_object_unref(inst->pango);
         g_free(inst);
     }
 }
 
-Display* RrDisplay (const RrInstance *inst)
+Display* rr_display (const RrInstance *inst)
 {
     return (inst ? inst : definst)->display;
 }
 
-gint RrScreen (const RrInstance *inst)
+gint rr_screen (const RrInstance *inst)
 {
     return (inst ? inst : definst)->screen;
 }
 
-Window RrRootWindow (const RrInstance *inst)
+Window rr_root_window (const RrInstance *inst)
 {
-    return RootWindow (RrDisplay (inst), RrScreen (inst));
+    return RootWindow (rr_display (inst), rr_screen (inst));
 }
 
-Visual *RrVisual (const RrInstance *inst)
+Visual *rr_visual (const RrInstance *inst)
 {
     return (inst ? inst : definst)->visual;
 }
 
-gint RrDepth (const RrInstance *inst)
+gint rr_depth (const RrInstance *inst)
 {
     return (inst ? inst : definst)->depth;
 }
 
-Colormap RrColormap (const RrInstance *inst)
+Colormap rr_colormap (const RrInstance *inst)
 {
     return (inst ? inst : definst)->colormap;
 }
 
-gint RrRedOffset (const RrInstance *inst)
+gint rr_red_offset (const RrInstance *inst)
 {
     return (inst ? inst : definst)->red_offset;
 }
 
-gint RrGreenOffset (const RrInstance *inst)
+gint rr_green_offset (const RrInstance *inst)
 {
     return (inst ? inst : definst)->green_offset;
 }
 
-gint RrBlueOffset (const RrInstance *inst)
+gint rr_blue_offset (const RrInstance *inst)
 {
     return (inst ? inst : definst)->blue_offset;
 }
 
-gint RrRedShift (const RrInstance *inst)
+gint rr_red_shift (const RrInstance *inst)
 {
     return (inst ? inst : definst)->red_shift;
 }
 
-gint RrGreenShift (const RrInstance *inst)
+gint rr_green_shift (const RrInstance *inst)
 {
     return (inst ? inst : definst)->green_shift;
 }
 
-gint RrBlueShift (const RrInstance *inst)
+gint rr_blue_shift (const RrInstance *inst)
 {
     return (inst ? inst : definst)->blue_shift;
 }
 
-gint RrRedMask (const RrInstance *inst)
+gint rr_red_mask (const RrInstance *inst)
 {
     return (inst ? inst : definst)->red_mask;
 }
 
-gint RrGreenMask (const RrInstance *inst)
+gint rr_green_mask (const RrInstance *inst)
 {
     return (inst ? inst : definst)->green_mask;
 }
 
-gint RrBlueMask (const RrInstance *inst)
+gint rr_blue_mask (const RrInstance *inst)
 {
     return (inst ? inst : definst)->blue_mask;
-}
-
-guint RrPseudoBPC (const RrInstance *inst)
-{
-    return (inst ? inst : definst)->pseudo_bpc;
-}
-
-XColor *RrPseudoColors (const RrInstance *inst)
-{
-    return (inst ? inst : definst)->pseudo_colors;
-}
-
-GHashTable* RrColorHash (const RrInstance *inst)
-{
-    return (inst ? inst : definst)->color_hash;
 }

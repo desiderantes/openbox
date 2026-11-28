@@ -63,14 +63,14 @@ gint main()
                       0);                    /* attributes */
     XMapWindow(ob_display, win);
     XSelectInput(ob_display, win, ExposureMask | StructureNotifyMask);
-    inst = RrInstanceNew(ob_display, ob_screen);
+    inst = rr_instance_new(ob_display, ob_screen);
 
-    look = RrAppearanceNew(inst, 0);
+    look = rr_appearance_new(inst, 0);
     look->surface.grad = RR_SURFACE_MIRROR_HORIZONTAL;
-    look->surface.secondary = RrColorParse(inst, "Yellow");
-    look->surface.split_secondary = RrColorParse(inst, "Red");
-    look->surface.split_primary = RrColorParse(inst, "Green");
-    look->surface.primary = RrColorParse(inst, "Blue");
+    look->surface.secondary = rr_color_parse(inst, "Yellow");
+    look->surface.split_secondary = rr_color_parse(inst, "Red");
+    look->surface.split_primary = rr_color_parse(inst, "Green");
+    look->surface.primary = rr_color_parse(inst, "Blue");
     look->surface.interlaced = FALSE;
     if (ob_display == NULL) {
         fprintf(stderr, "couldn't connect to X server :0\n");
@@ -83,12 +83,12 @@ gint main()
     for (i = 0; i < 10000; ++i) {
         printf("\r%d", i);
         fflush(stdout);
-        RrRender(look, w, h);
+        rr_render(look, w, h);
     }
     exit (0);
 #endif
 
-    RrPaint(look, win, w, h);
+    rr_paint(look, win, w, h);
     done = 0;
     while (!done) {
         XNextEvent(ob_display, &report);
@@ -96,7 +96,7 @@ gint main()
         case Expose:
             break;
         case ConfigureNotify:
-            RrPaint(look, win,
+            rr_paint(look, win,
                     report.xconfigure.width,
                     report.xconfigure.height);
             break;

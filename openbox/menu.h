@@ -104,7 +104,7 @@ typedef enum
 } ObMenuEntryType;
 
 struct _ObNormalMenuEntry {
-    /* Icon stuff.  If you set this, make sure you RrImageRef() it too. */
+    /* Icon stuff.  If you set this, make sure you rr_image_ref() it too. */
     RrImage *icon;
     gint     icon_alpha;
 
@@ -134,7 +134,7 @@ struct _ObNormalMenuEntry {
 };
 
 struct _ObSubmenuMenuEntry {
-    /* Icon stuff.  If you set this, make sure you RrImageRef() it too. */
+    /* Icon stuff.  If you set this, make sure you rr_image_ref() it too. */
     RrImage *icon;
     gint     icon_alpha;
 

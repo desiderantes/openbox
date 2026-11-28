@@ -36,7 +36,7 @@ static void gradient_diagonal(RrSurface *sf, gint w, gint h);
 static void gradient_crossdiagonal(RrSurface *sf, gint w, gint h);
 static void gradient_pyramid(RrSurface *sf, gint inw, gint inh);
 
-void RrRender(RrAppearance *a, gint w, gint h)
+void rr_render(RrAppearance *a, gint w, gint h)
 {
     RrPixel32 *data = a->surface.pixel_data;
     RrPixel32 current;
@@ -80,9 +80,9 @@ void RrRender(RrAppearance *a, gint w, gint h)
         gint i;
         RrPixel32 *p;
 
-        r = a->surface.interlace_color->r;
-        g = a->surface.interlace_color->g;
-        b = a->surface.interlace_color->b;
+        r = rr_color_red(a->surface.interlace_color);
+        g = rr_color_green(a->surface.interlace_color);
+        b = rr_color_blue(a->surface.interlace_color);
         current = (r << RrDefaultRedOffset)
             + (g << RrDefaultGreenOffset)
             + (b << RrDefaultBlueOffset);
@@ -93,9 +93,9 @@ void RrRender(RrAppearance *a, gint w, gint h)
     }
 
     if (a->surface.relief == RR_RELIEF_FLAT && a->surface.border) {
-        r = a->surface.border_color->r;
-        g = a->surface.border_color->g;
-        b = a->surface.border_color->b;
+        r = rr_color_red(a->surface.border_color);
+        g = rr_color_green(a->surface.border_color);
+        b = rr_color_blue(a->surface.border_color);
         current = (r << RrDefaultRedOffset)
             + (g << RrDefaultGreenOffset)
             + (b << RrDefaultBlueOffset);
@@ -167,34 +167,6 @@ static void highlight(RrSurface *s, RrPixel32 *x, RrPixel32 *y, gboolean raised)
     b -= (b * s->bevel_dark_adjust) >> 8;
     *down = (r << RrDefaultRedOffset) + (g << RrDefaultGreenOffset)
         + (b << RrDefaultBlueOffset);
-}
-
-static void create_bevel_colors(RrAppearance *l)
-{
-    register gint r, g, b;
-
-    /* light color */
-    r = l->surface.primary->r;
-    r += (r * l->surface.bevel_light_adjust) >> 8;
-    g = l->surface.primary->g;
-    g += (g * l->surface.bevel_light_adjust) >> 8;
-    b = l->surface.primary->b;
-    b += (b * l->surface.bevel_light_adjust) >> 8;
-    if (r > 0xFF) r = 0xFF;
-    if (g > 0xFF) g = 0xFF;
-    if (b > 0xFF) b = 0xFF;
-    g_assert(!l->surface.bevel_light);
-    l->surface.bevel_light = RrColorNew(l->inst, r, g, b);
-
-    /* dark color */
-    r = l->surface.primary->r;
-    r -= (r * l->surface.bevel_dark_adjust) >> 8;
-    g = l->surface.primary->g;
-    g -= (g * l->surface.bevel_dark_adjust) >> 8;
-    b = l->surface.primary->b;
-    b -= (b * l->surface.bevel_dark_adjust) >> 8;
-    g_assert(!l->surface.bevel_dark);
-    l->surface.bevel_dark = RrColorNew(l->inst, r, g, b);
 }
 
 /*! Repeat the first pixel over the entire block of memory
@@ -296,7 +268,7 @@ static void gradient_parentrelative(RrAppearance *a, gint w, gint h)
 
         a->surface.pixel_data = old.pixel_data;
 
-        RrRender(a, w, h);
+        rr_render(a, w, h);
         a->surface = old;
     } else {
         source = (a->surface.parent->surface.pixel_data +
@@ -323,94 +295,14 @@ static void gradient_solid(RrAppearance *l, gint w, gint h)
     RrPixel32 pix;
     RrPixel32 *data = l->surface.pixel_data;
     RrSurface *sp = &l->surface;
-    gint left = 0, top = 0, right = w - 1, bottom = h - 1;
 
-    pix = (sp->primary->r << RrDefaultRedOffset)
-        + (sp->primary->g << RrDefaultGreenOffset)
-        + (sp->primary->b << RrDefaultBlueOffset);
+    pix = (0xffU << RrDefaultAlphaOffset)
+        | ((RrPixel32)rr_color_red(sp->primary) << RrDefaultRedOffset)
+        | ((RrPixel32)rr_color_green(sp->primary) << RrDefaultGreenOffset)
+        | ((RrPixel32)rr_color_blue(sp->primary) << RrDefaultBlueOffset);
 
     for (i = 0; i < w * h; i++)
         *data++ = pix;
-
-    if (sp->interlaced)
-        return;
-
-    XFillRectangle(RrDisplay(l->inst), l->pixmap, RrColorGC(sp->primary),
-                   0, 0, w, h);
-
-    switch (sp->relief) {
-    case RR_RELIEF_RAISED:
-        if (!sp->bevel_dark)
-            create_bevel_colors(l);
-
-        switch (sp->bevel) {
-        case RR_BEVEL_1:
-            XDrawLine(RrDisplay(l->inst), l->pixmap, RrColorGC(sp->bevel_dark),
-                      left, bottom, right, bottom);
-            XDrawLine(RrDisplay(l->inst), l->pixmap, RrColorGC(sp->bevel_dark),
-                      right, bottom, right, top);
-
-            XDrawLine(RrDisplay(l->inst), l->pixmap,RrColorGC(sp->bevel_light),
-                      left, top, right, top);
-            XDrawLine(RrDisplay(l->inst), l->pixmap,RrColorGC(sp->bevel_light),
-                      left, bottom, left, top);
-            break;
-        case RR_BEVEL_2:
-            XDrawLine(RrDisplay(l->inst), l->pixmap, RrColorGC(sp->bevel_dark),
-                      left + 2, bottom - 1, right - 2, bottom - 1);
-            XDrawLine(RrDisplay(l->inst), l->pixmap, RrColorGC(sp->bevel_dark),
-                      right - 1, bottom - 1, right - 1, top + 1);
-
-            XDrawLine(RrDisplay(l->inst), l->pixmap,RrColorGC(sp->bevel_light),
-                      left + 2, top + 1, right - 2, top + 1);
-            XDrawLine(RrDisplay(l->inst), l->pixmap,RrColorGC(sp->bevel_light),
-                      left + 1, bottom - 1, left + 1, top + 1);
-            break;
-        default:
-            g_assert_not_reached(); /* unhandled BevelType */
-        }
-        break;
-    case RR_RELIEF_SUNKEN:
-        if (!sp->bevel_dark)
-            create_bevel_colors(l);
-
-        switch (sp->bevel) {
-        case RR_BEVEL_1:
-            XDrawLine(RrDisplay(l->inst), l->pixmap,RrColorGC(sp->bevel_light),
-                      left, bottom, right, bottom);
-            XDrawLine(RrDisplay(l->inst), l->pixmap,RrColorGC(sp->bevel_light),
-                      right, bottom, right, top);
-
-            XDrawLine(RrDisplay(l->inst), l->pixmap, RrColorGC(sp->bevel_dark),
-                      left, top, right, top);
-            XDrawLine(RrDisplay(l->inst), l->pixmap, RrColorGC(sp->bevel_dark),
-                      left, bottom, left, top);
-            break;
-        case RR_BEVEL_2:
-            XDrawLine(RrDisplay(l->inst), l->pixmap,RrColorGC(sp->bevel_light),
-                      left + 2, bottom - 1, right - 2, bottom - 1);
-            XDrawLine(RrDisplay(l->inst), l->pixmap,RrColorGC(sp->bevel_light),
-                      right - 1, bottom - 1, right - 1, top + 1);
-
-            XDrawLine(RrDisplay(l->inst), l->pixmap, RrColorGC(sp->bevel_dark),
-                      left + 2, top + 1, right - 2, top + 1);
-            XDrawLine(RrDisplay(l->inst), l->pixmap, RrColorGC(sp->bevel_dark),
-                      left + 1, bottom - 1, left + 1, top + 1);
-            break;
-        default:
-            g_assert_not_reached(); /* unhandled BevelType */
-        }
-        break;
-    case RR_RELIEF_FLAT:
-        if (sp->border) {
-            XDrawRectangle(RrDisplay(l->inst), l->pixmap,
-                           RrColorGC(sp->border_color),
-                           left, top, right, bottom);
-        }
-        break;
-    default:
-        g_assert_not_reached(); /* unhandled ReliefType */
-    }
 }
 
 /* * * * * * * * * * * * * * GRADIENT MAGIC WOOT * * * * * * * * * * * * * * */
@@ -421,40 +313,41 @@ static void gradient_solid(RrAppearance *l, gint w, gint h)
     gint cdelta##x[3], error##x[3] = { 0, 0, 0 }, inc##x[3];   \
     gboolean bigslope##x[3] /* color slope > 1 */
 
-#define SETUP(x, from, to, w)         \
-    len##x = w;                       \
-                                      \
-    color##x[0] = from->r;            \
-    color##x[1] = from->g;            \
-    color##x[2] = from->b;            \
-                                      \
-    cdelta##x[0] = to->r - from->r;   \
-    cdelta##x[1] = to->g - from->g;   \
-    cdelta##x[2] = to->b - from->b;   \
-                                      \
-    if (cdelta##x[0] < 0) {           \
-        cdelta##x[0] = -cdelta##x[0]; \
-        inc##x[0] = -1;               \
-    } else                            \
-        inc##x[0] = 1;                \
-    if (cdelta##x[1] < 0) {           \
-        cdelta##x[1] = -cdelta##x[1]; \
-        inc##x[1] = -1;               \
-    } else                            \
-        inc##x[1] = 1;                \
-    if (cdelta##x[2] < 0) {           \
-        cdelta##x[2] = -cdelta##x[2]; \
-        inc##x[2] = -1;               \
-    } else                            \
-        inc##x[2] = 1;                \
-    bigslope##x[0] = cdelta##x[0] > w;\
-    bigslope##x[1] = cdelta##x[1] > w;\
+#define SETUP(x, from, to, w)                                 \
+    len##x = w;                                               \
+                                                              \
+    color##x[0] = rr_color_red(from);                           \
+    color##x[1] = rr_color_green(from);                         \
+    color##x[2] = rr_color_blue(from);                          \
+                                                              \
+    cdelta##x[0] = rr_color_red(to) - (gint)color##x[0];        \
+    cdelta##x[1] = rr_color_green(to) - (gint)color##x[1];      \
+    cdelta##x[2] = rr_color_blue(to) - (gint)color##x[2];       \
+                                                              \
+    if (cdelta##x[0] < 0) {                                   \
+        cdelta##x[0] = -cdelta##x[0];                         \
+        inc##x[0] = -1;                                       \
+    } else                                                    \
+        inc##x[0] = 1;                                        \
+    if (cdelta##x[1] < 0) {                                   \
+        cdelta##x[1] = -cdelta##x[1];                         \
+        inc##x[1] = -1;                                       \
+    } else                                                    \
+        inc##x[1] = 1;                                        \
+    if (cdelta##x[2] < 0) {                                   \
+        cdelta##x[2] = -cdelta##x[2];                         \
+        inc##x[2] = -1;                                       \
+    } else                                                    \
+        inc##x[2] = 1;                                        \
+    bigslope##x[0] = cdelta##x[0] > w;                        \
+    bigslope##x[1] = cdelta##x[1] > w;                        \
     bigslope##x[2] = cdelta##x[2] > w
 
 #define COLOR_RR(x, c)                       \
-    c->r = color##x[0];                      \
-    c->g = color##x[1];                      \
-    c->b = color##x[2]
+    c->red = color##x[0] / 255.0;            \
+    c->green = color##x[1] / 255.0;          \
+    c->blue = color##x[2] / 255.0;           \
+    c->alpha = 1.0
 
 #define COLOR(x)                             \
     ((color##x[0] << RrDefaultRedOffset) +   \
@@ -676,9 +569,10 @@ static void gradient_diagonal(RrSurface *sf, gint w, gint h)
     VARS(righty);
     VARS(x);
 
-    extracorner.r = (sf->primary->r + sf->secondary->r) / 2;
-    extracorner.g = (sf->primary->g + sf->secondary->g) / 2;
-    extracorner.b = (sf->primary->b + sf->secondary->b) / 2;
+    extracorner.red = (sf->primary->red + sf->secondary->red) * 0.5;
+    extracorner.green = (sf->primary->green + sf->secondary->green) * 0.5;
+    extracorner.blue = (sf->primary->blue + sf->secondary->blue) * 0.5;
+    extracorner.alpha = 1.0;
 
     SETUP(lefty, sf->primary, (&extracorner), h);
     SETUP(righty, (&extracorner), sf->secondary, h);
@@ -723,9 +617,10 @@ static void gradient_crossdiagonal(RrSurface *sf, gint w, gint h)
     VARS(righty);
     VARS(x);
 
-    extracorner.r = (sf->primary->r + sf->secondary->r) / 2;
-    extracorner.g = (sf->primary->g + sf->secondary->g) / 2;
-    extracorner.b = (sf->primary->b + sf->secondary->b) / 2;
+    extracorner.red = (sf->primary->red + sf->secondary->red) * 0.5;
+    extracorner.green = (sf->primary->green + sf->secondary->green) * 0.5;
+    extracorner.blue = (sf->primary->blue + sf->secondary->blue) * 0.5;
+    extracorner.alpha = 1.0;
 
     SETUP(lefty, (&extracorner), sf->secondary, h);
     SETUP(righty, sf->primary, (&extracorner), h);
@@ -771,9 +666,10 @@ static void gradient_pyramid(RrSurface *sf, gint w, gint h)
     VARS(righty);
     VARS(x);
 
-    extracorner.r = (sf->primary->r + sf->secondary->r) / 2;
-    extracorner.g = (sf->primary->g + sf->secondary->g) / 2;
-    extracorner.b = (sf->primary->b + sf->secondary->b) / 2;
+    extracorner.red = (sf->primary->red + sf->secondary->red) * 0.5;
+    extracorner.green = (sf->primary->green + sf->secondary->green) * 0.5;
+    extracorner.blue = (sf->primary->blue + sf->secondary->blue) * 0.5;
+    extracorner.alpha = 1.0;
 
     halfw = w >> 1;
     halfh = h >> 1;

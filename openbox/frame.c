@@ -58,8 +58,8 @@ static Window createWindow(Window parent, Visual *visual,
                            gulong mask, XSetWindowAttributes *attrib)
 {
     return XCreateWindow(obt_display, parent, 0, 0, 1, 1, 0,
-                         (visual ? 32 : RrDepth(ob_rr_inst)), InputOutput,
-                         (visual ? visual : RrVisual(ob_rr_inst)),
+                         (visual ? 32 : rr_depth(ob_rr_inst)), InputOutput,
+                         (visual ? visual : rr_visual(ob_rr_inst)),
                          mask, attrib);
 
 }
@@ -71,7 +71,7 @@ static Visual *check_32bit_client(ObClient *c)
 
     /* we're already running at 32 bit depth, yay. we don't need to use their
        visual */
-    if (RrDepth(ob_rr_inst) == 32)
+    if (rr_depth(ob_rr_inst) == 32)
         return NULL;
 
     ret = XGetWindowAttributes(obt_display, c->window, &wattrib);
@@ -117,7 +117,7 @@ ObFrame *frame_new(ObClient *client)
     if (visual) {
         /* client has a 32-bit visual */
         mask = CWColormap | CWBackPixel | CWBorderPixel;
-        attrib.colormap = RrColormap(ob_rr_inst);
+        attrib.colormap = rr_colormap(ob_rr_inst);
     }
 
     self->backback = createWindow(self->window, NULL, mask, &attrib);

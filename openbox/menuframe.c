@@ -61,8 +61,8 @@ static Window createWindow(Window parent, gulong mask,
                            XSetWindowAttributes *attrib)
 {
     return XCreateWindow(obt_display, parent, 0, 0, 1, 1, 0,
-                         RrDepth(ob_rr_inst), InputOutput,
-                         RrVisual(ob_rr_inst), mask, attrib);
+                         rr_depth(ob_rr_inst), InputOutput,
+                         rr_visual(ob_rr_inst), mask, attrib);
 }
 
 static void client_dest(ObClient *client, gpointer data)
@@ -82,8 +82,8 @@ void menu_frame_startup(gboolean reconfig)
 {
     gint i;
 
-    a_sep = RrAppearanceCopy(ob_rr_theme->a_clear);
-    RrAppearanceAddTextures(a_sep, ob_rr_theme->menu_sep_width);
+    a_sep = rr_appearance_copy(ob_rr_theme->a_clear);
+    rr_appearance_add_textures(a_sep, ob_rr_theme->menu_sep_width);
     for (i = 0; i < ob_rr_theme->menu_sep_width; ++i) {
         a_sep->texture[i].type = RR_TEXTURE_LINE_ART;
         a_sep->texture[i].data.lineart.color =
@@ -98,7 +98,7 @@ void menu_frame_startup(gboolean reconfig)
 
 void menu_frame_shutdown(gboolean reconfig)
 {
-    RrAppearanceFree(a_sep);
+    rr_appearance_free(a_sep);
 
     if (reconfig) return;
 
@@ -129,9 +129,9 @@ ObMenuFrame* menu_frame_new(ObMenu *menu, guint show_from, ObClient *client)
 
     XSetWindowBorderWidth(obt_display, self->window, ob_rr_theme->mbwidth);
     XSetWindowBorder(obt_display, self->window,
-                     RrColorPixel(ob_rr_theme->menu_border_color));
+                     rr_color_to_pixel(ob_rr_inst, ob_rr_theme->menu_border_color));
 
-    self->a_items = RrAppearanceCopy(ob_rr_theme->a_menu);
+    self->a_items = rr_appearance_copy(ob_rr_theme->a_menu);
 
     window_add(&self->window, MENUFRAME_AS_WINDOW(self));
     stacking_add(MENUFRAME_AS_WINDOW(self));
@@ -147,7 +147,7 @@ void menu_frame_free(ObMenuFrame *self)
         stacking_remove(MENUFRAME_AS_WINDOW(self));
         window_remove(self->window);
 
-        RrAppearanceFree(self->a_items);
+        rr_appearance_free(self->a_items);
 
         XDestroyWindow(obt_display, self->window);
 
@@ -405,7 +405,7 @@ static void menu_entry_frame_render(ObMenuEntryFrame *self)
     item_a->surface.parent = self->frame->a_items;
     item_a->surface.parentx = self->area.x;
     item_a->surface.parenty = self->area.y;
-    RrPaint(item_a, self->window, self->area.width, self->area.height);
+    rr_paint(item_a, self->window, self->area.width, self->area.height);
 
     switch (self->entry->type) {
     case OB_MENU_ENTRY_TYPE_NORMAL:
@@ -468,7 +468,7 @@ static void menu_entry_frame_render(ObMenuEntryFrame *self)
         text_a->surface.parent = item_a;
         text_a->surface.parentx = self->frame->text_x;
         text_a->surface.parenty = PADDING;
-        RrPaint(text_a, self->text, self->frame->text_w,
+        rr_paint(text_a, self->text, self->frame->text_w,
                 ITEM_HEIGHT - 2*PADDING);
         break;
     case OB_MENU_ENTRY_TYPE_SUBMENU:
@@ -479,7 +479,7 @@ static void menu_entry_frame_render(ObMenuEntryFrame *self)
         text_a->surface.parent = item_a;
         text_a->surface.parentx = self->frame->text_x;
         text_a->surface.parenty = PADDING;
-        RrPaint(text_a, self->text, self->frame->text_w - ITEM_HEIGHT,
+        rr_paint(text_a, self->text, self->frame->text_w - ITEM_HEIGHT,
                 ITEM_HEIGHT - 2*PADDING);
         break;
     case OB_MENU_ENTRY_TYPE_SEPARATOR:
@@ -493,7 +493,7 @@ static void menu_entry_frame_render(ObMenuEntryFrame *self)
             text_a->surface.parent = item_a;
             text_a->surface.parentx = ob_rr_theme->paddingx;
             text_a->surface.parenty = ob_rr_theme->paddingy;
-            RrPaint(text_a, self->text,
+            rr_paint(text_a, self->text,
                     self->area.width - 2*ob_rr_theme->paddingx,
                     ob_rr_theme->menu_title_height -
                     2*ob_rr_theme->paddingy);
@@ -520,7 +520,7 @@ static void menu_entry_frame_render(ObMenuEntryFrame *self)
                     ob_rr_theme->menu_sep_paddingy + i;
             }
 
-            RrPaint(a_sep, self->text, self->area.width,
+            rr_paint(a_sep, self->text, self->area.width,
                     ob_rr_theme->menu_sep_width +
                     2*ob_rr_theme->menu_sep_paddingy);
         }
@@ -543,7 +543,7 @@ static void menu_entry_frame_render(ObMenuEntryFrame *self)
                           - frame->item_margin.bottom);
 
         clear = ob_rr_theme->a_clear_tex;
-        RrAppearanceClearTextures(clear);
+        rr_appearance_clear_textures(clear);
         clear->texture[0].type = RR_TEXTURE_IMAGE;
         clear->texture[0].data.image.image =
             self->entry->data.normal.icon;
@@ -552,7 +552,7 @@ static void menu_entry_frame_render(ObMenuEntryFrame *self)
         clear->surface.parent = item_a;
         clear->surface.parentx = PADDING;
         clear->surface.parenty = frame->item_margin.top;
-        RrPaint(clear, self->icon,
+        rr_paint(clear, self->icon,
                 ITEM_HEIGHT - frame->item_margin.top
                 - frame->item_margin.bottom,
                 ITEM_HEIGHT - frame->item_margin.top
@@ -572,7 +572,7 @@ static void menu_entry_frame_render(ObMenuEntryFrame *self)
                           - frame->item_margin.bottom);
 
         clear = ob_rr_theme->a_clear_tex;
-        RrAppearanceClearTextures(clear);
+        rr_appearance_clear_textures(clear);
         clear->texture[0].type = RR_TEXTURE_MASK;
         clear->texture[0].data.mask.mask =
             self->entry->data.normal.mask;
@@ -592,7 +592,7 @@ static void menu_entry_frame_render(ObMenuEntryFrame *self)
         clear->surface.parent = item_a;
         clear->surface.parentx = PADDING;
         clear->surface.parenty = frame->item_margin.top;
-        RrPaint(clear, self->icon,
+        rr_paint(clear, self->icon,
                 ITEM_HEIGHT - frame->item_margin.top
                 - frame->item_margin.bottom,
                 ITEM_HEIGHT - frame->item_margin.top
@@ -615,7 +615,7 @@ static void menu_entry_frame_render(ObMenuEntryFrame *self)
         bullet_a->surface.parentx =
             self->frame->text_x + self->frame->text_w - ITEM_HEIGHT + PADDING;
         bullet_a->surface.parenty = PADDING;
-        RrPaint(bullet_a, self->bullet,
+        rr_paint(bullet_a, self->bullet,
                 ITEM_HEIGHT - 2*PADDING,
                 ITEM_HEIGHT - 2*PADDING);
         XMapWindow(obt_display, self->bullet);
@@ -688,30 +688,30 @@ void menu_frame_render(ObMenuFrame *self)
 
         e = self->entries->data;
         ob_rr_theme->a_menu_text_normal->texture[0].data.text.string = "";
-        tw = RrMinWidth(ob_rr_theme->a_menu_text_normal);
+        tw = rr_min_width(ob_rr_theme->a_menu_text_normal);
         tw += 2*PADDING;
 
         th = ITEM_HEIGHT;
 
-        RrMargins(ob_rr_theme->a_menu_normal, &l, &t, &r, &b);
+        rr_margins(ob_rr_theme->a_menu_normal, &l, &t, &r, &b);
         STRUT_SET(self->item_margin,
                   MAX(self->item_margin.left, l),
                   MAX(self->item_margin.top, t),
                   MAX(self->item_margin.right, r),
                   MAX(self->item_margin.bottom, b));
-        RrMargins(ob_rr_theme->a_menu_selected, &l, &t, &r, &b);
+        rr_margins(ob_rr_theme->a_menu_selected, &l, &t, &r, &b);
         STRUT_SET(self->item_margin,
                   MAX(self->item_margin.left, l),
                   MAX(self->item_margin.top, t),
                   MAX(self->item_margin.right, r),
                   MAX(self->item_margin.bottom, b));
-        RrMargins(ob_rr_theme->a_menu_disabled, &l, &t, &r, &b);
+        rr_margins(ob_rr_theme->a_menu_disabled, &l, &t, &r, &b);
         STRUT_SET(self->item_margin,
                   MAX(self->item_margin.left, l),
                   MAX(self->item_margin.top, t),
                   MAX(self->item_margin.right, r),
                   MAX(self->item_margin.bottom, b));
-        RrMargins(ob_rr_theme->a_menu_disabled_selected, &l, &t, &r, &b);
+        rr_margins(ob_rr_theme->a_menu_disabled_selected, &l, &t, &r, &b);
         STRUT_SET(self->item_margin,
                   MAX(self->item_margin.left, l),
                   MAX(self->item_margin.top, t),
@@ -745,7 +745,7 @@ void menu_frame_render(ObMenuFrame *self)
                     e->area.x-e->border, e->area.y-e->border);
         XSetWindowBorderWidth(obt_display, e->window, e->border);
         XSetWindowBorder(obt_display, e->window,
-                         RrColorPixel(ob_rr_theme->menu_border_color));
+                         rr_color_to_pixel(ob_rr_inst, ob_rr_theme->menu_border_color));
 
         text_a = (e->entry->type == OB_MENU_ENTRY_TYPE_NORMAL &&
                   !e->entry->data.normal.enabled ?
@@ -760,7 +760,7 @@ void menu_frame_render(ObMenuFrame *self)
         switch (e->entry->type) {
         case OB_MENU_ENTRY_TYPE_NORMAL:
             text_a->texture[0].data.text.string = e->entry->data.normal.label;
-            tw = RrMinWidth(text_a);
+            tw = rr_min_width(text_a);
             tw = MIN(tw, MAX_MENU_WIDTH);
             th = ob_rr_theme->menu_font_height;
 
@@ -771,7 +771,7 @@ void menu_frame_render(ObMenuFrame *self)
         case OB_MENU_ENTRY_TYPE_SUBMENU:
             sub = e->entry->data.submenu.submenu;
             text_a->texture[0].data.text.string = sub ? sub->title : "";
-            tw = RrMinWidth(text_a);
+            tw = rr_min_width(text_a);
             tw = MIN(tw, MAX_MENU_WIDTH);
             th = ob_rr_theme->menu_font_height;
 
@@ -785,7 +785,7 @@ void menu_frame_render(ObMenuFrame *self)
             if (e->entry->data.separator.label != NULL) {
                 ob_rr_theme->a_menu_text_title->texture[0].data.text.string =
                     e->entry->data.separator.label;
-                tw = RrMinWidth(ob_rr_theme->a_menu_text_title) +
+                tw = rr_min_width(ob_rr_theme->a_menu_text_title) +
                     2*ob_rr_theme->paddingx;
                 tw = MIN(tw, MAX_MENU_WIDTH);
                 th = ob_rr_theme->menu_title_height +
@@ -832,7 +832,7 @@ void menu_frame_render(ObMenuFrame *self)
 
     self->inner_w = w;
 
-    RrPaint(self->a_items, self->window, w, h);
+    rr_paint(self->a_items, self->window, w, h);
 
     for (it = self->entries; it; it = g_list_next(it))
         menu_entry_frame_render(it->data);

@@ -46,8 +46,8 @@ static Window create_window(Window parent, gulong mask,
                             XSetWindowAttributes *attrib)
 {
     return XCreateWindow(obt_display, parent, 0, 0, 1, 1, 0,
-                         RrDepth(ob_rr_inst), InputOutput,
-                         RrVisual(ob_rr_inst), mask, attrib);
+                         rr_depth(ob_rr_inst), InputOutput,
+                         rr_visual(ob_rr_inst), mask, attrib);
 
 }
 
@@ -57,11 +57,11 @@ void focus_cycle_indicator_startup(gboolean reconfig)
 
     visible = FALSE;
 
-    a_focus_indicator = RrAppearanceNew(ob_rr_inst, 4);
+    a_focus_indicator = rr_appearance_new(ob_rr_inst, 4);
     a_focus_indicator->surface.grad = RR_SURFACE_SOLID;
     a_focus_indicator->surface.relief = RR_RELIEF_FLAT;
     a_focus_indicator->surface.primary =
-        RrColorCopy(ob_rr_theme->focus_cycle_bg_color);
+        rr_color_copy(ob_rr_theme->focus_cycle_bg_color);
 
     /* Texture colors are not owned by the appearance, so just use the theme's
      pointer. */
@@ -118,7 +118,7 @@ void focus_cycle_indicator_startup(gboolean reconfig)
 
 void focus_cycle_indicator_shutdown(gboolean reconfig)
 {
-    RrAppearanceFree(a_focus_indicator);
+    rr_appearance_free(a_focus_indicator);
 
     if (reconfig) return;
 
@@ -199,7 +199,7 @@ void focus_cycle_draw_indicator(ObClient *c)
         a_focus_indicator->texture[3].data.lineart.y1 = h-1;
         a_focus_indicator->texture[3].data.lineart.x2 = w - wr;
         a_focus_indicator->texture[3].data.lineart.y2 = h-1;
-        RrPaint(a_focus_indicator, focus_indicator.top.window,
+        rr_paint(a_focus_indicator, focus_indicator.top.window,
                 w, h);
 
         x = c->frame->area.x;
@@ -226,7 +226,7 @@ void focus_cycle_draw_indicator(ObClient *c)
         a_focus_indicator->texture[3].data.lineart.y1 = wt-1;
         a_focus_indicator->texture[3].data.lineart.x2 = w-1;
         a_focus_indicator->texture[3].data.lineart.y2 = h - wb;
-        RrPaint(a_focus_indicator, focus_indicator.left.window,
+        rr_paint(a_focus_indicator, focus_indicator.left.window,
                 w, h);
 
         x = c->frame->area.x + c->frame->area.width - wr;
@@ -252,7 +252,7 @@ void focus_cycle_draw_indicator(ObClient *c)
         a_focus_indicator->texture[3].data.lineart.y1 = wt-1;
         a_focus_indicator->texture[3].data.lineart.x2 = 0;
         a_focus_indicator->texture[3].data.lineart.y2 = h - wb;
-        RrPaint(a_focus_indicator, focus_indicator.right.window,
+        rr_paint(a_focus_indicator, focus_indicator.right.window,
                 w, h);
 
         x = c->frame->area.x;
@@ -278,7 +278,7 @@ void focus_cycle_draw_indicator(ObClient *c)
         a_focus_indicator->texture[3].data.lineart.y1 = 0;
         a_focus_indicator->texture[3].data.lineart.x2 = w - wr;
         a_focus_indicator->texture[3].data.lineart.y2 = 0;
-        RrPaint(a_focus_indicator, focus_indicator.bottom.window,
+        rr_paint(a_focus_indicator, focus_indicator.bottom.window,
                 w, h);
 
         XMapWindow(obt_display, focus_indicator.top.window);

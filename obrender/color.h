@@ -27,25 +27,13 @@
 #include <glib.h>
 
 struct _RrColor {
-    const RrInstance *inst;
-
-    gint r;
-    gint g;
-    gint b;
-    gulong pixel;
-    GC gc;
-
-    gint key;
-    gint refcount;
-
-#ifdef DEBUG
-    gint id;
-#endif
+    double red;
+    double green;
+    double blue;
+    double alpha;
 };
 
-RR_API void RrColorAllocateGC(RrColor *in);
-RR_API XColor *RrPickColor(const RrInstance *inst, gint r, gint g, gint b);
-RR_API void RrReduceDepth(const RrInstance *inst, RrPixel32 *data, XImage *im);
-RR_API void RrIncreaseDepth(const RrInstance *inst, RrPixel32 *data, XImage *im);
+RR_API void rr_reduce_depth(const RrInstance *inst, RrPixel32 *data, XImage *im);
+RR_API void rr_increase_depth(const RrInstance *inst, RrPixel32 *data, XImage *im);
 
 #endif /* __color_h */

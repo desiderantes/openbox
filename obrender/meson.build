@@ -46,17 +46,18 @@ obrender_sources = files(
 obrender_deps = [
     obt_dep,
     x11_dep,
-    xft_dep,
+    cairo_dep,
     pango_dep,
-    pangoxft_dep,
+    pangocairo_dep,
     glib_dep,
     xml_dep,
 ]
 obrender_pc_requires = [
     libobt,
     glib_dep,
-    xft_dep,
-    pangoxft_dep,
+    cairo_dep,
+    pango_dep,
+    pangocairo_dep,
     x11_dep,
 ]
 
@@ -87,7 +88,7 @@ libobrender = library(
 obrender_dep = declare_dependency(
     link_with: libobrender,
     include_directories: root_inc,
-    dependencies: [obt_dep, glib_dep, xft_dep, pangoxft_dep, x11_dep],
+    dependencies: [obt_dep, glib_dep, cairo_dep, pangocairo_dep, x11_dep],
 )
 meson.override_dependency(f'obrender-@rr_version@', obrender_dep)
 
@@ -109,8 +110,9 @@ rendertest = executable(
         obrender_dep,
         obt_dep,
         glib_dep,
+        cairo_dep,
         pango_dep,
-        pangoxft_dep,
+        pangocairo_dep,
         xml_dep,
         x11_dep,
     ],
@@ -120,3 +122,30 @@ rendertest = executable(
     build_by_default: get_option('tests'),
     install: false,
 )
+
+obrender_tests = [
+    'render',
+]
+
+foreach name : obrender_tests
+    t = executable(
+        f'test_@name@',
+        files(f'@name@_unittest.c'),
+        include_directories: root_inc,
+        dependencies: [obrender_dep, obt_dep, glib_dep, cairo_dep],
+        c_args: [
+            '-UG_DISABLE_ASSERT',
+            '-DG_LOG_DOMAIN="ObRender-Test"',
+        ],
+        install: false,
+    )
+    test(
+        name,
+        t,
+        args: ['--tap'],
+        # Fontconfig/Pango retain global font caches until process exit.
+        env: {'LSAN_OPTIONS': 'detect_leaks=0'},
+        protocol: 'tap',
+        suite: 'obrender',
+    )
+endforeach

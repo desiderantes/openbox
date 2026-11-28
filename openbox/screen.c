@@ -1326,9 +1326,9 @@ void screen_install_colormap(ObClient *client, gboolean install)
 {
     if (client == NULL || client->colormap == None) {
         if (install)
-            XInstallColormap(obt_display, RrColormap(ob_rr_inst));
+            XInstallColormap(obt_display, rr_colormap(ob_rr_inst));
         else
-            XUninstallColormap(obt_display, RrColormap(ob_rr_inst));
+            XUninstallColormap(obt_display, rr_colormap(ob_rr_inst));
     } else {
         obt_display_ignore_errors(TRUE);
         if (install)

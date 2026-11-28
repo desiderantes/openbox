@@ -80,7 +80,7 @@ static gboolean desk_menu_update(ObMenuFrame *frame, gpointer data)
 
             if (config_menu_show_icons) {
                 e->data.normal.icon = client_icon(c);
-                RrImageRef(e->data.normal.icon);
+                rr_image_ref(e->data.normal.icon);
                 e->data.normal.icon_alpha = c->iconic ? OB_ICONIC_ALPHA : 0xff;
             }
 

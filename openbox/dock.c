@@ -63,11 +63,11 @@ void dock_startup(gboolean reconfig)
         GList *it;
 
         XSetWindowBorder(obt_display, dock->frame,
-                         RrColorPixel(ob_rr_theme->osd_border_color));
+                         rr_color_to_pixel(ob_rr_inst, ob_rr_theme->osd_border_color));
         XSetWindowBorderWidth(obt_display, dock->frame, ob_rr_theme->obwidth);
 
-        RrAppearanceFree(dock->a_frame);
-        dock->a_frame = RrAppearanceCopy(ob_rr_theme->osd_bg);
+        rr_appearance_free(dock->a_frame);
+        dock->a_frame = rr_appearance_copy(ob_rr_theme->osd_bg);
 
         stacking_add(DOCK_AS_WINDOW(dock));
 
@@ -95,14 +95,14 @@ void dock_startup(gboolean reconfig)
     attrib.do_not_propagate_mask = DOCK_NOPROPAGATEMASK;
     dock->frame = XCreateWindow(obt_display, obt_root(ob_screen),
                                 0, 0, 1, 1, 0,
-                                RrDepth(ob_rr_inst), InputOutput,
-                                RrVisual(ob_rr_inst),
+                                rr_depth(ob_rr_inst), InputOutput,
+                                rr_visual(ob_rr_inst),
                                 CWOverrideRedirect | CWEventMask |
                                 CWDontPropagate,
                                 &attrib);
-    dock->a_frame = RrAppearanceCopy(ob_rr_theme->osd_bg);
+    dock->a_frame = rr_appearance_copy(ob_rr_theme->osd_bg);
     XSetWindowBorder(obt_display, dock->frame,
-                     RrColorPixel(ob_rr_theme->osd_border_color));
+                     rr_color_to_pixel(ob_rr_inst, ob_rr_theme->osd_border_color));
     XSetWindowBorderWidth(obt_display, dock->frame, ob_rr_theme->obwidth);
 
     /* Setting the window type so xcompmgr can tell what it is */
@@ -128,7 +128,7 @@ void dock_shutdown(gboolean reconfig)
     g_hash_table_destroy(dock->dock_map);
 
     XDestroyWindow(obt_display, dock->frame);
-    RrAppearanceFree(dock->a_frame);
+    rr_appearance_free(dock->a_frame);
     window_remove(dock->frame);
     stacking_remove(dock);
     g_clear_pointer(&dock, g_free);
@@ -240,7 +240,7 @@ void dock_configure(void)
     const Rect *a;
     gint hidesize;
 
-    RrMargins(dock->a_frame, &l, &t, &r, &b);
+    rr_margins(dock->a_frame, &l, &t, &r, &b);
     hidesize = MAX(1, ob_rr_theme->obwidth);
 
     dock->area.width = dock->area.height = 0;
@@ -537,7 +537,7 @@ void dock_configure(void)
         XMoveResizeWindow(obt_display, dock->frame, dock->area.x, dock->area.y,
                           dock->area.width, dock->area.height);
 
-        RrPaint(dock->a_frame, dock->frame, dock->area.width,
+        rr_paint(dock->a_frame, dock->frame, dock->area.width,
                 dock->area.height);
         XMapWindow(obt_display, dock->frame);
     } else

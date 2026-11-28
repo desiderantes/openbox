@@ -26,180 +26,190 @@
 #include "image.h"
 #include "theme.h"
 
+#include <cairo.h>
 #include <glib.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
-#include <X11/Xft/Xft.h>
 
 #include <stdlib.h>
 
 static void pixel_data_to_pixmap(RrAppearance *l,
                                  gint x, gint y, gint w, gint h);
 
-Pixmap RrPaintPixmap(RrAppearance *a, gint w, gint h)
+static cairo_t *
+ensure_cairo (RrAppearance *a, cairo_surface_t **surf_out, cairo_t **cr_out)
 {
-    gint i, transferred = 0, force_transfer = 0;
-    Pixmap oldp = None;
-    RrRect tarea; /* area in which to draw textures */
-    gboolean resized;
+    if (*cr_out == NULL) {
+        *surf_out = cairo_image_surface_create_for_data (
+            (unsigned char *)a->surface.pixel_data,
+            CAIRO_FORMAT_RGB24,
+            a->w,
+            a->h,
+            a->w * (gint)sizeof (RrPixel32));
+        *cr_out = cairo_create (*surf_out);
+    }
+    return *cr_out;
+}
 
-    if (w <= 0 || h <= 0) return None;
+gboolean
+rr_appearance_render (RrAppearance *a, gint w, gint h)
+{
+    RrRect tarea;
+    gboolean resized;
+    cairo_surface_t *surf = NULL;
+    cairo_t *cr = NULL;
+
+    if (w <= 0 || h <= 0) {
+        return FALSE;
+    }
 
     if (a->surface.parentx < 0 || a->surface.parenty < 0) {
-        /* ob_debug("Invalid parent co-ordinates\n"); */
-        return None;
+        return FALSE;
     }
 
     if (a->surface.grad == RR_SURFACE_PARENTREL &&
         (a->surface.parentx >= a->surface.parent->w ||
-         a->surface.parenty >= a->surface.parent->h))
-    {
-        return None;
+         a->surface.parenty >= a->surface.parent->h)) {
+        return FALSE;
     }
 
     resized = (a->w != w || a->h != h);
+    if (resized || a->surface.pixel_data == NULL) {
+        gsize npix;
+        if (!g_size_checked_mul (&npix, (gsize)w, (gsize)h)) {
+            return FALSE;
+        }
+        g_free (a->surface.pixel_data);
+        a->surface.pixel_data = g_new (RrPixel32, npix);
+    }
 
-    oldp = a->pixmap; /* save to free after changing the visible pixmap */
-    a->pixmap = XCreatePixmap(RrDisplay(a->inst),
-                              RrRootWindow(a->inst),
-                              w, h, RrDepth(a->inst));
-
-    g_assert(a->pixmap != None);
     a->w = w;
     a->h = h;
 
-    if (a->xftdraw != NULL)
-        XftDrawDestroy(a->xftdraw);
-    a->xftdraw = XftDrawCreate(RrDisplay(a->inst), a->pixmap,
-                               RrVisual(a->inst), RrColormap(a->inst));
-    g_assert(a->xftdraw != NULL);
-
-    if (resized) {
-        gsize npix;
-        if (!g_size_checked_mul(&npix, (gsize)w, (gsize)h))
-            return None;
-        g_free(a->surface.pixel_data);
-        a->surface.pixel_data = g_new(RrPixel32, npix);
-    }
-
-    RrRender(a, w, h);
+    rr_render (a, w, h);
 
     {
         gint l, t, r, b;
-        RrMargins(a, &l, &t, &r, &b);
-        RECT_SET(tarea, l, t, w - l - r, h - t - b);
+        rr_margins (a, &l, &t, &r, &b);
+        RECT_SET (tarea, l, t, w - l - r, h - t - b);
     }
 
-    for (i = 0; i < a->textures; i++) {
+    for (gint i = 0; i < a->textures; ++i) {
         switch (a->texture[i].type) {
         case RR_TEXTURE_NONE:
             break;
         case RR_TEXTURE_TEXT:
-            if (!transferred) {
-                transferred = 1;
-                if ((a->surface.grad != RR_SURFACE_SOLID)
-                    || (a->surface.interlaced))
-                    pixel_data_to_pixmap(a, 0, 0, w, h);
-            }
-            if (a->xftdraw == NULL) {
-                a->xftdraw = XftDrawCreate(RrDisplay(a->inst), a->pixmap,
-                                           RrVisual(a->inst),
-                                           RrColormap(a->inst));
-            }
-            RrFontDraw(a->xftdraw, &a->texture[i].data.text, &tarea);
+            rr_font_draw (ensure_cairo (a, &surf, &cr),
+                          &a->texture[i].data.text, &tarea);
             break;
-        case RR_TEXTURE_LINE_ART:
-            if (!transferred) {
-                transferred = 1;
-                if ((a->surface.grad != RR_SURFACE_SOLID)
-                    || (a->surface.interlaced))
-                    pixel_data_to_pixmap(a, 0, 0, w, h);
-            }
-            XDrawLine(RrDisplay(a->inst), a->pixmap,
-                      RrColorGC(a->texture[i].data.lineart.color),
-                      a->texture[i].data.lineart.x1,
-                      a->texture[i].data.lineart.y1,
-                      a->texture[i].data.lineart.x2,
-                      a->texture[i].data.lineart.y2);
+        case RR_TEXTURE_LINE_ART: {
+            RrTextureLineArt *line = &a->texture[i].data.lineart;
+            cairo_t *c = ensure_cairo (a, &surf, &cr);
+            cairo_save (c);
+            cairo_set_antialias (c, CAIRO_ANTIALIAS_NONE);
+            cairo_set_line_cap (c, CAIRO_LINE_CAP_SQUARE);
+            rr_color_set_source (c, line->color);
+            cairo_set_line_width (c, 1.0);
+            cairo_move_to (c, line->x1 + 0.5, line->y1 + 0.5);
+            cairo_line_to (c, line->x2 + 0.5, line->y2 + 0.5);
+            cairo_stroke (c);
+            cairo_restore (c);
             break;
+        }
         case RR_TEXTURE_MASK:
-            if (!transferred) {
-                transferred = 1;
-                if ((a->surface.grad != RR_SURFACE_SOLID)
-                    || (a->surface.interlaced))
-                    pixel_data_to_pixmap(a, 0, 0, w, h);
-            }
-            RrPixmapMaskDraw(a->pixmap, &a->texture[i].data.mask, &tarea);
+            rr_mask_draw (ensure_cairo (a, &surf, &cr),
+                          &a->texture[i].data.mask, &tarea);
             break;
-        case RR_TEXTURE_IMAGE:
-            g_assert(!transferred);
-            {
-                RrRect narea = tarea;
-                RrTextureImage *img = &a->texture[i].data.image;
-                narea.x += img->tx;
-                narea.width -= img->tx;
-                narea.y += img->ty;
-                narea.height -= img->ty;
-                if (img->twidth)
-                    narea.width = MIN(narea.width, img->twidth);
-                if (img->theight)
-                    narea.height = MIN(narea.height, img->theight);
-                RrImageDrawImage(a->surface.pixel_data,
-                                 &a->texture[i].data.image,
-                                 a->w, a->h,
-                                 &narea);
+        case RR_TEXTURE_IMAGE: {
+            RrRect narea = tarea;
+            RrTextureImage *img = &a->texture[i].data.image;
+            if (surf) {
+                cairo_surface_flush (surf);
             }
-            force_transfer = 1;
+            narea.x += img->tx;
+            narea.width -= img->tx;
+            narea.y += img->ty;
+            narea.height -= img->ty;
+            if (img->twidth) {
+                narea.width = MIN (narea.width, img->twidth);
+            }
+            if (img->theight) {
+                narea.height = MIN (narea.height, img->theight);
+            }
+            rr_image_draw_image (a->surface.pixel_data, img, a->w, a->h, &narea);
+            if (surf) {
+                cairo_surface_mark_dirty (surf);
+            }
             break;
-        case RR_TEXTURE_RGBA:
-            g_assert(!transferred);
-            {
-                RrRect narea = tarea;
-                RrTextureRGBA *rgb = &a->texture[i].data.rgba;
-                narea.x += rgb->tx;
-                narea.width -= rgb->tx;
-                narea.y += rgb->ty;
-                narea.height -= rgb->ty;
-                if (rgb->twidth)
-                    narea.width = MIN(narea.width, rgb->twidth);
-                if (rgb->theight)
-                    narea.height = MIN(narea.height, rgb->theight);
-                RrImageDrawRGBA(a->surface.pixel_data,
-                                &a->texture[i].data.rgba,
-                                a->w, a->h,
-                                &narea);
+        }
+        case RR_TEXTURE_RGBA: {
+            RrRect narea = tarea;
+            RrTextureRGBA *rgb = &a->texture[i].data.rgba;
+            if (surf) {
+                cairo_surface_flush (surf);
             }
-            force_transfer = 1;
-        break;
+            narea.x += rgb->tx;
+            narea.width -= rgb->tx;
+            narea.y += rgb->ty;
+            narea.height -= rgb->ty;
+            if (rgb->twidth) {
+                narea.width = MIN (narea.width, rgb->twidth);
+            }
+            if (rgb->theight) {
+                narea.height = MIN (narea.height, rgb->theight);
+            }
+            rr_image_draw_rgba (a->surface.pixel_data, rgb, a->w, a->h, &narea);
+            if (surf) {
+                cairo_surface_mark_dirty (surf);
+            }
+            break;
+        }
         case RR_TEXTURE_NUM_TYPES:
-            g_assert_not_reached();
+            g_assert_not_reached ();
         }
     }
 
-    if (!transferred) {
-        transferred = 1;
-        if ((a->surface.grad != RR_SURFACE_SOLID) || (a->surface.interlaced) ||
-            force_transfer)
-        {
-            pixel_data_to_pixmap(a, 0, 0, w, h);
-        }
+    if (cr) {
+        cairo_destroy (cr);
     }
+    if (surf) {
+        cairo_surface_flush (surf);
+        cairo_surface_destroy (surf);
+    }
+
+    return TRUE;
+}
+
+Pixmap rr_paint_pixmap(RrAppearance *a, gint w, gint h)
+{
+    Pixmap oldp;
+
+    if (!rr_appearance_render (a, w, h)) {
+        return None;
+    }
+
+    oldp = a->pixmap; /* save to free after changing the visible pixmap */
+    a->pixmap = XCreatePixmap (rr_display (a->inst), rr_root_window (a->inst),
+                               w, h, rr_depth (a->inst));
+    g_assert (a->pixmap != None);
+
+    pixel_data_to_pixmap (a, 0, 0, w, h);
 
     return oldp;
 }
 
-void RrPaint(RrAppearance *a, Window win, gint w, gint h)
+void rr_paint(RrAppearance *a, Window win, gint w, gint h)
 {
     Pixmap oldp;
 
-    oldp = RrPaintPixmap(a, w, h);
-    XSetWindowBackgroundPixmap(RrDisplay(a->inst), win, a->pixmap);
-    XClearWindow(RrDisplay(a->inst), win);
+    oldp = rr_paint_pixmap(a, w, h);
+    XSetWindowBackgroundPixmap(rr_display(a->inst), win, a->pixmap);
+    XClearWindow(rr_display(a->inst), win);
     /* free this after changing the visible pixmap */
-    if (oldp) XFreePixmap(RrDisplay(a->inst), oldp);
+    if (oldp) XFreePixmap(rr_display(a->inst), oldp);
 }
 
-RrAppearance *RrAppearanceNew(const RrInstance *inst, gint numtex)
+RrAppearance *rr_appearance_new(const RrInstance *inst, gint numtex)
 {
   RrAppearance *out;
 
@@ -213,13 +223,13 @@ RrAppearance *RrAppearanceNew(const RrInstance *inst, gint numtex)
   return out;
 }
 
-void RrAppearanceRemoveTextures(RrAppearance *a)
+void rr_appearance_remove_textures(RrAppearance *a)
 {
     g_free(a->texture);
     a->textures = 0;
 }
 
-void RrAppearanceAddTextures(RrAppearance *a, gint numtex)
+void rr_appearance_add_textures(RrAppearance *a, gint numtex)
 {
     g_assert(a->textures == 0);
 
@@ -227,14 +237,14 @@ void RrAppearanceAddTextures(RrAppearance *a, gint numtex)
     if (numtex) a->texture = g_new0(RrTexture, numtex);
 }
 
-void RrAppearanceClearTextures(RrAppearance *a)
+void rr_appearance_clear_textures(RrAppearance *a)
 {
     memset(a->texture, 0, a->textures * sizeof(RrTexture));
 }
 
 /* deep copy of orig, means reset ref to 1 on copy
  * and copy each thing memwise. */
-RrAppearance *RrAppearanceCopy(RrAppearance *orig)
+RrAppearance *rr_appearance_copy(RrAppearance *orig)
 {
     RrSurface *spo, *spc;
     RrAppearance *copy = g_new(RrAppearance, 1);
@@ -246,61 +256,14 @@ RrAppearance *RrAppearanceCopy(RrAppearance *orig)
     spc->grad = spo->grad;
     spc->relief = spo->relief;
     spc->bevel = spo->bevel;
-    if (spo->primary != NULL)
-        spc->primary = RrColorNew(copy->inst,
-                                  spo->primary->r,
-                                  spo->primary->g,
-                                  spo->primary->b);
-    else spc->primary = NULL;
-
-    if (spo->secondary != NULL)
-        spc->secondary = RrColorNew(copy->inst,
-                                    spo->secondary->r,
-                                    spo->secondary->g,
-                                    spo->secondary->b);
-    else spc->secondary = NULL;
-
-    if (spo->border_color != NULL)
-        spc->border_color = RrColorNew(copy->inst,
-                                       spo->border_color->r,
-                                       spo->border_color->g,
-                                       spo->border_color->b);
-    else spc->border_color = NULL;
-
-    if (spo->interlace_color != NULL)
-        spc->interlace_color = RrColorNew(copy->inst,
-                                       spo->interlace_color->r,
-                                       spo->interlace_color->g,
-                                       spo->interlace_color->b);
-    else spc->interlace_color = NULL;
-
-    if (spo->bevel_dark != NULL)
-        spc->bevel_dark = RrColorNew(copy->inst,
-                                     spo->bevel_dark->r,
-                                     spo->bevel_dark->g,
-                                     spo->bevel_dark->b);
-    else spc->bevel_dark = NULL;
-
-    if (spo->bevel_light != NULL)
-        spc->bevel_light = RrColorNew(copy->inst,
-                                      spo->bevel_light->r,
-                                      spo->bevel_light->g,
-                                      spo->bevel_light->b);
-    else spc->bevel_light = NULL;
-
-    if (spo->split_primary != NULL)
-        spc->split_primary = RrColorNew(copy->inst,
-                                        spo->split_primary->r,
-                                        spo->split_primary->g,
-                                        spo->split_primary->b);
-    else spc->split_primary = NULL;
-
-    if (spo->split_secondary != NULL)
-        spc->split_secondary = RrColorNew(copy->inst,
-                                        spo->split_secondary->r,
-                                        spo->split_secondary->g,
-                                        spo->split_secondary->b);
-    else spc->split_secondary = NULL;
+    spc->primary = rr_color_copy (spo->primary);
+    spc->secondary = rr_color_copy (spo->secondary);
+    spc->border_color = rr_color_copy (spo->border_color);
+    spc->interlace_color = rr_color_copy (spo->interlace_color);
+    spc->bevel_dark = rr_color_copy (spo->bevel_dark);
+    spc->bevel_light = rr_color_copy (spo->bevel_light);
+    spc->split_primary = rr_color_copy (spo->split_primary);
+    spc->split_secondary = rr_color_copy (spo->split_secondary);
 
     spc->interlaced = spo->interlaced;
     spc->bevel_light_adjust = spo->bevel_light_adjust;
@@ -314,29 +277,28 @@ RrAppearance *RrAppearanceCopy(RrAppearance *orig)
     copy->texture = g_memdup2(orig->texture,
                               orig->textures * sizeof(RrTexture));
     copy->pixmap = None;
-    copy->xftdraw = NULL;
     copy->w = copy->h = 0;
     return copy;
 }
 
 /* now decrements ref counter, and frees only if ref <= 0 */
-void RrAppearanceFree(RrAppearance *a)
+void rr_appearance_free(RrAppearance *a)
 {
     if (a) {
         RrSurface *p;
-        if (a->pixmap != None) XFreePixmap(RrDisplay(a->inst), a->pixmap);
-        if (a->xftdraw != NULL) XftDrawDestroy(a->xftdraw);
+        if (a->pixmap != None && rr_display(a->inst))
+            XFreePixmap(rr_display(a->inst), a->pixmap);
         if (a->textures)
             g_free(a->texture);
         p = &a->surface;
-        RrColorFree(p->primary);
-        RrColorFree(p->secondary);
-        RrColorFree(p->border_color);
-        RrColorFree(p->interlace_color);
-        RrColorFree(p->bevel_dark);
-        RrColorFree(p->bevel_light);
-        RrColorFree(p->split_primary);
-        RrColorFree(p->split_secondary);
+        rr_color_free(p->primary);
+        rr_color_free(p->secondary);
+        rr_color_free(p->border_color);
+        rr_color_free(p->interlace_color);
+        rr_color_free(p->bevel_dark);
+        rr_color_free(p->bevel_light);
+        rr_color_free(p->split_primary);
+        rr_color_free(p->split_secondary);
         g_clear_pointer(&p->pixel_data, g_free);
         g_free(a);
     }
@@ -348,7 +310,7 @@ static void pixel_data_to_pixmap(RrAppearance *l,
     RrPixel32 *in, *scratch;
     Pixmap out;
     XImage *im = NULL;
-    im = XCreateImage(RrDisplay(l->inst), RrVisual(l->inst), RrDepth(l->inst),
+    im = XCreateImage(rr_display(l->inst), rr_visual(l->inst), rr_depth(l->inst),
                       ZPixmap, 0, NULL, w, h, 32, 0);
     g_assert(im != NULL);
 
@@ -369,16 +331,16 @@ static void pixel_data_to_pixmap(RrAppearance *l,
         scratch = g_new(RrPixel32, npix);
     }
     im->data = (gchar*) scratch;
-    RrReduceDepth(l->inst, in, im);
-    XPutImage(RrDisplay(l->inst), out,
-              DefaultGC(RrDisplay(l->inst), RrScreen(l->inst)),
+    rr_reduce_depth(l->inst, in, im);
+    XPutImage(rr_display(l->inst), out,
+              DefaultGC(rr_display(l->inst), rr_screen(l->inst)),
               im, 0, 0, x, y, w, h);
     im->data = NULL;
     XDestroyImage(im);
     g_free(scratch);
 }
 
-void RrMargins (RrAppearance *a, gint *l, gint *t, gint *r, gint *b)
+void rr_margins (RrAppearance *a, gint *l, gint *t, gint *r, gint *b)
 {
     *l = *t = *r = *b = 0;
 
@@ -400,20 +362,20 @@ void RrMargins (RrAppearance *a, gint *l, gint *t, gint *r, gint *b)
     }
 }
 
-void RrMinSize(RrAppearance *a, gint *w, gint *h)
+void rr_min_size(RrAppearance *a, gint *w, gint *h)
 {
-    *w = RrMinWidth(a);
-    *h = RrMinHeight(a);
+    *w = rr_min_width(a);
+    *h = rr_min_height(a);
 }
 
-gint RrMinWidth(RrAppearance *a)
+gint rr_min_width(RrAppearance *a)
 {
     gint i;
     RrSize *m;
     gint l, t, r, b;
     gint w = 0;
 
-    RrMargins(a, &l, &t, &r, &b);
+    rr_margins(a, &l, &t, &r, &b);
 
     for (i = 0; i < a->textures; ++i) {
         switch (a->texture[i].type) {
@@ -423,7 +385,7 @@ gint RrMinWidth(RrAppearance *a)
             w = MAX(w, a->texture[i].data.mask.mask->width);
             break;
         case RR_TEXTURE_TEXT:
-            m = RrFontMeasureString(a->texture[i].data.text.font,
+            m = rr_font_measure_string(a->texture[i].data.text.font,
                                     a->texture[i].data.text.string,
                                     a->texture[i].data.text.shadow_offset_x,
                                     a->texture[i].data.text.shadow_offset_y,
@@ -453,14 +415,14 @@ gint RrMinWidth(RrAppearance *a)
     return w;
 }
 
-gint RrMinHeight(RrAppearance *a)
+gint rr_min_height(RrAppearance *a)
 {
     gint i;
     gint l, t, r, b;
     RrSize *m;
     gint h = 0;
 
-    RrMargins(a, &l, &t, &r, &b);
+    rr_margins(a, &l, &t, &r, &b);
 
     for (i = 0; i < a->textures; ++i) {
         switch (a->texture[i].type) {
@@ -473,7 +435,7 @@ gint RrMinHeight(RrAppearance *a)
             if (a->texture[i].data.text.flow) {
                 g_assert(a->texture[i].data.text.string != NULL);
 
-                m = RrFontMeasureString
+                m = rr_font_measure_string
                     (a->texture[i].data.text.font,
                      a->texture[i].data.text.string,
                      a->texture[i].data.text.shadow_offset_x,
@@ -485,7 +447,7 @@ gint RrMinHeight(RrAppearance *a)
             }
             else
                 h += MAX(h,
-                         RrFontHeight
+                         rr_font_height
                          (a->texture[i].data.text.font,
                           a->texture[i].data.text.shadow_offset_y));
             break;
@@ -518,7 +480,7 @@ static void reverse_bits(gchar *c, gint n)
                (*c * 0x8020UL & 0x88440UL)) * 0x10101UL) >> 16;
 }
 
-gboolean RrPixmapToRGBA(const RrInstance *inst,
+gboolean rr_pixmap_to_rgba(const RrInstance *inst,
                         Pixmap pmap, Pixmap mask,
                         gint *w, gint *h, RrPixel32 **data)
 {
@@ -527,25 +489,25 @@ gboolean RrPixmapToRGBA(const RrInstance *inst,
     guint pw, ph, mw, mh, xb, xd, i, x, y, di;
     XImage *xi, *xm = NULL;
 
-    if (!XGetGeometry(RrDisplay(inst), pmap,
+    if (!XGetGeometry(rr_display(inst), pmap,
                       &xr, &xx, &xy, &pw, &ph, &xb, &xd))
         return FALSE;
 
     if (mask) {
-        if (!XGetGeometry(RrDisplay(inst), mask,
+        if (!XGetGeometry(rr_display(inst), mask,
                           &xr, &xx, &xy, &mw, &mh, &xb, &xd))
             return FALSE;
         if (pw != mw || ph != mh || xd != 1)
             return FALSE;
     }
 
-    xi = XGetImage(RrDisplay(inst), pmap,
+    xi = XGetImage(rr_display(inst), pmap,
                    0, 0, pw, ph, 0xffffffff, ZPixmap);
     if (!xi)
         return FALSE;
 
     if (mask) {
-        xm = XGetImage(RrDisplay(inst), mask,
+        xm = XGetImage(rr_display(inst), mask,
                        0, 0, mw, mh, 0xffffffff, ZPixmap);
         if (!xm) {
             XDestroyImage(xi);
@@ -568,7 +530,7 @@ gboolean RrPixmapToRGBA(const RrInstance *inst,
         }
         *data = g_new(RrPixel32, npix);
     }
-    RrIncreaseDepth(inst, *data, xi);
+    rr_increase_depth(inst, *data, xi);
 
     if (mask) {
         /* apply transparency from the mask */
