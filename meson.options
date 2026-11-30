@@ -11,18 +11,6 @@ option(
     description: 'Enable X Cursor library support',
 )
 option(
-    'imlib2',
-    type: 'feature',
-    value: 'auto',
-    description: 'Enable Imlib2 support for loading icon images',
-)
-option(
-    'librsvg',
-    type: 'feature',
-    value: 'auto',
-    description: 'Enable librsvg support for loading SVG icon images',
-)
-option(
     'session-management',
     type: 'feature',
     value: 'auto',

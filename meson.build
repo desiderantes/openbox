@@ -109,6 +109,7 @@ add_project_arguments(
 pango_dep = dependency('pango', version: '>= 1.57.0')
 pangocairo_dep = dependency('pangocairo', version: '>= 1.57.0')
 cairo_dep = dependency('cairo', version: '>= 1.18.0')
+gdk_pixbuf_dep = dependency('gdk-pixbuf-2.0', version: '>= 2.44.0')
 xml_dep = dependency('libxml-2.0', version: '>= 2.12.0')
 x11_dep = dependency('x11', version: '>= 1.8.0')
 xau_dep = dependency('xau', version: '>= 1.0.11')
@@ -131,24 +132,6 @@ xcursor_dep = dependency(
 )
 if xcursor_dep.found()
     add_project_arguments('-DUSE_XCURSOR=1', language: 'c')
-endif
-
-imlib2_dep = dependency(
-    'imlib2',
-    version: '>= 1.12.0',
-    required: get_option('imlib2'),
-)
-if imlib2_dep.found()
-    add_project_arguments('-DUSE_IMLIB2=1', language: 'c')
-endif
-
-librsvg_dep = dependency(
-    'librsvg-2.0',
-    version: '>= 2.61.0',
-    required: get_option('librsvg'),
-)
-if librsvg_dep.found()
-    add_project_arguments('-DUSE_LIBRSVG=1', language: 'c')
 endif
 
 sm_opt = get_option('session-management')
@@ -311,8 +294,6 @@ summary(
         'Startup Notification': libsn_dep.found(),
         'X Cursor': xcursor_dep.found(),
         'Session Management': use_sm,
-        'Imlib2': imlib2_dep.found(),
-        'SVG (librsvg)': librsvg_dep.found(),
         'XKB': use_xkb,
         'XRandR': xrandr_dep.found(),
         'XShape': use_xshape,

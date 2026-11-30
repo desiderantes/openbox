@@ -114,7 +114,6 @@ rr_appearance_render (RrAppearance *a, gint w, gint h)
         case RR_TEXTURE_IMAGE: {
             RrRect narea = tarea;
             RrTextureImage *img = &a->texture[i].data.image;
-            cairo_surface_flush (surf);
             narea.x += img->tx;
             narea.width -= img->tx;
             narea.y += img->ty;
@@ -125,14 +124,12 @@ rr_appearance_render (RrAppearance *a, gint w, gint h)
             if (img->theight) {
                 narea.height = MIN (narea.height, img->theight);
             }
-            rr_image_draw_image (a->surface.pixel_data, img, a->w, a->h, &narea);
-            cairo_surface_mark_dirty (surf);
+            rr_image_draw_image (cr, img, &narea);
             break;
         }
         case RR_TEXTURE_RGBA: {
             RrRect narea = tarea;
             RrTextureRGBA *rgb = &a->texture[i].data.rgba;
-            cairo_surface_flush (surf);
             narea.x += rgb->tx;
             narea.width -= rgb->tx;
             narea.y += rgb->ty;
@@ -143,8 +140,7 @@ rr_appearance_render (RrAppearance *a, gint w, gint h)
             if (rgb->theight) {
                 narea.height = MIN (narea.height, rgb->theight);
             }
-            rr_image_draw_rgba (a->surface.pixel_data, rgb, a->w, a->h, &narea);
-            cairo_surface_mark_dirty (surf);
+            rr_image_draw_rgba (cr, rgb, &narea);
             break;
         }
         case RR_TEXTURE_NUM_TYPES:

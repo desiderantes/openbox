@@ -22,11 +22,9 @@
 #include "render.h"
 #include "geom.h"
 
-RR_API void rr_image_draw_image(RrPixel32 *target, RrTextureImage *img,
-                             gint target_w, gint target_h,
-                             RrRect *area);
-RR_API void rr_image_draw_rgba(RrPixel32 *target, RrTextureRGBA *rgba,
-                            gint target_w, gint target_h,
-                            RrRect *area);
+RR_API void rr_image_draw_image (cairo_t *cr, RrTextureImage *img,
+                                 RrRect *area);
+RR_API void rr_image_draw_rgba  (cairo_t *cr, RrTextureRGBA *rgba,
+                                 RrRect *area);
 
 #endif

@@ -4,6 +4,7 @@
 #include "obrender/mask.h"
 
 #include <glib.h>
+#include <glib/gstdio.h>
 
 static void test_color_parse (void)
 {
@@ -170,6 +171,63 @@ static void test_gradients_render (void)
     }
 }
 
+static void test_image_load_png (void)
+{
+    g_autofree gchar *tmp_dir = g_dir_make_tmp ("obrender-test-XXXXXX", NULL);
+    g_assert_nonnull (tmp_dir);
+    g_autofree gchar *png_path = g_build_filename (tmp_dir, "icon.png", NULL);
+
+    cairo_surface_t *surf =
+        cairo_image_surface_create (CAIRO_FORMAT_ARGB32, 8, 8);
+    cairo_t *cr = cairo_create (surf);
+    cairo_set_source_rgba (cr, 0.0, 0.5, 1.0, 1.0);
+    cairo_paint (cr);
+    cairo_destroy (cr);
+    g_assert_cmpint (cairo_surface_write_to_png (surf, png_path), ==,
+                     CAIRO_STATUS_SUCCESS);
+    cairo_surface_destroy (surf);
+
+    g_autoptr (RrInstance) inst = rr_instance_new_headless ();
+    g_autoptr (RrImageCache) cache = rr_image_cache_new (4);
+    g_autoptr (RrImage) img = rr_image_new_from_name (cache, png_path);
+    g_assert_nonnull (img);
+
+    /* Verify exact pixels decoded by gdk-pixbuf */
+    g_assert_cmpint (img->set->n_original, ==, 1);
+    RrPixel32 loaded_px = img->set->original[0]->data[0];
+    g_assert_cmpuint ((loaded_px >> RrDefaultAlphaOffset) & 0xff, ==, 0xff);
+    g_assert_cmpuint ((loaded_px >> RrDefaultRedOffset) & 0xff, ==, 0x00);
+    g_assert_cmpuint ((loaded_px >> RrDefaultGreenOffset) & 0xff, >=, 0x7f);
+    g_assert_cmpuint ((loaded_px >> RrDefaultGreenOffset) & 0xff, <=, 0x80);
+    g_assert_cmpuint ((loaded_px >> RrDefaultBlueOffset) & 0xff, ==, 0xff);
+
+    g_autoptr (RrAppearance) a = rr_appearance_new (inst, 1);
+    a->surface.grad = RR_SURFACE_SOLID;
+    a->surface.relief = RR_RELIEF_FLAT;
+    a->surface.primary = rr_color_rgb (0x00, 0x00, 0x00);
+    a->texture[0].type = RR_TEXTURE_IMAGE;
+    a->texture[0].data.image.image = img;
+    a->texture[0].data.image.alpha = 0xff;
+
+    g_assert_true (rr_appearance_render (a, 8, 8));
+    g_assert_nonnull (a->surface.pixel_data);
+
+    RrPixel32 px = a->surface.pixel_data[0];
+    g_assert_cmpuint ((px >> RrDefaultRedOffset) & 0xff, ==, 0x00);
+    g_assert_cmpuint ((px >> RrDefaultGreenOffset) & 0xff, >=, 0x7f);
+    g_assert_cmpuint ((px >> RrDefaultGreenOffset) & 0xff, <=, 0x80);
+    g_assert_cmpuint ((px >> RrDefaultBlueOffset) & 0xff, ==, 0xff);
+
+    /* Also exercise gdk-pixbuf downscaling via resize_image() */
+    g_assert_true (rr_appearance_render (a, 4, 4));
+    RrPixel32 spx = a->surface.pixel_data[0];
+    g_assert_cmpuint ((spx >> RrDefaultRedOffset) & 0xff, ==, 0x00);
+    g_assert_cmpuint ((spx >> RrDefaultBlueOffset) & 0xff, ==, 0xff);
+
+    g_unlink (png_path);
+    g_rmdir (tmp_dir);
+}
+
 int main (int argc, char **argv)
 {
     g_test_init (&argc, &argv, NULL);
@@ -179,6 +237,7 @@ int main (int argc, char **argv)
     g_test_add_func ("/obrender/mask-and-lineart",
                      test_mask_and_lineart_render);
     g_test_add_func ("/obrender/gradients", test_gradients_render);
+    g_test_add_func ("/obrender/image-load-png", test_image_load_png);
 
     return g_test_run ();
 }

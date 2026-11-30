@@ -972,13 +972,8 @@ static void parse_menu(xmlNodePtr node, gpointer d)
         config_submenu_hide_delay = obt_xml_node_int(n);
     if ((n = obt_xml_find_node(node, "manageDesktops")))
         config_menu_manage_desktops = obt_xml_node_bool(n);
-    if ((n = obt_xml_find_node(node, "showIcons"))) {
+    if ((n = obt_xml_find_node(node, "showIcons")))
         config_menu_show_icons = obt_xml_node_bool(n);
-#if !defined(USE_IMLIB2) && !defined(USE_LIBRSVG)
-        if (config_menu_show_icons)
-            g_message(_("Openbox was compiled without image loading support. Icons in menus will not be loaded."));
-#endif
-    }
     if ((n = obt_xml_find_node(node, "separateIconic")))
         config_menu_separate_iconic = obt_xml_node_bool(n);
 

@@ -19,8 +19,6 @@ jobs:
               --sysconfdir=/etc
               -Dstartup-notification=enabled
               -Dxcursor=enabled
-              -Dimlib2=enabled
-              -Dlibrsvg=enabled
               -Dsession-management=enabled
               -Dxkb=enabled
               -Dxrandr=enabled
@@ -36,8 +34,6 @@ jobs:
             meson_args: >-
               -Dstartup-notification=enabled
               -Dxcursor=enabled
-              -Dimlib2=enabled
-              -Dlibrsvg=enabled
               -Dsession-management=enabled
               -Dxkb=enabled
               -Dxrandr=enabled
@@ -52,8 +48,6 @@ jobs:
               --buildtype=release
               -Dstartup-notification=enabled
               -Dxcursor=enabled
-              -Dimlib2=enabled
-              -Dlibrsvg=enabled
               -Dsession-management=enabled
               -Dxkb=enabled
               -Dxrandr=enabled
@@ -69,8 +63,6 @@ jobs:
               -Db_lundef=false
               -Dstartup-notification=enabled
               -Dxcursor=enabled
-              -Dimlib2=enabled
-              -Dlibrsvg=enabled
               -Dsession-management=enabled
               -Dxkb=enabled
               -Dxrandr=enabled
@@ -84,8 +76,6 @@ jobs:
             meson_args: >-
               -Dstartup-notification=disabled
               -Dxcursor=disabled
-              -Dimlib2=disabled
-              -Dlibrsvg=disabled
               -Dsession-management=disabled
               -Dxkb=disabled
               -Dxrandr=disabled
@@ -121,8 +111,7 @@ jobs:
             libsm-dev \
             libice-dev \
             libstartup-notification0-dev \
-            libimlib2-dev \
-            librsvg2-dev
+            libgdk-pixbuf-2.0-dev
 
       - name: Configure
         env:
@@ -143,7 +132,7 @@ jobs:
         run: |
           meson install -C build --destdir=/tmp/stage
           PKG_CONFIG_PATH="$(find /tmp/stage -type d -name pkgconfig | paste -sd: -)" \
-            pkg-config --validate obt-3.5 obrender-3.5
+            pkg-config --validate obt-3.7 obrender-3.7
 
       - name: Check dist tarball
         if: ${{ matrix.check_dist == true }}

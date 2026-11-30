@@ -21,19 +21,9 @@
 #include "image.h"
 #include "color.h"
 #include "imagecache.h"
-#ifdef USE_IMLIB2
-#include <Imlib2.h>
-#endif
-#ifdef USE_LIBRSVG
 #include <cairo.h>
-#include <librsvg/rsvg.h>
-#endif
-
+#include <gdk-pixbuf/gdk-pixbuf.h>
 #include <glib.h>
-
-#define FRACTION        12
-#define FLOOR(i)        ((i) & (~0UL << FRACTION))
-#define AVERAGE(a, b)   (((((a) ^ (b)) & 0xfefefefeL) >> 1) + ((a) & (b)))
 
 /************************************************************************
  RrImagePic functions.
@@ -472,194 +462,57 @@ RrImage* rr_image_new_from_data(RrImageCache *cache, RrPixel32 *data,
     return self;
 }
 
-#if defined(USE_IMLIB2)
-typedef struct _ImlibLoader ImlibLoader;
-
-struct _ImlibLoader
+static gboolean
+load_with_gdk_pixbuf (const gchar *path,
+                      RrPixel32 **pixel_data,
+                      gint *width,
+                      gint *height)
 {
-    Imlib_Image img;
-};
-
-void destroy_imlib_loader(ImlibLoader *loader)
-{
-    if (!loader)
-        return;
-
-    imlib_free_image();
-    g_free(loader);
-}
-
-ImlibLoader* load_with_imlib(gchar *path,
-                           RrPixel32 **pixel_data,
-                           gint *width,
-                           gint *height)
-{
-    Imlib_Image img;
-    ImlibLoader *loader = NULL;
-    
-    
-    if ((img = imlib_load_image(path))) {
-        loader = g_new0(ImlibLoader, 1);
-        loader->img = img;
-    } else {
-        return NULL;
+    g_autoptr (GdkPixbuf) pixbuf = gdk_pixbuf_new_from_file (path, NULL);
+    if (!pixbuf) {
+        return FALSE;
     }
 
-    /* Get data and dimensions of the image.
-
-       WARNING: This stuff is NOT threadsafe !!
-    */
-    imlib_context_set_image(loader->img);
-    *pixel_data = imlib_image_get_data_for_reading_only();
-    *width = imlib_image_get_width();
-    *height = imlib_image_get_height();
-
-    return loader;
-}
-#endif  /* USE_IMLIB2 */
-
-#if defined(USE_LIBRSVG)
-typedef struct _RsvgLoader RsvgLoader;
-
-struct _RsvgLoader
-{
-    RsvgHandle *handle;
-    cairo_surface_t *surface;
-    RrPixel32 *pixel_data;
-};
-
-void destroy_rsvg_loader(RsvgLoader *loader)
-{
-    if (!loader)
-        return;
-
-    if (loader->pixel_data)
-        g_free(loader->pixel_data);
-    if (loader->surface)
-        cairo_surface_destroy(loader->surface);
-    if (loader->handle)
-        g_object_unref(loader->handle);
-    g_free(loader);
-}
-
-RsvgLoader* load_with_rsvg(gchar *path,
-                         RrPixel32 **pixel_data,
-                         gint *width,
-                         gint *height)
-{
-    RsvgLoader *loader = g_new0(RsvgLoader, 1);
-
-    if (!(loader->handle = rsvg_handle_new_from_file(path, NULL))) {
-        destroy_rsvg_loader(loader);
-        return NULL;
-    }
-
-    gdouble svg_w = 0.0, svg_h = 0.0;
-    if (!rsvg_handle_get_intrinsic_size_in_pixels(loader->handle,
-                                                  &svg_w, &svg_h)) {
-        gboolean has_viewbox = FALSE;
-        RsvgRectangle viewbox = { 0 };
-        rsvg_handle_get_intrinsic_dimensions(loader->handle,
-                                             NULL, NULL,
-                                             NULL, NULL,
-                                             &has_viewbox, &viewbox);
-        if (has_viewbox) {
-            svg_w = viewbox.width;
-            svg_h = viewbox.height;
-        }
-    }
-
-    *width = (gint)svg_w;
-    if (svg_w > (gdouble)*width)
-        ++(*width);
-    *height = (gint)svg_h;
-    if (svg_h > (gdouble)*height)
-        ++(*height);
-
-    if (*width <= 0 || *height <= 0) {
-        destroy_rsvg_loader(loader);
-        return NULL;
-    }
-
-    loader->surface = cairo_image_surface_create(
-        CAIRO_FORMAT_ARGB32, *width, *height);
-
-    cairo_t* context = cairo_create(loader->surface);
-    RsvgRectangle viewport = { 0.0, 0.0, (gdouble)*width, (gdouble)*height };
-    gboolean success = rsvg_handle_render_document(loader->handle, context,
-                                                   &viewport, NULL);
-    cairo_destroy(context);
-
-    if (!success) {
-        destroy_rsvg_loader(loader);
-        return NULL;
-    }
-
+    gint w = gdk_pixbuf_get_width (pixbuf);
+    gint h = gdk_pixbuf_get_height (pixbuf);
+    gint n_channels = gdk_pixbuf_get_n_channels (pixbuf);
+    gint rowstride = gdk_pixbuf_get_rowstride (pixbuf);
+    const guchar *pixels = gdk_pixbuf_read_pixels (pixbuf);
     gsize npix;
-    if (!g_size_checked_mul(&npix, (gsize)*width, (gsize)*height)) {
-        destroy_rsvg_loader(loader);
-        return NULL;
+
+    if (w <= 0 || h <= 0 || (n_channels != 3 && n_channels != 4) ||
+        gdk_pixbuf_get_bits_per_sample (pixbuf) != 8 ||
+        !g_size_checked_mul (&npix, (gsize)w, (gsize)h)) {
+        return FALSE;
     }
 
-    loader->pixel_data = g_new(guint32, npix);
-
-    /*
-      Cairo has its data in ARGB with premultiplied alpha, but RrPixel32
-      non-premultipled, so convert that. Also, RrPixel32 doesn't allow
-      strides not equal to the width of the image.
-    */
-
-    /* Verify that RrPixel32 has the same ordering as cairo. */
-    g_assert(RrDefaultAlphaOffset == 24);
-    g_assert(RrDefaultRedOffset == 16);
-    g_assert(RrDefaultGreenOffset == 8);
-    g_assert(RrDefaultBlueOffset == 0);
-
-    guint32 *out_row = loader->pixel_data;
-
-    guint32 *in_row =
-        (guint32*)cairo_image_surface_get_data(loader->surface);
-    gint in_stride = cairo_image_surface_get_stride(loader->surface);
-
-    gint y;
-    for (y = 0; y < *height; ++y) {
-        gint x;
-        for (x = 0; x < *width; ++x) {
-            guchar a = in_row[x] >> 24;
-            guchar r = (in_row[x] >> 16) & 0xff;
-            guchar g = (in_row[x] >> 8) & 0xff;
-            guchar b = in_row[x] & 0xff;
-            out_row[x] =
-                ((r * 256 / (a + 1)) << RrDefaultRedOffset) +
-                ((g * 256 / (a + 1)) << RrDefaultGreenOffset) +
-                ((b * 256 / (a + 1)) << RrDefaultBlueOffset) +
-                ((RrPixel32)a << RrDefaultAlphaOffset);
+    RrPixel32 *out = g_new (RrPixel32, npix);
+    for (gint y = 0; y < h; ++y) {
+        const guchar *in_row = pixels + (gsize)y * (gsize)rowstride;
+        RrPixel32 *out_row = out + (gsize)y * (gsize)w;
+        for (gint x = 0; x < w; ++x) {
+            const guchar *p = in_row + (gsize)x * (gsize)n_channels;
+            guchar a = (n_channels == 4) ? p[3] : 0xff;
+            out_row[x] = ((RrPixel32)a << RrDefaultAlphaOffset) |
+                         ((RrPixel32)p[0] << RrDefaultRedOffset) |
+                         ((RrPixel32)p[1] << RrDefaultGreenOffset) |
+                         ((RrPixel32)p[2] << RrDefaultBlueOffset);
         }
-        in_row += in_stride / 4;
-        out_row += *width;
     }
 
-    *pixel_data = loader->pixel_data;
-
-    return loader;
+    *pixel_data = out;
+    *width = w;
+    *height = h;
+    return TRUE;
 }
-#endif  /* USE_LIBRSVG */
 
 RrImage* rr_image_new_from_name(RrImageCache *cache, const gchar *name)
 {
     RrImage *self;
     RrImageSet *set;
     gint w, h;
-    RrPixel32 *data;
-    gchar *path;
-    gboolean loaded;
-
-#if defined(USE_IMLIB2)
-    ImlibLoader *imlib_loader = NULL;
-#endif
-#if defined(USE_LIBRSVG)
-    RsvgLoader *rsvg_loader = NULL;
-#endif
+    g_autofree RrPixel32 *data = NULL;
+    g_autofree gchar *path = NULL;
 
     g_return_val_if_fail(cache != NULL, NULL);
     g_return_val_if_fail(name != NULL, NULL);
@@ -674,33 +527,10 @@ RrImage* rr_image_new_from_name(RrImageCache *cache, const gchar *name)
     /* XXX find the path via freedesktop icon spec (use obt) ! */
     path = g_strdup(name);
 
-    loaded = FALSE;
-#if defined(USE_LIBRSVG)
-    if (!loaded) {
-        rsvg_loader = load_with_rsvg(path, &data, &w, &h);
-        loaded = !!rsvg_loader;
-    }
-#endif
-#if defined(USE_IMLIB2)
-    if (!loaded) {
-        imlib_loader = load_with_imlib(path, &data, &w, &h);
-        loaded = !!imlib_loader;
-    }
-#endif
-
-    if (!loaded) {
+    if (!load_with_gdk_pixbuf(path, &data, &w, &h)) {
         g_message("Cannot load image \"%s\" from file \"%s\"", name, path);
-        g_free(path);
-#if defined(USE_LIBRSVG)
-        destroy_rsvg_loader(rsvg_loader);
-#endif
-#if defined(USE_IMLIB2)
-        destroy_imlib_loader(imlib_loader);
-#endif
         return NULL;
     }
-
-    g_free(path);
 
     /* get an RrImage that contains an RrImageSet with this picture in it.
        the RrImage might be new, or reused if the picture was already in the
@@ -714,13 +544,6 @@ RrImage* rr_image_new_from_name(RrImageCache *cache, const gchar *name)
 
     self = rr_image_new_from_data(cache, data, w, h);
     rr_image_set_add_name(self->set, name);
-
-#if defined(USE_LIBRSVG)
-    destroy_rsvg_loader(rsvg_loader);
-#endif
-#if defined(USE_IMLIB2)
-    destroy_imlib_loader(imlib_loader);
-#endif
 
     return self;
 }
@@ -736,212 +559,165 @@ RrImage* rr_image_new_from_name(RrImageCache *cache, const gchar *name)
   @return Returns a newly allocated RrImagePic object with a new version of the
     image in the requested size (keeping aspect ratio).
 */
-static RrImagePic* resize_image(RrPixel32 *src,
-                               gulong srcW, gulong srcH,
-                               gulong dstW, gulong dstH)
+static RrImagePic *
+resize_image (RrPixel32 *src,
+              gulong srcW, gulong srcH,
+              gulong dstW, gulong dstH)
 {
-    RrPixel32 *dst, *dststart;
-    RrImagePic *pic;
-    gulong dstX, dstY, srcX, srcY;
-    gulong srcX1, srcX2, srcY1, srcY2;
-    gulong ratioX, ratioY;
     gulong aspectW, aspectH;
+    gsize src_npix, dst_npix, src_bytes;
 
-    g_assert(srcW > 0);
-    g_assert(srcH > 0);
-    g_assert(dstW > 0);
-    g_assert(dstH > 0);
+    g_assert (srcW > 0);
+    g_assert (srcH > 0);
+    g_assert (dstW > 0);
+    g_assert (dstH > 0);
 
     /* keep the aspect ratio */
     aspectW = dstW;
-    aspectH = (gint)(dstW * ((gdouble)srcH / srcW));
+    aspectH = (gulong)(dstW * ((gdouble)srcH / srcW));
     if (aspectH > dstH) {
         aspectH = dstH;
-        aspectW = (gint)(dstH * ((gdouble)srcW / srcH));
+        aspectW = (gulong)(dstH * ((gdouble)srcW / srcH));
     }
     dstW = aspectW ? aspectW : 1;
     dstH = aspectH ? aspectH : 1;
 
-    if (srcW == dstW && srcH == dstH)
+    if (srcW == dstW && srcH == dstH) {
         return NULL; /* no scaling needed! */
+    }
 
-    gsize npix;
-    if (!g_size_checked_mul(&npix, (gsize)dstW, (gsize)dstH))
+    if (!g_size_checked_mul (&src_npix, (gsize)srcW, (gsize)srcH) ||
+        !g_size_checked_mul (&src_bytes, src_npix, 4) ||
+        !g_size_checked_mul (&dst_npix, (gsize)dstW, (gsize)dstH)) {
         return NULL;
+    }
 
-    dststart = dst = g_new(RrPixel32, npix);
+    /* Convert straight ARGB32 (RrPixel32) to straight RGBA byte order for GdkPixbuf */
+    g_autofree guchar *rgba = g_malloc (src_bytes);
+    for (gsize i = 0; i < src_npix; ++i) {
+        RrPixel32 px = src[i];
+        rgba[i * 4 + 0] = (px >> RrDefaultRedOffset) & 0xff;
+        rgba[i * 4 + 1] = (px >> RrDefaultGreenOffset) & 0xff;
+        rgba[i * 4 + 2] = (px >> RrDefaultBlueOffset) & 0xff;
+        rgba[i * 4 + 3] = (px >> RrDefaultAlphaOffset) & 0xff;
+    }
 
-    ratioX = (srcW << FRACTION) / dstW;
-    ratioY = (srcH << FRACTION) / dstH;
+    g_autoptr (GdkPixbuf) src_pb = gdk_pixbuf_new_from_data (
+        rgba, GDK_COLORSPACE_RGB, TRUE, 8, (gint)srcW, (gint)srcH,
+        (gint)(srcW * 4), NULL, NULL);
+    if (!src_pb) {
+        return NULL;
+    }
 
-    srcY2 = 0;
-    for (dstY = 0; dstY < dstH; dstY++) {
-        srcY1 = srcY2;
-        srcY2 += ratioY;
+    g_autoptr (GdkPixbuf) dst_pb = gdk_pixbuf_scale_simple (
+        src_pb, (gint)dstW, (gint)dstH, GDK_INTERP_BILINEAR);
+    if (!dst_pb) {
+        return NULL;
+    }
 
-        srcX2 = 0;
-        for (dstX = 0; dstX < dstW; dstX++) {
-            gulong red = 0, green = 0, blue = 0, alpha = 0;
-            gulong portionX, portionY, portionXY, sumXY = 0;
-            RrPixel32 pixel;
+    const guchar *pixels = gdk_pixbuf_read_pixels (dst_pb);
+    gint rowstride = gdk_pixbuf_get_rowstride (dst_pb);
+    RrPixel32 *dst = g_new (RrPixel32, dst_npix);
 
-            srcX1 = srcX2;
-            srcX2 += ratioX;
-
-            for (srcY = srcY1; srcY < srcY2; srcY += (1UL << FRACTION)) {
-                if (srcY == srcY1) {
-                    srcY = FLOOR(srcY);
-                    portionY = (1UL << FRACTION) - (srcY1 - srcY);
-                    if (portionY > srcY2 - srcY1)
-                        portionY = srcY2 - srcY1;
-                }
-                else if (srcY == FLOOR(srcY2))
-                    portionY = srcY2 - srcY;
-                else
-                    portionY = (1UL << FRACTION);
-
-                for (srcX = srcX1; srcX < srcX2; srcX += (1UL << FRACTION)) {
-                    if (srcX == srcX1) {
-                        srcX = FLOOR(srcX);
-                        portionX = (1UL << FRACTION) - (srcX1 - srcX);
-                        if (portionX > srcX2 - srcX1)
-                            portionX = srcX2 - srcX1;
-                    }
-                    else if (srcX == FLOOR(srcX2))
-                        portionX = srcX2 - srcX;
-                    else
-                        portionX = (1UL << FRACTION);
-
-                    portionXY = (portionX * portionY) >> FRACTION;
-                    sumXY += portionXY;
-
-                    pixel = *(src + (srcY >> FRACTION) * srcW
-                            + (srcX >> FRACTION));
-                    red   += ((pixel >> RrDefaultRedOffset)   & 0xFF)
-                             * portionXY;
-                    green += ((pixel >> RrDefaultGreenOffset) & 0xFF)
-                             * portionXY;
-                    blue  += ((pixel >> RrDefaultBlueOffset)  & 0xFF)
-                             * portionXY;
-                    alpha += ((pixel >> RrDefaultAlphaOffset) & 0xFF)
-                             * portionXY;
-                }
-            }
-
-            g_assert(sumXY != 0);
-            red   /= sumXY;
-            green /= sumXY;
-            blue  /= sumXY;
-            alpha /= sumXY;
-
-            *dst++ = (red   << RrDefaultRedOffset)   |
-                     (green << RrDefaultGreenOffset) |
-                     (blue  << RrDefaultBlueOffset)  |
-                     (alpha << RrDefaultAlphaOffset);
+    for (gulong y = 0; y < dstH; ++y) {
+        const guchar *in_row = pixels + (gsize)y * (gsize)rowstride;
+        RrPixel32 *out_row = dst + (gsize)y * (gsize)dstW;
+        for (gulong x = 0; x < dstW; ++x) {
+            const guchar *p = in_row + (gsize)x * 4;
+            out_row[x] = ((RrPixel32)p[3] << RrDefaultAlphaOffset) |
+                         ((RrPixel32)p[0] << RrDefaultRedOffset) |
+                         ((RrPixel32)p[1] << RrDefaultGreenOffset) |
+                         ((RrPixel32)p[2] << RrDefaultBlueOffset);
         }
     }
 
-    pic = g_new(RrImagePic, 1);
-    rr_image_pic_init(pic, dstW, dstH, dststart);
-
+    RrImagePic *pic = g_new (RrImagePic, 1);
+    rr_image_pic_init (pic, (gint)dstW, (gint)dstH, dst);
     return pic;
 }
 
-/*! This draws an RGBA picture into the target, within the rectangle specified
-  by the area parameter.  If the area's size differs from the source's then it
-  will be centered within the rectangle */
-void draw_rgba(RrPixel32 *target, gint target_w, gint target_h,
-              RrPixel32 *source, gint source_w, gint source_h,
-              gint alpha, RrRect *area)
+/*! This draws an RGBA picture into the Cairo target, within the rectangle
+  specified by the area parameter. If the area's size differs from the source's
+  then it will be centered within the rectangle. */
+static void
+draw_rgba (cairo_t *cr,
+           const RrPixel32 *source, gint source_w, gint source_h,
+           gint alpha, const RrRect *area)
 {
-    RrPixel32 *dest;
-    gint col, num_pixels;
-    gint dw, dh;
+    gsize npix;
+    gint dx, dy;
 
-    g_assert(source_w <= area->width && source_h <= area->height);
-    g_assert(area->x + area->width <= target_w);
-    g_assert(area->y + area->height <= target_h);
-
-    /* keep the aspect ratio */
-    dw = area->width;
-    dh = (gint)(dw * ((gdouble)source_h / source_w));
-    if (dh > area->height) {
-        dh = area->height;
-        dw = (gint)(dh * ((gdouble)source_w / source_h));
+    g_assert (source_w <= area->width && source_h <= area->height);
+    if (source_w <= 0 || source_h <= 0 ||
+        !g_size_checked_mul (&npix, (gsize)source_w, (gsize)source_h)) {
+        return;
     }
 
-    /* copy source -> dest, and apply the alpha channel.
-       center the image if it is smaller than the area */
-    col = 0;
-    num_pixels = dw * dh;
-    dest = target + area->x + (area->width - dw) / 2 +
-        (target_w * (area->y + (area->height - dh) / 2));
-    while (num_pixels-- > 0) {
-        guchar a, r, g, b, bgr, bgg, bgb;
-
-        /* apply the rgba's opacity as well */
-        a = ((*source >> RrDefaultAlphaOffset) * alpha) >> 8;
-        r = *source >> RrDefaultRedOffset;
-        g = *source >> RrDefaultGreenOffset;
-        b = *source >> RrDefaultBlueOffset;
-
-        /* background color */
-        bgr = *dest >> RrDefaultRedOffset;
-        bgg = *dest >> RrDefaultGreenOffset;
-        bgb = *dest >> RrDefaultBlueOffset;
-
-        r = bgr + (((r - bgr) * a) >> 8);
-        g = bgg + (((g - bgg) * a) >> 8);
-        b = bgb + (((b - bgb) * a) >> 8);
-
-        *dest = ((r << RrDefaultRedOffset) |
-                 (g << RrDefaultGreenOffset) |
-                 (b << RrDefaultBlueOffset));
-
-        dest++;
-        source++;
-
-        if (++col >= dw) {
-            col = 0;
-            dest += target_w - dw;
+    g_autofree RrPixel32 *premul = g_new (RrPixel32, npix);
+    for (gsize i = 0; i < npix; ++i) {
+        RrPixel32 px = source[i];
+        guint a = (px >> RrDefaultAlphaOffset) & 0xff;
+        guint r = ((px >> RrDefaultRedOffset) & 0xff);
+        guint g = ((px >> RrDefaultGreenOffset) & 0xff);
+        guint b = ((px >> RrDefaultBlueOffset) & 0xff);
+        if (a < 255) {
+            r = (r * a + 127) / 255;
+            g = (g * a + 127) / 255;
+            b = (b * a + 127) / 255;
         }
+        premul[i] = ((RrPixel32)a << RrDefaultAlphaOffset) |
+                    ((RrPixel32)r << RrDefaultRedOffset) |
+                    ((RrPixel32)g << RrDefaultGreenOffset) |
+                    ((RrPixel32)b << RrDefaultBlueOffset);
     }
+
+    cairo_surface_t *src = cairo_image_surface_create_for_data (
+        (unsigned char *)premul, CAIRO_FORMAT_ARGB32, source_w, source_h,
+        source_w * (gint)sizeof (RrPixel32));
+
+    dx = area->x + (area->width - source_w) / 2;
+    dy = area->y + (area->height - source_h) / 2;
+
+    cairo_save (cr);
+    cairo_rectangle (cr, area->x, area->y, area->width, area->height);
+    cairo_clip (cr);
+    cairo_set_source_surface (cr, src, (double)dx, (double)dy);
+    cairo_paint_with_alpha (cr, CLAMP (alpha, 0, 255) / 255.0);
+    cairo_restore (cr);
+
+    cairo_surface_destroy (src);
 }
 
-/*! Draw an RGBA texture into a target pixel buffer. */
-void rr_image_draw_rgba(RrPixel32 *target, RrTextureRGBA *rgba,
-                     gint target_w, gint target_h,
-                     RrRect *area)
+/*! Draw an RGBA texture into a Cairo target. */
+void
+rr_image_draw_rgba (cairo_t *cr, RrTextureRGBA *rgba, RrRect *area)
 {
     RrImagePic *scaled;
 
-    scaled = resize_image(rgba->data, rgba->width, rgba->height,
-                         area->width, area->height);
+    scaled = resize_image (rgba->data, rgba->width, rgba->height,
+                           area->width, area->height);
 
     if (scaled) {
 #ifdef DEBUG
-            g_warning("Scaling an RGBA! You should avoid this and just make "
-                      "it the right size yourself!");
+        g_warning ("Scaling an RGBA! You should avoid this and just make "
+                   "it the right size yourself!");
 #endif
-            draw_rgba(target, target_w, target_h,
-                     scaled->data, scaled->width, scaled->height,
-                     rgba->alpha, area);
-            rr_image_pic_free(scaled);
+        draw_rgba (cr, scaled->data, scaled->width, scaled->height,
+                   rgba->alpha, area);
+        rr_image_pic_free (scaled);
+    } else {
+        draw_rgba (cr, rgba->data, rgba->width, rgba->height,
+                   rgba->alpha, area);
     }
-    else
-        draw_rgba(target, target_w, target_h,
-                 rgba->data, rgba->width, rgba->height,
-                 rgba->alpha, area);
 }
 
-/*! Draw an RrImage texture into a target pixel buffer.  If the RrImage does
+/*! Draw an RrImage texture into a Cairo target. If the RrImage does
   not contain a picture of the appropriate size, then one of its "original"
   pictures will be resized and used (and stored in the RrImage as a "resized"
   picture).
  */
-void rr_image_draw_image(RrPixel32 *target, RrTextureImage *img,
-                      gint target_w, gint target_h,
-                      RrRect *area)
+void
+rr_image_draw_image (cairo_t *cr, RrTextureImage *img, RrRect *area)
 {
     gint i, min_diff, min_i, min_aspect_diff, min_aspect_i;
     RrImage *self;
@@ -1067,9 +843,7 @@ void rr_image_draw_image(RrPixel32 *target, RrTextureImage *img,
 
     g_assert(pic != NULL);
 
-    draw_rgba(target, target_w, target_h,
-             pic->data, pic->width, pic->height,
-             img->alpha, area);
+    draw_rgba (cr, pic->data, pic->width, pic->height, img->alpha, area);
     if (free_pic)
         rr_image_pic_free(pic);
 }

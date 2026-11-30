@@ -47,6 +47,7 @@ obrender_deps = [
     obt_dep,
     x11_dep,
     cairo_dep,
+    gdk_pixbuf_dep,
     pango_dep,
     pangocairo_dep,
     glib_dep,
@@ -56,19 +57,11 @@ obrender_pc_requires = [
     libobt,
     glib_dep,
     cairo_dep,
+    gdk_pixbuf_dep,
     pango_dep,
     pangocairo_dep,
     x11_dep,
 ]
-
-if imlib2_dep.found()
-    obrender_deps += imlib2_dep
-    obrender_pc_requires += imlib2_dep
-endif
-if librsvg_dep.found()
-    obrender_deps += librsvg_dep
-    obrender_pc_requires += librsvg_dep
-endif
 
 libobrender = library(
     'obrender',
