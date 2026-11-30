@@ -21,6 +21,18 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 
+/*
+ *  What is tested:
+ *    Mapping a window whose WM_HINTS.initial_state is set to IconicState.
+ *
+ *  What to expect:
+ *    Nothing appears on screen initially because Openbox manages the 400x100
+ *    white window in the iconified state. Selecting it from the middle-click
+ *    client-list menu or Alt+Tab un-iconifies and shows it.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     win;

@@ -20,6 +20,18 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 
+/*
+ *  What is tested:
+ *    Clamping invalid WM_NORMAL_HINTS where PMaxSize (0x0) is smaller than
+ *    PMinSize (400x100), making the window fixed-size / non-resizable.
+ *
+ *  What to expect:
+ *    A 400x100 white window maps near (10, 10) without resize handles or
+ *    maximize capability, staying fixed at 400x100.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   XSetWindowAttributes xswa;
   unsigned long        xswamask;

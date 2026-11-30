@@ -21,6 +21,21 @@
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 
+/*
+ *  What is tested:
+ *    Chained transient stacking: a group-transient black window
+ *    (WM_TRANSIENT_FOR = RootWindow) with its own direct transient white
+ *    child (WM_TRANSIENT_FOR = grouptran), all in the same window_group.
+ *
+ *  What to expect:
+ *    Three windows map: a 100x100 white main window, an 80x180 black
+ *    group-transient above it, and a 60x60 white child above the black
+ *    window. Stacking order stays main < grouptran < child regardless of
+ *    which window is clicked.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     main, grouptran, child, group;

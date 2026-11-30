@@ -21,6 +21,20 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 
+/*
+ *  What is tested:
+ *    Window title rendering from a custom property and encoding
+ *    (defaults to WM_NAME with STRING encoding).
+ *
+ *  What to expect:
+ *    A 400x100 white window maps with argv[1] rendered in its titlebar.
+ *
+ *  Required:
+ *    Command-line arguments: title <string> [property [encoding]]
+ *    (e.g. ./title "Openbox Cairo Test" or
+ *    ./title "Title" _NET_WM_NAME UTF8_STRING). Exits with 1 if no argument
+ *    is given.
+ */
 int main (int argc, char **argv) {
   Display   *display;
   Window     win;

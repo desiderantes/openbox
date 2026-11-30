@@ -22,6 +22,20 @@
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 
+/*
+ *  What is tested:
+ *    Focus fallback when a parent window and its transient child are rapidly
+ *    mapped and destroyed within a few milliseconds.
+ *
+ *  What to expect:
+ *    Maps a 200x200 white parent and a 150x150 black transient child, then
+ *    destroys the child and parent 1 ms apart and exits. At most a brief
+ *    flash appears; Openbox should stay stable with no orphaned frames or
+ *    broken focus.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     one, two;

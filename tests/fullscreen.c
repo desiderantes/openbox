@@ -20,6 +20,19 @@
 #include <unistd.h>
 #include <X11/Xlib.h>
 
+/*
+ *  What is tested:
+ *    Toggling _NET_WM_STATE_FULLSCREEN on and off via _NET_WM_STATE
+ *    ClientMessage events.
+ *
+ *  What to expect:
+ *    A 400x100 white window maps, expands to borderless fullscreen after
+ *    2 seconds, and restores back to its framed 400x100 size after another
+ *    2 seconds.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     win;

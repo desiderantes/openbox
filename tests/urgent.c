@@ -21,6 +21,20 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 
+/*
+ *  What is tested:
+ *    Setting WM_HINTS XUrgencyHint 1 second after mapping a window.
+ *
+ *  What to expect:
+ *    A 400x100 white window maps and sets XUrgencyHint after 1 second. If the
+ *    window is unfocused when urgency is set, Openbox flashes its titlebar
+ *    every 600 ms for 5 seconds (and marks it urgent in the client list)
+ *    until focused.
+ *
+ *  Required:
+ *    Focus another window within the first 1 second (e.g. open a second
+ *    window right after launching) to observe the unfocused titlebar flash.
+ */
 int main () {
   Display   *display;
   Window     win;

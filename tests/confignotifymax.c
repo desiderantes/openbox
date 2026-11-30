@@ -21,6 +21,18 @@
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
 
+/*
+ *  What is tested:
+ *    ConfigureNotify delivery for a window mapped initially maximized
+ *    (_NET_WM_STATE_MAXIMIZED_VERT and _NET_WM_STATE_MAXIMIZED_HORZ).
+ *
+ *  What to expect:
+ *    A white window maps immediately maximized to fill the screen work area
+ *    and prints ConfigureNotify events with the maximized dimensions to stdout.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
     Display   *display;
     Window     win;

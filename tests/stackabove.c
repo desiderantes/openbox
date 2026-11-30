@@ -24,6 +24,21 @@
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
 
+/*
+ *  What is tested:
+ *    Stacking a client's frame directly above a specific sibling window's
+ *    frame via XConfigureWindow (CWSibling | CWStackMode = Above).
+ *
+ *  What to expect:
+ *    A 400x100 white window maps, waits 10 seconds, then restacks itself
+ *    directly above the window identified by GO_ABOVE (without jumping above
+ *    other windows stacked higher than GO_ABOVE).
+ *
+ *  Required:
+ *    Edit #define GO_ABOVE to the hex XID of an existing window (e.g. from
+ *    xwininfo) and recompile before running; otherwise XQueryTree exits with
+ *    BadWindow after 10 seconds.
+ */
 int main () {
   Display   *display;
   Window     win, frame, a, p, *c;

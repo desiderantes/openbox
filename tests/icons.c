@@ -51,6 +51,21 @@ Window findClient(Display *d, Window win)
     return win; // found it!
 }
 
+/*
+ *  What is tested:
+ *    Reading, hashing, and rendering _NET_WM_ICON bitmaps from a clicked X11
+ *    client window.
+ *
+ *  What to expect:
+ *    The pointer turns into a crosshair cursor. Clicking a window that sets
+ *    _NET_WM_ICON prints each icon's dimensions and hash and opens a new
+ *    black window showing all extracted icon bitmaps side by side (press
+ *    Enter on stdin to exit).
+ *
+ *  Required:
+ *    Another mapped X11 window that sets _NET_WM_ICON (e.g. gtk3-demo with
+ *    GDK_BACKEND=x11). Clicking the root window exits with BadWindow.
+ */
 int main(int argc, char **argv)
 {
     Display *d = XOpenDisplay(NULL);

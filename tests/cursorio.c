@@ -21,6 +21,19 @@
 #include <X11/Xutil.h>
 #include <X11/cursorfont.h>
 
+/*
+ *  What is tested:
+ *    Cursor inheritance/override on an InputOnly child window inside a managed
+ *    top-level client.
+ *
+ *  What to expect:
+ *    A 400x100 window maps; hovering the pointer over the inner 75% region
+ *    changes the cursor to a watch/busy cursor (XC_watch), while the outer
+ *    margin and titlebar keep the normal cursor.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     win, child;

@@ -21,6 +21,19 @@
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 
+/*
+ *  What is tested:
+ *    Dynamically enabling _NET_WM_STATE_MODAL on a transient child via a
+ *    _NET_WM_STATE ClientMessage after mapping.
+ *
+ *  What to expect:
+ *    A 400x400 white parent and a 200x200 black transient child map; the
+ *    black child becomes modal over the parent, staying above it and blocking
+ *    focus when the white parent is clicked.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     parent, child;

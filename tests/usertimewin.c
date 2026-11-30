@@ -22,6 +22,20 @@
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 
+/*
+ *  What is tested:
+ *    Tracking _NET_WM_USER_TIME updates via an unmapped
+ *    _NET_WM_USER_TIME_WINDOW auxiliary window.
+ *
+ *  What to expect:
+ *    A 400x400 white window maps; after 2 seconds it sets
+ *    _NET_WM_USER_TIME_WINDOW to an unmapped window, and 1 second later sets
+ *    _NET_WM_USER_TIME = 100 on that window. Visually nothing changes and
+ *    Openbox handles the property updates without errors.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     win, twin;

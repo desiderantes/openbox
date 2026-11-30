@@ -20,6 +20,19 @@
 #include <unistd.h>
 #include <X11/Xlib.h>
 
+/*
+ *  What is tested:
+ *    ConfigureNotify and GravityNotify delivery when a managed client resizes
+ *    and moves itself (XResizeWindow + XMoveWindow).
+ *
+ *  What to expect:
+ *    A 100x100 white window maps, then after 1 second grows to 105x105 and
+ *    moves to (10, 10), printing ConfigureNotify events (including synthetic
+ *    send_event=1 coordinates) to stdout.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
     Display   *display;
     Window     win;

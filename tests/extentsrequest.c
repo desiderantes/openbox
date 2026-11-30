@@ -64,6 +64,21 @@ void reply (Display* display, Atom _extents) {
   }
 }
 
+/*
+ *  What is tested:
+ *    _NET_REQUEST_FRAME_EXTENTS responses for an unmapped window across
+ *    different window types and states (normal, fullscreen, maxv, maxh,
+ *    desktop).
+ *
+ *  What to expect:
+ *    No visible window maps. The program prints the _NET_FRAME_EXTENTS
+ *    (left, right, top, bottom) returned by Openbox for each configuration
+ *    (non-zero for normal/maximized, 0,0,0,0 for fullscreen and desktop) and
+ *    exits.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     win;

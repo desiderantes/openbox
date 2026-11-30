@@ -21,6 +21,19 @@
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 
+/*
+ *  What is tested:
+ *    Direct transient modal dialog (_NET_WM_STATE_MODAL set before mapping
+ *    together with WM_TRANSIENT_FOR pointing to the parent window).
+ *
+ *  What to expect:
+ *    A 400x400 white parent and a 200x200 black child map. The black modal
+ *    child stays above the white parent and blocks focus on it (clicking the
+ *    white parent keeps focus on the black child).
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     parent, child;

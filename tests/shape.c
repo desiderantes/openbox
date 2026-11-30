@@ -23,6 +23,21 @@
 #include <X11/Xutil.h>
 #include <X11/extensions/shape.h>
 
+/*
+ *  What is tested:
+ *    X11 Shape extension support: ShapeBounding by default, or ShapeInput
+ *    when passed "-i", inset by 10px on all sides of a 400x100 black window.
+ *
+ *  What to expect:
+ *    Without "-i": a 10px transparent gap appears between the Openbox frame
+ *    and the inner 380x80 black rectangle, and clicks in the gap pass through.
+ *    With "-i": the window looks solid black, but clicks within the outer
+ *    10px margin inside the client area pass through to windows underneath.
+ *
+ *  Required:
+ *    A light-colored window underneath (e.g. gtk3-demo) to clearly see the
+ *    transparent cutout and verify click-through behavior.
+ */
 int main (int argc, char *argv[]) {
 
   Display   *display;

@@ -21,6 +21,19 @@
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 
+/*
+ *  What is tested:
+ *    Circular group-transient relationship where two windows in the same
+ *    window_group both set WM_TRANSIENT_FOR to RootWindow.
+ *
+ *  What to expect:
+ *    Two 100x100 windows (white and black) map without causing an infinite
+ *    loop or crash in Openbox, and either window can be raised and focused
+ *    above the other normally.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     one, two, group;

@@ -21,6 +21,19 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 
+/*
+ *  What is tested:
+ *    SouthEastGravity window gravity during programmatic XMoveResizeWindow
+ *    and subsequent XResizeWindow.
+ *
+ *  What to expect:
+ *    A white window maps, jumps to 600x160 near the lower-right area, then
+ *    after 1 second grows to 900x275 while keeping its bottom-right corner
+ *    anchored (expanding up and to the left).
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     win;

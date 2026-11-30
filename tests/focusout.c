@@ -21,6 +21,19 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 
+/*
+ *  What is tested:
+ *    FocusIn, FocusOut, EnterNotify, and LeaveNotify event modes and details
+ *    for a managed window containing an inner child window.
+ *
+ *  What to expect:
+ *    A 400x100 white window with an inset 380x80 black child window. Moving
+ *    the pointer in/out or switching focus logs detailed FocusIn/FocusOut and
+ *    EnterNotify/LeaveNotify events to stdout.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
     Display   *display;
     Window     win, child;

@@ -21,6 +21,19 @@
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 
+/*
+ *  What is tested:
+ *    Group-transient stacking (two windows sharing a window_group, with the
+ *    black window setting WM_TRANSIENT_FOR to RootWindow).
+ *
+ *  What to expect:
+ *    Two 100x100 windows (white and black) map; the black group-transient
+ *    window stays stacked above the white window even when the white window
+ *    is clicked and focused.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     one, two, group;

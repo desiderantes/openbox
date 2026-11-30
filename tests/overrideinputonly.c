@@ -20,6 +20,18 @@
 #include <string.h>
 #include <X11/Xlib.h>
 
+/*
+ *  What is tested:
+ *    Ignoring an override-redirect InputOnly window (default 1x1 at 0,0;
+ *    supports -g / -geometry).
+ *
+ *  What to expect:
+ *    Nothing appears visually; Openbox ignores the invisible InputOnly window
+ *    without crashing or generating X errors.
+ *
+ *  Required:
+ *    None.
+ */
 int main (int argc, char *argv[]) {
   XSetWindowAttributes xswa;
   unsigned long        xswamask;

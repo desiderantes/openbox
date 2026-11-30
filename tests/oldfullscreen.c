@@ -30,6 +30,19 @@ typedef struct
     unsigned long   status;
 } Hints;
 
+/*
+ *  What is tested:
+ *    Legacy (pre-_NET_WM_STATE_FULLSCREEN) fullscreen detection for a
+ *    borderless (_MOTIF_WM_HINTS.decorations = 0) window sized to match the
+ *    root window.
+ *
+ *  What to expect:
+ *    A solid white window covers the entire screen with no titlebar or
+ *    borders. Clicking anywhere on the window unmaps it.
+ *
+ *  Required:
+ *    None.
+ */
 int main (int argc, char **argv) {
     Display    *display;
     Window      win;

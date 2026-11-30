@@ -20,6 +20,19 @@
 #include <unistd.h>
 #include <X11/Xlib.h>
 
+/*
+ *  What is tested:
+ *    Override-redirect window handling (CWOverrideRedirect = True) across
+ *    map, unmap, and remap cycles.
+ *
+ *  What to expect:
+ *    A raw 400x100 white window with a 10px X11 border maps at (10, 10),
+ *    unmaps after 1 second, and remaps 1 second later. Openbox ignores it
+ *    completely (no decorations, not in Alt+Tab or client list).
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   XSetWindowAttributes xswa;
   unsigned long        xswamask;

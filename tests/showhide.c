@@ -21,6 +21,19 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 
+/*
+ *  What is tested:
+ *    Manage/unmanage race condition when a window is mapped and destroyed
+ *    1 ms later (XMapWindow -> usleep(1000) -> XDestroyWindow).
+ *
+ *  What to expect:
+ *    The program exits immediately after destroying the 400x100 white window.
+ *    At most a brief flash appears, with no ghost/orphaned frame left behind
+ *    and Openbox remaining stable.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     win;

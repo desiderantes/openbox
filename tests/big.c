@@ -20,6 +20,17 @@
 #include <unistd.h>
 #include <X11/Xlib.h>
 
+/*
+ *  What is tested:
+ *    Managing a window created much larger than the screen (2000x2000).
+ *
+ *  What to expect:
+ *    A white window sized down / constrained to fit within the screen work
+ *    area (or positioned cleanly without overflowing or crashing Openbox).
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     win;

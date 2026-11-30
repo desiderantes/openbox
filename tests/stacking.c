@@ -22,6 +22,21 @@
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 
+/*
+ *  What is tested:
+ *    Stacking order between a group-transient window (child1, transient for
+ *    RootWindow) and a later-mapped direct transient (child2, transient for
+ *    parent) within the same window_group.
+ *
+ *  What to expect:
+ *    A 400x400 white parent maps, followed 3 seconds later by a 200x200 black
+ *    group-transient (child1), and 3 seconds later by a 200x200 white direct
+ *    transient (child2). The black group-transient stays above both parent
+ *    and child2 even after child2 maps or is clicked.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     parent, child1, child2, group;

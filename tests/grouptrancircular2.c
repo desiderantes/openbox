@@ -21,6 +21,19 @@
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 
+/*
+ *  What is tested:
+ *    Three-window chain with a group-transient root: one is transient for
+ *    RootWindow, two is transient for one, and three is transient for two,
+ *    all in the same window_group.
+ *
+ *  What to expect:
+ *    Three 100x100 windows map cleanly without crashing or looping in
+ *    Openbox, maintaining stacking order one < two < three.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     one, two, three, group;

@@ -21,6 +21,18 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 
+/*
+ *  What is tested:
+ *    Programmatic client resize via XResizeWindow (400x100 -> 600x150) after
+ *    mapping.
+ *
+ *  What to expect:
+ *    A 400x100 white window maps, then after 5 seconds expands smoothly to
+ *    600x150 while keeping its frame and position intact.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     win;

@@ -31,6 +31,19 @@ typedef struct
     unsigned long   status;
 } Hints;
 
+/*
+ *  What is tested:
+ *    Dynamically changing _MOTIF_WM_HINTS decorations from undecorated (0)
+ *    to border + title ((1 << 3) | (1 << 1)) 1 second after mapping.
+ *
+ *  What to expect:
+ *    A 400x100 white window maps with no titlebar or borders; after 1 second
+ *    Openbox dynamically adds a titlebar and border around it. Clicking
+ *    inside the window unmaps it.
+ *
+ *  Required:
+ *    None.
+ */
 int main (int argc, char **argv) {
     Display    *display;
     Window      win;

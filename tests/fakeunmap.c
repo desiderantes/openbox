@@ -21,6 +21,19 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 
+/*
+ *  What is tested:
+ *    Handling a synthetic UnmapNotify sent to the root window shortly before
+ *    the real XUnmapWindow (withdraw race condition).
+ *
+ *  What to expect:
+ *    A 400x100 white window maps for ~20 ms, sends a synthetic UnmapNotify,
+ *    unmaps itself, and exits. At most a brief flash appears, with no ghost
+ *    or orphaned frame left behind.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     win;

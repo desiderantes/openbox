@@ -22,6 +22,18 @@
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 
+/*
+ *  What is tested:
+ *    Dynamically adding _NET_WM_STATE_SKIP_TASKBAR via a _NET_WM_STATE
+ *    ClientMessage 1 second after mapping.
+ *
+ *  What to expect:
+ *    A 400x400 white window maps normally; after 1 second it is removed from
+ *    Alt+Tab and the desktop client-list menu while remaining visible.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     win;

@@ -20,6 +20,19 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 
+/*
+ *  What is tested:
+ *    WM_NORMAL_HINTS aspect ratio constraints (PAspect with 3:3 = 1:1 square
+ *    min and max aspect ratio) and StaticGravity.
+ *
+ *  What to expect:
+ *    A white window that is constrained to a 1:1 square aspect ratio even
+ *    though it is created at 400x100. Resizing it interactively keeps its
+ *    client area square.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   XSetWindowAttributes xswa;
   unsigned long        xswamask;

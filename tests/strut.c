@@ -21,6 +21,20 @@
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
 
+/*
+ *  What is tested:
+ *    Adding and removing a 20px top _NET_WM_STRUT on a mapped window
+ *    (set after 2 seconds, deleted 2 seconds later).
+ *
+ *  What to expect:
+ *    A 400x100 white window maps; after 2 seconds any maximized window drops
+ *    down by 20px from the top edge of the screen, and 2 seconds later snaps
+ *    back flush to the top edge when the strut is deleted.
+ *
+ *  Required:
+ *    Another maximized window (e.g. confignotifymax) to observe the work-area
+ *    adjustment.
+ */
 int main () {
   Display   *display;
   Window     win;
@@ -28,7 +42,7 @@ int main () {
   Atom       _net_strut;
   XEvent     msg;
   int        x=10,y=10,h=100,w=400;
-  int        s[4];
+  long       s[4];
 
   display = XOpenDisplay(NULL);
 

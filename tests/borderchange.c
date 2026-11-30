@@ -20,6 +20,20 @@
 #include <unistd.h>
 #include <X11/Xlib.h>
 
+/*
+ *  What is tested:
+ *    Dynamic X11 client border width changes via XSetWindowBorderWidth
+ *    (10 -> 0 -> 50) while managed.
+ *
+ *  What to expect:
+ *    A 200x200 white window maps with a 10px border, changes its border width
+ *    to 0 after 2 seconds, changes it to 50 after another 2 seconds, and exits.
+ *    Openbox should keep the window framed cleanly without shifting or
+ *    corrupting its geometry.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     win;

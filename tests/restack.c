@@ -21,6 +21,20 @@
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
 
+/*
+ *  What is tested:
+ *    _NET_RESTACK_WINDOW ClientMessage handling for all five stack modes
+ *    (Below, Above, BottomIf, TopIf, Opposite) sent 3 seconds apart.
+ *
+ *  What to expect:
+ *    A 400x100 white window maps and every 3 seconds restacks itself behind
+ *    or in front of overlapping windows according to Below, Above, BottomIf,
+ *    TopIf, and Opposite.
+ *
+ *  Required:
+ *    Another overlapping window open on the same desktop to observe the
+ *    stacking changes.
+ */
 int main () {
   Display   *display;
   Window     win;

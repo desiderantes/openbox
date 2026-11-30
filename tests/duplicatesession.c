@@ -21,6 +21,18 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 
+/*
+ *  What is tested:
+ *    Managing two windows that share the same SM_CLIENT_ID property
+ *    ("abcdefg").
+ *
+ *  What to expect:
+ *    Two 400x100 windows (one white, one black) map and can be focused,
+ *    moved, and managed independently without session-matching errors.
+ *
+ *  Required:
+ *    None.
+ */
 int main (int argc, char **argv) {
   Display   *display;
   Window     win1, win2;

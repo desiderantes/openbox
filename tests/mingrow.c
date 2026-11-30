@@ -21,6 +21,19 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 
+/*
+ *  What is tested:
+ *    Dynamically increasing WM_NORMAL_HINTS PMinSize (100x100 -> 200x200)
+ *    after a window is already mapped.
+ *
+ *  What to expect:
+ *    A 100x100 white window maps; after a 4-second countdown printed to
+ *    stdout, Openbox automatically grows the window to 200x200 and prevents
+ *    shrinking it below 200x200.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   XSetWindowAttributes xswa;
   unsigned long        xswamask;

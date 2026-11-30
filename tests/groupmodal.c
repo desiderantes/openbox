@@ -22,6 +22,19 @@
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 
+/*
+ *  What is tested:
+ *    Group-modal dialog behavior (shared window_group, WM_TRANSIENT_FOR set
+ *    to RootWindow, and _NET_WM_STATE_MODAL).
+ *
+ *  What to expect:
+ *    A 300x300 white window maps, followed 1 second later by a 100x100 black
+ *    modal dialog. The black dialog stays above the white window and blocks
+ *    focus on it (clicking the white window keeps focus on the black dialog).
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     one, two, group;

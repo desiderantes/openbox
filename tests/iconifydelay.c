@@ -21,6 +21,19 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 
+/*
+ *  What is tested:
+ *    Iconifying a mapped window via a WM_CHANGE_STATE (IconicState)
+ *    ClientMessage sent after a 1-second delay.
+ *
+ *  What to expect:
+ *    After 1 second, a 400x100 white window maps; 1 second later it
+ *    iconifies (minimizes) itself off the screen and appears as an iconified
+ *    entry in the client list / Alt+Tab.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
     Display   *display;
     Window     win;

@@ -21,6 +21,19 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 
+/*
+ *  What is tested:
+ *    Honoring program-specified window placement (WM_NORMAL_HINTS PPosition)
+ *    at (200, 200).
+ *
+ *  What to expect:
+ *    A 400x100 white window maps at (200, 200) instead of default placement,
+ *    logging ConfigureNotify coordinates to stdout. Clicking inside the
+ *    window unmaps it.
+ *
+ *  Required:
+ *    None.
+ */
 int main (int argc, char **argv) {
     Display    *display;
     Window      win;

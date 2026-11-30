@@ -21,6 +21,17 @@
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 
+/*
+ *  What is tested:
+ *    Setting _NET_WM_STATE_SKIP_TASKBAR on a window before mapping.
+ *
+ *  What to expect:
+ *    A 400x400 white window maps normally on screen but is omitted from
+ *    Alt+Tab and the desktop client-list menu (unless iconified).
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     win;

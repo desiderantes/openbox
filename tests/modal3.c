@@ -21,6 +21,19 @@
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 
+/*
+ *  What is tested:
+ *    Dynamically adding and immediately removing _NET_WM_STATE_MODAL on a
+ *    transient child via two _NET_WM_STATE ClientMessage events after mapping.
+ *
+ *  What to expect:
+ *    A 400x400 white parent and a 200x200 black transient child map. The
+ *    black child remains stacked above the parent (as a transient), but is no
+ *    longer modal, so clicking the white parent focuses it normally.
+ *
+ *  Required:
+ *    None.
+ */
 int main () {
   Display   *display;
   Window     parent, child;

@@ -39,6 +39,19 @@ Display *ob_display;
 gint ob_screen;
 Window ob_root;
 
+/*
+ *  What is tested:
+ *    obrender surface gradient rendering (RR_SURFACE_MIRROR_HORIZONTAL) and
+ *    repainting on window resize via ConfigureNotify.
+ *
+ *  What to expect:
+ *    A 500x500 window filled with a horizontally mirrored gradient
+ *    (Blue -> Yellow -> Blue). Resizing the window repaints the gradient
+ *    smoothly to the new dimensions.
+ *
+ *  Required:
+ *    None.
+ */
 gint main()
 {
     Window win;
