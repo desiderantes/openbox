@@ -85,13 +85,8 @@ openbox_deps = [
     pangocairo_dep,
     xml_dep,
     x11_dep,
+    xrandr_dep,
 ]
-if xinerama_dep.found()
-    openbox_deps += xinerama_dep
-endif
-if xrandr_dep.found()
-    openbox_deps += xrandr_dep
-endif
 if use_xshape
     openbox_deps += xshape_dep
 endif

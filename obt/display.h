@@ -30,12 +30,7 @@
 #ifdef    SHAPE
 #include <X11/extensions/shape.h>
 #endif
-#ifdef    XINERAMA
-#include <X11/extensions/Xinerama.h>
-#endif
-#ifdef    XRANDR
 #include <X11/extensions/Xrandr.h>
-#endif
 #ifdef    SYNC
 #include <X11/extensions/sync.h>
 #endif
@@ -48,8 +43,6 @@ OBT_API extern gboolean obt_display_extension_xkb;
 OBT_API extern gint     obt_display_extension_xkb_basep;
 OBT_API extern gboolean obt_display_extension_shape;
 OBT_API extern gint     obt_display_extension_shape_basep;
-OBT_API extern gboolean obt_display_extension_xinerama;
-OBT_API extern gint     obt_display_extension_xinerama_basep;
 OBT_API extern gboolean obt_display_extension_randr;
 OBT_API extern gint     obt_display_extension_randr_basep;
 OBT_API extern gboolean obt_display_extension_sync;

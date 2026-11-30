@@ -28,7 +28,14 @@
     client_fake_unmanage, a NULL Imlib_Image free, and signed shift overflows
     found by ASan/UBSan.
   * Migrated libobrender from Xft/PangoXft to Cairo (>= 1.18) and PangoCairo
-    (>= 1.57), dropping legacy 8-bit PseudoColor, X11 GC, and RrColor stuff.
+    (>= 1.57), dropping legacy 8-bit PseudoColor, X11 GC, and RrColor stuff,
+    and migrated gradients, pixmap conversion, and alpha compositing to Cairo.
+  * Replaced optional Imlib2 and direct librsvg image loading/scaling with
+    required gdk-pixbuf (>= 2.44).
+  * Dropped Xinerama in favor of required XRandR 1.5+ (XRRGetMonitors) for
+    multi-monitor geometry, primary monitor ordering, and live RandR monitor
+    change notifications; renamed --debug-xinerama to --debug-multimonitor.
+  * Documented all interactive X11 test programs.
 
 3.6.1:
   * Bump ABI version of libobrender that should have been done in 3.6

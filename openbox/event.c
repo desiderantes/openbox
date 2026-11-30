@@ -810,13 +810,19 @@ static void event_handle_root(XEvent *e)
             screen_update_layout();
         break;
     case ConfigureNotify:
-#ifdef XRANDR
-        XRRUpdateConfiguration(e);
-#endif
+        if (obt_display_extension_randr)
+            XRRUpdateConfiguration(e);
         screen_resize();
         break;
     default:
-        ;
+        if (obt_display_extension_randr &&
+            (e->type == obt_display_extension_randr_basep + RRScreenChangeNotify ||
+             e->type == obt_display_extension_randr_basep + RRNotify))
+        {
+            XRRUpdateConfiguration(e);
+            screen_resize();
+        }
+        break;
     }
 }
 

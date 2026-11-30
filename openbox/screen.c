@@ -194,6 +194,11 @@ gboolean screen_annex(void)
         return FALSE;
     }
 
+    if (obt_display_extension_randr)
+        XRRSelectInput(obt_display, obt_root(ob_screen),
+                       RRScreenChangeNotifyMask | RROutputChangeNotifyMask |
+                       RRCrtcChangeNotifyMask);
+
     screen_set_root_cursor();
 
     /* set the OPENBOX_PID hint */
@@ -458,6 +463,8 @@ void screen_shutdown(gboolean reconfig)
     if (reconfig)
         return;
 
+    if (obt_display_extension_randr)
+        XRRSelectInput(obt_display, obt_root(ob_screen), 0);
     XSelectInput(obt_display, obt_root(ob_screen), NoEventMask);
 
     /* we're not running here no more! */
@@ -1363,62 +1370,81 @@ typedef struct {
     } \
 }
 
-static void get_xinerama_screens(Rect **xin_areas, guint *nxin)
+static void get_monitors(Rect **mon_areas, guint *nmon)
 {
     guint i;
     gint l, r, t, b;
-#ifdef XINERAMA
-    gint n;
-    XineramaScreenInfo *info;
-#endif
+    gboolean got_monitors = FALSE;
 
-    if (ob_debug_xinerama) {
+    if (ob_debug_multimonitor) {
         gint w = WidthOfScreen(ScreenOfDisplay(obt_display, ob_screen));
         gint h = HeightOfScreen(ScreenOfDisplay(obt_display, ob_screen));
-        *nxin = 2;
-        *xin_areas = g_new(Rect, *nxin + 1);
-        RECT_SET((*xin_areas)[0], 0, 0, w/2, h);
-        RECT_SET((*xin_areas)[1], w/2, 0, w-(w/2), h);
+        *nmon = 2;
+        *mon_areas = g_new(Rect, *nmon + 1);
+        RECT_SET((*mon_areas)[0], 0, 0, w/2, h);
+        RECT_SET((*mon_areas)[1], w/2, 0, w-(w/2), h);
+        got_monitors = TRUE;
     }
-#ifdef XINERAMA
-    else if (obt_display_extension_xinerama &&
-             (info = XineramaQueryScreens(obt_display, &n))) {
-        *nxin = n;
-        *xin_areas = g_new(Rect, *nxin + 1);
-        for (i = 0; i < *nxin; ++i)
-            RECT_SET((*xin_areas)[i], info[i].x_org, info[i].y_org,
-                     info[i].width, info[i].height);
-        XFree(info);
+    else if (obt_display_extension_randr) {
+        gint n = 0;
+        XRRMonitorInfo *info =
+            XRRGetMonitors(obt_display, obt_root(ob_screen), True, &n);
+        if (info != NULL) {
+            if (n > 0) {
+                gint primary_idx = -1;
+                guint dst = 0;
+                *nmon = (guint)n;
+                *mon_areas = g_new(Rect, *nmon + 1);
+                /* Place the RandR primary monitor at index 0 if present */
+                for (i = 0; i < *nmon; ++i) {
+                    if (info[i].primary) {
+                        primary_idx = (gint)i;
+                        RECT_SET((*mon_areas)[dst], info[i].x, info[i].y,
+                                 info[i].width, info[i].height);
+                        ++dst;
+                        break;
+                    }
+                }
+                for (i = 0; i < *nmon; ++i) {
+                    if ((gint)i == primary_idx)
+                        continue;
+                    RECT_SET((*mon_areas)[dst], info[i].x, info[i].y,
+                             info[i].width, info[i].height);
+                    ++dst;
+                }
+                got_monitors = TRUE;
+            }
+            XRRFreeMonitors(info);
+        }
     }
-#endif
-    else {
-        *nxin = 1;
-        *xin_areas = g_new(Rect, *nxin + 1);
-        RECT_SET((*xin_areas)[0], 0, 0,
+    if (!got_monitors) {
+        *nmon = 1;
+        *mon_areas = g_new(Rect, *nmon + 1);
+        RECT_SET((*mon_areas)[0], 0, 0,
                  WidthOfScreen(ScreenOfDisplay(obt_display, ob_screen)),
                  HeightOfScreen(ScreenOfDisplay(obt_display, ob_screen)));
     }
 
     /* returns one extra with the total area in it */
-    l = (*xin_areas)[0].x;
-    t = (*xin_areas)[0].y;
-    r = (*xin_areas)[0].x + (*xin_areas)[0].width - 1;
-    b = (*xin_areas)[0].y + (*xin_areas)[0].height - 1;
-    for (i = 1; i < *nxin; ++i) {
-        l = MIN(l, (*xin_areas)[i].x);
-        t = MIN(t, (*xin_areas)[i].y);
-        r = MAX(r, (*xin_areas)[i].x + (*xin_areas)[i].width - 1);
-        b = MAX(b, (*xin_areas)[i].y + (*xin_areas)[i].height - 1);
+    l = (*mon_areas)[0].x;
+    t = (*mon_areas)[0].y;
+    r = (*mon_areas)[0].x + (*mon_areas)[0].width - 1;
+    b = (*mon_areas)[0].y + (*mon_areas)[0].height - 1;
+    for (i = 1; i < *nmon; ++i) {
+        l = MIN(l, (*mon_areas)[i].x);
+        t = MIN(t, (*mon_areas)[i].y);
+        r = MAX(r, (*mon_areas)[i].x + (*mon_areas)[i].width - 1);
+        b = MAX(b, (*mon_areas)[i].y + (*mon_areas)[i].height - 1);
     }
-    RECT_SET((*xin_areas)[*nxin], l, t, r - l + 1, b - t + 1);
+    RECT_SET((*mon_areas)[*nmon], l, t, r - l + 1, b - t + 1);
 
-    for (i = 0; i < *nxin; ++i)
+    for (i = 0; i < *nmon; ++i)
         ob_debug("Monitor %d @ %d,%d %dx%d\n", i,
-                 (*xin_areas)[i].x, (*xin_areas)[i].y,
-                 (*xin_areas)[i].width, (*xin_areas)[i].height);
+                 (*mon_areas)[i].x, (*mon_areas)[i].y,
+                 (*mon_areas)[i].width, (*mon_areas)[i].height);
     ob_debug("Full desktop @ %d,%d %dx%d\n",
-             (*xin_areas)[i].x, (*xin_areas)[i].y,
-             (*xin_areas)[i].width, (*xin_areas)[i].height);
+             (*mon_areas)[i].x, (*mon_areas)[i].y,
+             (*mon_areas)[i].width, (*mon_areas)[i].height);
 }
 
 void screen_update_areas(void)
@@ -1435,7 +1461,7 @@ void screen_update_areas(void)
     }
 
     g_free(monitor_area);
-    get_xinerama_screens(&monitor_area, &new_num_monitors);
+    get_monitors(&monitor_area, &new_num_monitors);
     if (new_num_monitors != screen_num_monitors) {
         /* Desktop popups need to be reallocated if `screen_num_monitors`
           changes. */

@@ -38,8 +38,6 @@ gboolean obt_display_extension_xkb       = FALSE;
 gint     obt_display_extension_xkb_basep;
 gboolean obt_display_extension_shape     = FALSE;
 gint     obt_display_extension_shape_basep;
-gboolean obt_display_extension_xinerama  = FALSE;
-gint     obt_display_extension_xinerama_basep;
 gboolean obt_display_extension_randr     = FALSE;
 gint     obt_display_extension_randr_basep;
 gboolean obt_display_extension_sync      = FALSE;
@@ -84,22 +82,13 @@ gboolean obt_display_open(const char *display_name)
             g_message("X Shape extension is not present on the server");
 #endif
 
-#ifdef XINERAMA
-        obt_display_extension_xinerama =
-            XineramaQueryExtension(d,
-                                   &obt_display_extension_xinerama_basep,
-                                   &junk) && XineramaIsActive(d);
-        if (!obt_display_extension_xinerama)
-            g_message("Xinerama extension is not present on the server");
-#endif
-
-#ifdef XRANDR
         obt_display_extension_randr =
             XRRQueryExtension(d, &obt_display_extension_randr_basep,
-                              &junk);
+                              &junk) &&
+            XRRQueryVersion(d, &major, &minor) &&
+            (major > 1 || (major == 1 && minor >= 5));
         if (!obt_display_extension_randr)
-            g_message("XRandR extension is not present on the server");
-#endif
+            g_message("XRandR 1.5+ extension is not present on the server");
 
 #ifdef SYNC
         obt_display_extension_sync =

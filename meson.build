@@ -112,6 +112,7 @@ cairo_dep = dependency('cairo', version: '>= 1.18.0')
 gdk_pixbuf_dep = dependency('gdk-pixbuf-2.0', version: '>= 2.44.0')
 xml_dep = dependency('libxml-2.0', version: '>= 2.12.0')
 x11_dep = dependency('x11', version: '>= 1.8.0')
+xrandr_dep = dependency('xrandr', version: '>= 1.5.0')
 xau_dep = dependency('xau', version: '>= 1.0.11')
 add_project_arguments('-DAUTH=1', language: 'c')
 
@@ -160,15 +161,6 @@ if use_xkb
     add_project_arguments('-DXKB=1', language: 'c')
 endif
 
-xrandr_dep = dependency(
-    'xrandr',
-    version: '>= 1.5.0',
-    required: get_option('xrandr'),
-)
-if xrandr_dep.found()
-    add_project_arguments('-DXRANDR=1', language: 'c')
-endif
-
 xshape_opt = get_option('xshape')
 xshape_dep = dependency('xext', version: '>= 1.3.0', required: xshape_opt)
 use_xshape = false
@@ -191,15 +183,6 @@ if xshape_dep.found()
 endif
 if use_xshape
     add_project_arguments('-DSHAPE=1', language: 'c')
-endif
-
-xinerama_dep = dependency(
-    'xinerama',
-    version: '>= 1.1.0',
-    required: get_option('xinerama'),
-)
-if xinerama_dep.found()
-    add_project_arguments('-DXINERAMA=1', language: 'c')
 endif
 
 xsync_opt = get_option('xsync')
@@ -295,9 +278,7 @@ summary(
         'X Cursor': xcursor_dep.found(),
         'Session Management': use_sm,
         'XKB': use_xkb,
-        'XRandR': xrandr_dep.found(),
         'XShape': use_xshape,
-        'Xinerama': xinerama_dep.found(),
         'XSync': use_xsync,
         'NLS (gettext)': use_nls,
         'Optional tests': get_option('tests'),

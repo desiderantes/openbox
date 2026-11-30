@@ -21,9 +21,7 @@ jobs:
               -Dxcursor=enabled
               -Dsession-management=enabled
               -Dxkb=enabled
-              -Dxrandr=enabled
               -Dxshape=enabled
-              -Dxinerama=enabled
               -Dxsync=enabled
               -Dnls=enabled
               -Dtests=true
@@ -36,9 +34,7 @@ jobs:
               -Dxcursor=enabled
               -Dsession-management=enabled
               -Dxkb=enabled
-              -Dxrandr=enabled
               -Dxshape=enabled
-              -Dxinerama=enabled
               -Dxsync=enabled
               -Dnls=enabled
               -Dtests=true
@@ -50,9 +46,7 @@ jobs:
               -Dxcursor=enabled
               -Dsession-management=enabled
               -Dxkb=enabled
-              -Dxrandr=enabled
               -Dxshape=enabled
-              -Dxinerama=enabled
               -Dxsync=enabled
               -Dnls=enabled
               -Dtests=true
@@ -65,9 +59,7 @@ jobs:
               -Dxcursor=enabled
               -Dsession-management=enabled
               -Dxkb=enabled
-              -Dxrandr=enabled
               -Dxshape=enabled
-              -Dxinerama=enabled
               -Dxsync=enabled
               -Dnls=enabled
               -Dtests=true
@@ -78,9 +70,7 @@ jobs:
               -Dxcursor=disabled
               -Dsession-management=disabled
               -Dxkb=disabled
-              -Dxrandr=disabled
               -Dxshape=disabled
-              -Dxinerama=disabled
               -Dxsync=disabled
               -Dnls=disabled
               -Dtests=false
@@ -106,7 +96,6 @@ jobs:
             libxcursor-dev \
             libxext-dev \
             libcairo2-dev \
-            libxinerama-dev \
             libxrandr-dev \
             libsm-dev \
             libice-dev \
