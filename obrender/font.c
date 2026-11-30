@@ -281,9 +281,9 @@ rr_font_draw (cairo_t *cr, RrTextureText *t, RrRect *area)
     cairo_clip (cr);
 
     if (t->shadow_offset_x || t->shadow_offset_y) {
-        cairo_set_source_rgba (cr, t->shadow_color->red,
-                               t->shadow_color->green, t->shadow_color->blue,
-                               t->shadow_color->alpha *
+        cairo_set_source_rgba (cr, t->shadow_color.red,
+                               t->shadow_color.green, t->shadow_color.blue,
+                               t->shadow_color.alpha *
                                    (t->shadow_alpha / 255.0));
         cairo_move_to (cr, x + t->shadow_offset_x, y + t->shadow_offset_y);
         if (!t->flow) {

@@ -561,7 +561,7 @@ static void menu_entry_frame_render(ObMenuEntryFrame *self)
     } else if (self->entry->type == OB_MENU_ENTRY_TYPE_NORMAL &&
                self->entry->data.normal.mask)
     {
-        RrColor *c;
+        RrColor c;
         RrAppearance *clear;
 
         XMoveResizeWindow(obt_display, self->icon,

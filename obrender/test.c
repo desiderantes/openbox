@@ -67,10 +67,10 @@ gint main()
 
     look = rr_appearance_new(inst, 0);
     look->surface.grad = RR_SURFACE_MIRROR_HORIZONTAL;
-    look->surface.secondary = rr_color_parse(inst, "Yellow");
-    look->surface.split_secondary = rr_color_parse(inst, "Red");
-    look->surface.split_primary = rr_color_parse(inst, "Green");
-    look->surface.primary = rr_color_parse(inst, "Blue");
+    rr_color_parse("Yellow", &look->surface.secondary);
+    rr_color_parse("Red", &look->surface.split_secondary);
+    rr_color_parse("Green", &look->surface.split_primary);
+    rr_color_parse("Blue", &look->surface.primary);
     look->surface.interlaced = FALSE;
     if (ob_display == NULL) {
         fprintf(stderr, "couldn't connect to X server :0\n");

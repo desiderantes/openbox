@@ -22,18 +22,4 @@
 
 #include "render.h"
 
-#include <X11/Xlib.h>
-#include <X11/Xutil.h>
-#include <glib.h>
-
-struct _RrColor {
-    double red;
-    double green;
-    double blue;
-    double alpha;
-};
-
-RR_API void rr_reduce_depth(const RrInstance *inst, RrPixel32 *data, XImage *im);
-RR_API void rr_increase_depth(const RrInstance *inst, RrPixel32 *data, XImage *im);
-
 #endif /* __color_h */

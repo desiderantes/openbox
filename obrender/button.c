@@ -54,22 +54,6 @@ RrButton *rr_button_new (const RrInstance *inst)
 
 void rr_button_free(RrButton *b)
 {
-    /* colors */
-    rr_color_free(b->focused_unpressed_color);
-    rr_color_free(b->unfocused_unpressed_color);
-    rr_color_free(b->focused_pressed_color);
-    rr_color_free(b->unfocused_pressed_color);
-    rr_color_free(b->focused_disabled_color);
-    rr_color_free(b->unfocused_disabled_color);
-    rr_color_free(b->focused_hover_color);
-    rr_color_free(b->unfocused_hover_color);
-    rr_color_free(b->focused_hover_toggled_color);
-    rr_color_free(b->unfocused_hover_toggled_color);
-    rr_color_free(b->focused_pressed_toggled_color);
-    rr_color_free(b->unfocused_pressed_toggled_color);
-    rr_color_free(b->focused_unpressed_toggled_color);
-    rr_color_free(b->unfocused_unpressed_toggled_color);
-
     /* masks */
     rr_pixmap_mask_free(b->unpressed_mask);
     rr_pixmap_mask_free(b->pressed_mask);

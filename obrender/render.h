@@ -122,16 +122,21 @@ typedef enum {
     RR_FONTSLANT_NUM_TYPES
 } RrFontSlant;
 
+struct _RrColor {
+    double red;
+    double green;
+    double blue;
+    double alpha;
+};
+
 struct _RrSurface {
     RrSurfaceColorType grad;
     RrReliefType relief;
     RrBevelType bevel;
-    RrColor *primary;
-    RrColor *secondary;
-    RrColor *border_color;
-    RrColor *bevel_dark;
-    RrColor *bevel_light;
-    RrColor *interlace_color;
+    RrColor primary;
+    RrColor secondary;
+    RrColor border_color;
+    RrColor interlace_color;
     gboolean interlaced;
     gboolean border;
     RrAppearance *parent;
@@ -140,18 +145,18 @@ struct _RrSurface {
     RrPixel32 *pixel_data;
     gint bevel_dark_adjust;  /* 0-255, default is 64 */
     gint bevel_light_adjust; /* 0-255, default is 128 */
-    RrColor *split_primary;
-    RrColor *split_secondary;
+    RrColor split_primary;
+    RrColor split_secondary;
 };
 
 struct _RrTextureText {
     RrFont *font;
     RrJustify justify;
-    RrColor *color;
+    RrColor color;
     const gchar *string;
     gint shadow_offset_x;
     gint shadow_offset_y;
-    RrColor *shadow_color;
+    RrColor shadow_color;
     gboolean shortcut; /*!< Underline a character */
     guint shortcut_pos; /*!< Position in bytes of the character to underline */
     RrEllipsizeMode ellipsize;
@@ -168,7 +173,7 @@ struct _RrPixmapMask {
 };
 
 struct _RrTextureMask {
-    RrColor *color;
+    RrColor color;
     RrPixmapMask *mask;
 };
 
@@ -197,7 +202,7 @@ struct _RrTextureImage {
 };
 
 struct _RrTextureLineArt {
-    RrColor *color;
+    RrColor color;
     gint x1;
     gint y1;
     gint x2;
@@ -288,20 +293,20 @@ struct _RrButton {
     const RrInstance *inst;
 
     /* colors */
-    RrColor *focused_unpressed_color;
-    RrColor *unfocused_unpressed_color;
-    RrColor *focused_pressed_color;
-    RrColor *unfocused_pressed_color;
-    RrColor *focused_disabled_color;
-    RrColor *unfocused_disabled_color;
-    RrColor *focused_hover_color;
-    RrColor *unfocused_hover_color;
-    RrColor *focused_hover_toggled_color;
-    RrColor *unfocused_hover_toggled_color;
-    RrColor *focused_pressed_toggled_color;
-    RrColor *unfocused_pressed_toggled_color;
-    RrColor *focused_unpressed_toggled_color;
-    RrColor *unfocused_unpressed_toggled_color;
+    RrColor focused_unpressed_color;
+    RrColor unfocused_unpressed_color;
+    RrColor focused_pressed_color;
+    RrColor unfocused_pressed_color;
+    RrColor focused_disabled_color;
+    RrColor unfocused_disabled_color;
+    RrColor focused_hover_color;
+    RrColor unfocused_hover_color;
+    RrColor focused_hover_toggled_color;
+    RrColor unfocused_hover_toggled_color;
+    RrColor focused_pressed_toggled_color;
+    RrColor unfocused_pressed_toggled_color;
+    RrColor focused_unpressed_toggled_color;
+    RrColor unfocused_unpressed_toggled_color;
     
     /* masks */
     RrPixmapMask *unpressed_mask;
@@ -362,17 +367,15 @@ RR_API gint     rr_red_mask      (const RrInstance *inst);
 RR_API gint     rr_green_mask    (const RrInstance *inst);
 RR_API gint     rr_blue_mask     (const RrInstance *inst);
 
-RR_API RrColor *rr_color_new_rgba        (double red, double green, double blue, double alpha);
-RR_API RrColor *rr_color_new          (const RrInstance *inst, gint r, gint g, gint b);
-RR_API RrColor *rr_color_copy         (const RrColor *c);
-RR_API RrColor *rr_color_parse        (const RrInstance *inst, gchar *colorname);
-RR_API void     rr_color_free         (RrColor *in);
+RR_API RrColor  rr_color_rgba       (double red, double green, double blue, double alpha);
+RR_API RrColor  rr_color_rgb        (gint r, gint g, gint b);
+RR_API gboolean rr_color_parse      (const gchar *colorname, RrColor *out);
 
-RR_API gint     rr_color_red          (const RrColor *c);
-RR_API gint     rr_color_green        (const RrColor *c);
-RR_API gint     rr_color_blue         (const RrColor *c);
-RR_API void     rr_color_set_source (cairo_t *cr, const RrColor *c);
-RR_API gulong   rr_color_to_pixel   (const RrInstance *inst, const RrColor *c);
+RR_API gint     rr_color_red        (RrColor c);
+RR_API gint     rr_color_green      (RrColor c);
+RR_API gint     rr_color_blue       (RrColor c);
+RR_API void     rr_color_set_source (cairo_t *cr, RrColor c);
+RR_API gulong   rr_color_to_pixel   (const RrInstance *inst, RrColor c);
 
 RR_API RrAppearance *rr_appearance_new  (const RrInstance *inst, gint numtex);
 RR_API RrAppearance *rr_appearance_copy (RrAppearance *a);
@@ -460,7 +463,6 @@ RR_API void rr_image_ref(RrImage *im);
 RR_API void rr_image_unref(RrImage *im);
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrInstance, rr_instance_free)
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrColor, rr_color_free)
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrAppearance, rr_appearance_free)
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrButton, rr_button_free)
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(RrFont, rr_font_close)

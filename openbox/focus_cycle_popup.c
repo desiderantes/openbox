@@ -174,7 +174,7 @@ void focus_cycle_popup_startup(gboolean reconfig)
     /* create the hilite under the target icon */
     {
         RrPixel32 color;
-        RrColor *tc;
+        RrColor tc;
         gint x, y, o;
 
         tc = ob_rr_theme->osd_text_active_color;

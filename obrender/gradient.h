@@ -22,6 +22,6 @@
 
 #include "render.h"
 
-RR_API void rr_render(RrAppearance *a, gint w, gint h);
+RR_API void rr_render (RrAppearance *a, cairo_t *cr, gint w, gint h);
 
 #endif /* __gradient_h */

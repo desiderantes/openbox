@@ -10,48 +10,39 @@ static void test_color_parse (void)
     g_autoptr (RrInstance) inst = rr_instance_new_headless ();
     g_assert_nonnull (inst);
 
-    g_autoptr (RrColor) hex = rr_color_parse (inst, "#ff8010");
-    g_assert_nonnull (hex);
+    RrColor hex;
+    g_assert_true (rr_color_parse ("#ff8010", &hex));
     g_assert_cmpint (rr_color_red (hex), ==, 0xff);
     g_assert_cmpint (rr_color_green (hex), ==, 0x80);
     g_assert_cmpint (rr_color_blue (hex), ==, 0x10);
     g_assert_cmpuint (rr_color_to_pixel (inst, hex), ==, 0xff8010);
-    g_assert_cmpfloat_with_epsilon (hex->red, 1.0, 1e-6);
-    g_assert_cmpfloat_with_epsilon (hex->alpha, 1.0, 1e-6);
+    g_assert_cmpfloat_with_epsilon (hex.red, 1.0, 1e-6);
+    g_assert_cmpfloat_with_epsilon (hex.alpha, 1.0, 1e-6);
 
-    g_autoptr (RrColor) named = rr_color_parse (inst, "white");
-    g_assert_nonnull (named);
+    RrColor named;
+    g_assert_true (rr_color_parse ("white", &named));
     g_assert_cmpint (rr_color_red (named), ==, 0xff);
     g_assert_cmpint (rr_color_green (named), ==, 0xff);
     g_assert_cmpint (rr_color_blue (named), ==, 0xff);
 
-    g_autoptr (RrColor) rgb_spec = rr_color_parse (inst, "rgb:90/94/98");
-    g_assert_nonnull (rgb_spec);
+    RrColor rgb_spec;
+    g_assert_true (rr_color_parse ("rgb:90/94/98", &rgb_spec));
     g_assert_cmpint (rr_color_red (rgb_spec), ==, 0x90);
     g_assert_cmpint (rr_color_green (rgb_spec), ==, 0x94);
     g_assert_cmpint (rr_color_blue (rgb_spec), ==, 0x98);
 
-    /* Copy produces an independent RGBA color with identical channels */
-    g_autoptr (RrColor) copy = rr_color_copy (rgb_spec);
-    g_assert_nonnull (copy);
-    g_assert_true (copy != rgb_spec);
-    g_assert_cmpint (rr_color_red (copy), ==, 0x90);
-    g_assert_cmpint (rr_color_green (copy), ==, 0x94);
-    g_assert_cmpint (rr_color_blue (copy), ==, 0x98);
-
     /* Normalized RGBA constructor clamps to [0.0, 1.0] */
-    g_autoptr (RrColor) rgba = rr_color_new_rgba (1.5, -0.5, 0.5, 0.25);
-    g_assert_nonnull (rgba);
-    g_assert_cmpfloat_with_epsilon (rgba->red, 1.0, 1e-6);
-    g_assert_cmpfloat_with_epsilon (rgba->green, 0.0, 1e-6);
-    g_assert_cmpfloat_with_epsilon (rgba->blue, 0.5, 1e-6);
-    g_assert_cmpfloat_with_epsilon (rgba->alpha, 0.25, 1e-6);
+    RrColor rgba = rr_color_rgba (1.5, -0.5, 0.5, 0.25);
+    g_assert_cmpfloat_with_epsilon (rgba.red, 1.0, 1e-6);
+    g_assert_cmpfloat_with_epsilon (rgba.green, 0.0, 1e-6);
+    g_assert_cmpfloat_with_epsilon (rgba.blue, 0.5, 1e-6);
+    g_assert_cmpfloat_with_epsilon (rgba.alpha, 0.25, 1e-6);
 
+    RrColor invalid;
     g_test_expect_message ("ObRender", G_LOG_LEVEL_MESSAGE,
                            "*Unable to parse color*");
-    g_autoptr (RrColor) invalid = rr_color_parse (inst, "not-a-color");
+    g_assert_false (rr_color_parse ("not-a-color", &invalid));
     g_test_assert_expected_messages ();
-    g_assert_null (invalid);
 }
 
 static void test_font_and_text_render (void)
@@ -70,13 +61,13 @@ static void test_font_and_text_render (void)
     g_autoptr (RrAppearance) a = rr_appearance_new (inst, 1);
     a->surface.grad = RR_SURFACE_SOLID;
     a->surface.relief = RR_RELIEF_FLAT;
-    a->surface.primary = rr_color_new (inst, 0x10, 0x20, 0x30);
+    a->surface.primary = rr_color_rgb (0x10, 0x20, 0x30);
 
     a->texture[0].type = RR_TEXTURE_TEXT;
     a->texture[0].data.text.font = font;
     a->texture[0].data.text.justify = RR_JUSTIFY_CENTER;
-    a->texture[0].data.text.color = rr_color_new (inst, 0xff, 0xff, 0xff);
-    a->texture[0].data.text.shadow_color = rr_color_new (inst, 0x00, 0x00, 0x00);
+    a->texture[0].data.text.color = rr_color_rgb (0xff, 0xff, 0xff);
+    a->texture[0].data.text.shadow_color = rr_color_rgb (0x00, 0x00, 0x00);
     a->texture[0].data.text.shadow_offset_x = 1;
     a->texture[0].data.text.shadow_offset_y = 1;
     a->texture[0].data.text.shadow_alpha = 128;
@@ -97,9 +88,6 @@ static void test_font_and_text_render (void)
         }
     }
     g_assert_true (drew_text);
-
-    rr_color_free (a->texture[0].data.text.color);
-    rr_color_free (a->texture[0].data.text.shadow_color);
 }
 
 static void test_mask_and_lineart_render (void)
@@ -120,15 +108,15 @@ static void test_mask_and_lineart_render (void)
     a->surface.grad = RR_SURFACE_VERTICAL;
     a->surface.relief = RR_RELIEF_RAISED;
     a->surface.bevel = RR_BEVEL_1;
-    a->surface.primary = rr_color_new (inst, 0x20, 0x20, 0x20);
-    a->surface.secondary = rr_color_new (inst, 0x40, 0x40, 0x40);
+    a->surface.primary = rr_color_rgb (0x20, 0x20, 0x20);
+    a->surface.secondary = rr_color_rgb (0x40, 0x40, 0x40);
 
     a->texture[0].type = RR_TEXTURE_MASK;
     a->texture[0].data.mask.mask = mask;
-    a->texture[0].data.mask.color = rr_color_new (inst, 0xff, 0x00, 0x00);
+    a->texture[0].data.mask.color = rr_color_rgb (0xff, 0x00, 0x00);
 
     a->texture[1].type = RR_TEXTURE_LINE_ART;
-    a->texture[1].data.lineart.color = rr_color_new (inst, 0x00, 0xff, 0x00);
+    a->texture[1].data.lineart.color = rr_color_rgb (0x00, 0xff, 0x00);
     a->texture[1].data.lineart.x1 = 0;
     a->texture[1].data.lineart.y1 = 0;
     a->texture[1].data.lineart.x2 = 15;
@@ -150,9 +138,36 @@ static void test_mask_and_lineart_render (void)
     }
     g_assert_true (found_red);
     g_assert_true (found_green);
+}
 
-    rr_color_free (a->texture[0].data.mask.color);
-    rr_color_free (a->texture[1].data.lineart.color);
+static void test_gradients_render (void)
+{
+    static const RrSurfaceColorType grads[] = {
+        RR_SURFACE_SOLID,
+        RR_SURFACE_HORIZONTAL,
+        RR_SURFACE_VERTICAL,
+        RR_SURFACE_MIRROR_HORIZONTAL,
+        RR_SURFACE_SPLIT_VERTICAL,
+        RR_SURFACE_DIAGONAL,
+        RR_SURFACE_CROSS_DIAGONAL,
+        RR_SURFACE_PYRAMID,
+    };
+
+    g_autoptr (RrInstance) inst = rr_instance_new_headless ();
+
+    for (gsize i = 0; i < G_N_ELEMENTS (grads); ++i) {
+        g_autoptr (RrAppearance) a = rr_appearance_new (inst, 0);
+        a->surface.grad = grads[i];
+        a->surface.relief = RR_RELIEF_RAISED;
+        a->surface.bevel = RR_BEVEL_1;
+        a->surface.primary = rr_color_rgb (0x10, 0x40, 0x80);
+        a->surface.secondary = rr_color_rgb (0x80, 0xc0, 0xff);
+        a->surface.split_primary = rr_color_rgb (0x20, 0x60, 0xa0);
+        a->surface.split_secondary = rr_color_rgb (0x60, 0xa0, 0xe0);
+
+        g_assert_true (rr_appearance_render (a, 32, 24));
+        g_assert_nonnull (a->surface.pixel_data);
+    }
 }
 
 int main (int argc, char **argv)
@@ -163,6 +178,7 @@ int main (int argc, char **argv)
     g_test_add_func ("/obrender/font-and-text", test_font_and_text_render);
     g_test_add_func ("/obrender/mask-and-lineart",
                      test_mask_and_lineart_render);
+    g_test_add_func ("/obrender/gradients", test_gradients_render);
 
     return g_test_run ();
 }
