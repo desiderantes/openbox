@@ -5,7 +5,7 @@ static bool run_func_on(ObActionsData *data, gpointer options);
 static bool run_func_off(ObActionsData *data, gpointer options);
 static bool run_func_toggle(ObActionsData *data, gpointer options);
 
-void action_shade_startup(void)
+void action_shade_startup()
 {
     actions_register("Shade", nullptr, nullptr, run_func_on);
     actions_register("Unshade", nullptr, nullptr, run_func_off);

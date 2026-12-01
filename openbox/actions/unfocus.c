@@ -3,7 +3,7 @@
 
 static bool run_func(ObActionsData *data, gpointer options);
 
-void action_unfocus_startup(void)
+void action_unfocus_startup()
 {
     actions_register("Unfocus", nullptr, nullptr, run_func);
 }

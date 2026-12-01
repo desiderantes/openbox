@@ -22,7 +22,7 @@ static gpointer setup_south_func(xmlNodePtr node);
 static gpointer setup_east_func(xmlNodePtr node);
 static gpointer setup_west_func(xmlNodePtr node);
 
-void action_growtoedge_startup(void)
+void action_growtoedge_startup()
 {
     actions_register("GrowToEdge", setup_grow_func,
                      free_func, run_func);

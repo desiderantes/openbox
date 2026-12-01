@@ -42,7 +42,7 @@ static Time  grab_time = CurrentTime;
 static gint passive_count = 0;
 static ObtIC *ic = nullptr;
 
-static Time ungrab_time(void)
+static Time ungrab_time()
 {
     Time t = event_time();
     if (grab_time == CurrentTime ||
@@ -59,22 +59,22 @@ static Time ungrab_time(void)
     return t;
 }
 
-static Window grab_window(void)
+static Window grab_window()
 {
     return screen_support_win;
 }
 
-bool grab_on_keyboard(void)
+bool grab_on_keyboard()
 {
     return kgrabs > 0;
 }
 
-bool grab_on_pointer(void)
+bool grab_on_pointer()
 {
     return pgrabs > 0;
 }
 
-ObtIC *grab_input_context(void)
+ObtIC *grab_input_context()
 {
     return ic;
 }
@@ -232,7 +232,7 @@ void grab_key_passive_count(int change)
     if (passive_count < 0) passive_count = 0;
 }
 
-void ungrab_passive_key(void)
+void ungrab_passive_key()
 {
     /*ob_debug("ungrabbing %d passive grabs\n", passive_count);*/
     if (passive_count) {

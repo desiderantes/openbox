@@ -39,7 +39,7 @@ struct _ObtIC
 constexpr guchar ALL_MASKS = 0xff; /* an or'ing of all 8 keyboard masks */
 
 static void set_modkey_mask(guchar mask, KeySym sym);
-static void xim_init(void);
+static void xim_init();
 static void obt_keyboard_context_renew(ObtIC *ic);
 
 static XkbDescPtr xkb = nullptr;
@@ -57,7 +57,7 @@ static XIM xim = nullptr;
 static XIMStyle xim_style = 0;
 static GSList *xic_all = nullptr;
 
-void obt_keyboard_reload(void)
+void obt_keyboard_reload()
 {
     if (started) obt_keyboard_shutdown(); /* free stuff */
     started = true;

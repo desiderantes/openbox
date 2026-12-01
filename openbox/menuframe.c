@@ -1126,7 +1126,7 @@ static void menu_frame_hide(ObMenuFrame *self)
         menu->cleanup_func(menu, menu->data);
 }
 
-void menu_frame_hide_all(void)
+void menu_frame_hide_all()
 {
     GList *it;
 

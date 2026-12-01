@@ -325,7 +325,7 @@ static bool popup_setup(ObFocusCyclePopup *p, bool create_targets,
     return change;
 }
 
-static void popup_cleanup(void)
+static void popup_cleanup()
 {
     g_clear_list(&popup.targets, (GDestroyNotify)popup_target_free);
     popup.n_targets = 0;
@@ -701,7 +701,7 @@ void focus_cycle_popup_show(ObClient *c, ObFocusCyclePopupMode mode,
     }
 }
 
-void focus_cycle_popup_hide(void)
+void focus_cycle_popup_hide()
 {
     gulong ignore_start;
 
@@ -743,7 +743,7 @@ void focus_cycle_popup_single_show(struct _ObClient *c)
     screen_hide_desktop_popup();
 }
 
-void focus_cycle_popup_single_hide(void)
+void focus_cycle_popup_single_hide()
 {
     icon_popup_hide(single_popup);
 }

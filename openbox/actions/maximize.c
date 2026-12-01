@@ -22,7 +22,7 @@ static gpointer setup_both_func(xmlNodePtr node);
 static gpointer setup_horz_func(xmlNodePtr node);
 static gpointer setup_vert_func(xmlNodePtr node);
 
-void action_maximize_startup(void)
+void action_maximize_startup()
 {
     actions_register("Maximize", setup_func, free_func, run_func_on);
     actions_register("Unmaximize", setup_func, free_func, run_func_off);

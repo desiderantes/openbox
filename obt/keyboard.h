@@ -45,39 +45,39 @@ typedef enum {
 
 typedef struct _ObtIC ObtIC;
 
-OBT_API void obt_keyboard_reload(void);
+[[gnu::visibility("default")]] void obt_keyboard_reload(void);
 
 /*! Get the modifier mask(s) for a keyboard event.
   (eg. a keycode bound to Alt_L could return a mask of (Mod1Mask | Mask3Mask))
 */
-OBT_API guint obt_keyboard_keyevent_to_modmask(XEvent *e);
+[[gnu::visibility("default")]] guint obt_keyboard_keyevent_to_modmask(XEvent *e);
 
 /*! Strip off all modifiers except for the modifier keys. This strips stuff
   like Button1Mask, and also LockMask, NumlockMask, and ScrolllockMask */
-OBT_API guint obt_keyboard_only_modmasks(guint mask);
+[[gnu::visibility("default")]] guint obt_keyboard_only_modmasks(guint mask);
 
 /*! Get the modifier masks for a modifier key. This includes both the left and
   right keys when there are both. */
-OBT_API guint obt_keyboard_modkey_to_modmask(ObtModkeysKey key);
+[[gnu::visibility("default")]] guint obt_keyboard_modkey_to_modmask(ObtModkeysKey key);
 
 /*! Convert a KeySym to all the KeyCodes which generate it. */
-OBT_API KeyCode* obt_keyboard_keysym_to_keycode(KeySym sym);
+[[gnu::visibility("default")]] KeyCode* obt_keyboard_keysym_to_keycode(KeySym sym);
 
 /*! Translate a KeyPress event to the unicode character it represents */
-OBT_API gunichar obt_keyboard_keypress_to_unichar(ObtIC *ic, XEvent *ev);
+[[gnu::visibility("default")]] gunichar obt_keyboard_keypress_to_unichar(ObtIC *ic, XEvent *ev);
 
 /*! Translate a KeyPress event to the KeySym that it represents.  Use this
  for control keys, not for getting text input! */
-OBT_API KeySym obt_keyboard_keypress_to_keysym(XEvent *ev);
+[[gnu::visibility("default")]] KeySym obt_keyboard_keypress_to_keysym(XEvent *ev);
 
 /*! Create an input context for a window.
     @client The top-level client window for the input context.
     @focus The subwindow within the client for the input context.
 */
-[[nodiscard]] OBT_API ObtIC* obt_keyboard_context_new(Window client, Window focus);
+[[nodiscard]] [[gnu::visibility("default")]] ObtIC* obt_keyboard_context_new(Window client, Window focus);
 
-OBT_API void obt_keyboard_context_ref(ObtIC *ic);
-OBT_API void obt_keyboard_context_unref(ObtIC *ic);
+[[gnu::visibility("default")]] void obt_keyboard_context_ref(ObtIC *ic);
+[[gnu::visibility("default")]] void obt_keyboard_context_unref(ObtIC *ic);
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(ObtIC, obt_keyboard_context_unref)
 

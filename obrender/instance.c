@@ -152,7 +152,7 @@ rr_instance_scale_px (const RrInstance *inst, gint px)
 }
 
 RrInstance *
-rr_instance_new_headless (void)
+rr_instance_new_headless ()
 {
     RrInstance *inst = g_new0 (RrInstance, 1);
 

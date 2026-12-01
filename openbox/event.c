@@ -1806,7 +1806,7 @@ static void event_handle_dockapp(ObDockApp *app, XEvent *e)
     }
 }
 
-static ObMenuFrame* find_active_menu(void)
+static ObMenuFrame* find_active_menu()
 {
     GList *it;
     ObMenuFrame *ret = nullptr;
@@ -1820,7 +1820,7 @@ static ObMenuFrame* find_active_menu(void)
     return ret;
 }
 
-static ObMenuFrame* find_active_or_last_menu(void)
+static ObMenuFrame* find_active_or_last_menu()
 {
     ObMenuFrame *ret = nullptr;
 
@@ -2176,7 +2176,7 @@ static void focus_delay_client_dest(ObClient *client, gpointer data)
         g_clear_handle_id(&unfocus_delay_timeout_id, g_source_remove);
 }
 
-void event_halt_focus_delay(void)
+void event_halt_focus_delay()
 {
     /* ignore all enter events up till the event which caused this to occur */
     if (event_curserial) event_ignore_enter_range(1, event_curserial);
@@ -2184,7 +2184,7 @@ void event_halt_focus_delay(void)
     g_clear_handle_id(&unfocus_delay_timeout_id, g_source_remove);
 }
 
-gulong event_start_ignore_all_enters(void)
+gulong event_start_ignore_all_enters()
 {
     return NextRequest(obt_display);
 }
@@ -2239,7 +2239,7 @@ static bool is_enter_focus_event_ignored(gulong serial)
     return false;
 }
 
-void event_cancel_all_key_grabs(void)
+void event_cancel_all_key_grabs()
 {
     if (actions_interactive_act_running()) {
         actions_interactive_cancel_act();
@@ -2301,7 +2301,7 @@ bool find_timestamp(XEvent *e, gpointer data)
         return false;
 }
 
-static Time next_time(void)
+static Time next_time()
 {
     /* Some events don't come with timestamps :(
        ...but we can get one anyways >:) */
@@ -2321,29 +2321,29 @@ static Time next_time(void)
     return event_curtime;
 }
 
-Time event_time(void)
+Time event_time()
 {
     if (event_curtime) return event_curtime;
 
     return next_time();
 }
 
-Time event_source_time(void)
+Time event_source_time()
 {
     return event_sourcetime;
 }
 
-void event_reset_time(void)
+void event_reset_time()
 {
     next_time();
 }
 
-void event_update_user_time(void)
+void event_update_user_time()
 {
     event_last_user_time = event_time();
 }
 
-void event_reset_user_time(void)
+void event_reset_user_time()
 {
     event_last_user_time = CurrentTime;
 }

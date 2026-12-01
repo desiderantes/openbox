@@ -31,7 +31,7 @@ bool prop_started = false;
 #define CREATE(var) CREATE_NAME(var, #var)
 #define CREATE_(var) CREATE_NAME(var, "_" #var)
 
-void obt_prop_startup(void)
+void obt_prop_startup()
 {
     if (prop_started) return;
     prop_started = true;

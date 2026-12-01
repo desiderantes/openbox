@@ -198,7 +198,7 @@ void dock_manage(Window icon_win, Window name_win)
     grab_server(false);
 }
 
-void dock_unmanage_all(void)
+void dock_unmanage_all()
 {
     while (dock->dock_apps)
         dock_unmanage(dock->dock_apps->data, true);
@@ -230,7 +230,7 @@ void dock_unmanage(ObDockApp *app, bool reparent)
     g_free(app);
 }
 
-void dock_configure(void)
+void dock_configure()
 {
     GList *it;
     gint hspot, vspot;
@@ -678,12 +678,12 @@ void dock_get_area(Rect *a)
              dock->area.width, dock->area.height);
 }
 
-void dock_raise_dock(void)
+void dock_raise_dock()
 {
     stacking_raise(DOCK_AS_WINDOW(dock));
 }
 
-void dock_lower_dock(void)
+void dock_lower_dock()
 {
     stacking_lower(DOCK_AS_WINDOW(dock));
 }

@@ -191,7 +191,7 @@ ObClient* focus_fallback(bool allow_refocus, bool allow_pointer,
     return new;
 }
 
-void focus_nothing(void)
+void focus_nothing()
 {
     /* nothing is focused, update the colormap and _the root property_ */
     focus_set_client(nullptr);

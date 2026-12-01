@@ -89,7 +89,7 @@ static gpointer setup_northeast_target_func(xmlNodePtr node);
 static gpointer setup_southwest_target_func(xmlNodePtr node);
 static gpointer setup_southeast_target_func(xmlNodePtr node);
 
-void action_directionalwindows_startup(void)
+void action_directionalwindows_startup()
 {
     actions_register_i("DirectionalCycleWindows", setup_cycle_func, free_func,
                        run_func);

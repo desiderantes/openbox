@@ -4,7 +4,7 @@
 
 static bool run_func(ObActionsData *data, gpointer options);
 
-void action_move_startup(void)
+void action_move_startup()
 {
     actions_register("Move",
                      nullptr, nullptr,

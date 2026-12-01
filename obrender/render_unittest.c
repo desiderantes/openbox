@@ -7,7 +7,7 @@
 #include <glib.h>
 #include <glib/gstdio.h>
 
-static void test_color_parse (void)
+static void test_color_parse ()
 {
     g_autoptr (RrInstance) inst = rr_instance_new_headless ();
     g_assert_nonnull (inst);
@@ -47,7 +47,7 @@ static void test_color_parse (void)
     g_test_assert_expected_messages ();
 }
 
-static void test_font_and_text_render (void)
+static void test_font_and_text_render ()
 {
     g_autoptr (RrInstance) inst = rr_instance_new_headless ();
     g_autoptr (RrFont) font = rr_font_open_default (inst);
@@ -98,7 +98,7 @@ static void test_font_and_text_render (void)
     g_assert_true (drew_text);
 }
 
-static void test_mask_and_lineart_render (void)
+static void test_mask_and_lineart_render ()
 {
     static const gchar cross_bits[] = {0x81, 0x42, 0x24, 0x18,
                                        0x18, 0x24, 0x42, 0x81};
@@ -158,7 +158,7 @@ static void test_mask_and_lineart_render (void)
     rr_button_free (nullptr);
 }
 
-static void test_gradients_render (void)
+static void test_gradients_render ()
 {
     static const RrSurfaceColorType grads[] = {
         RR_SURFACE_SOLID,
@@ -188,7 +188,7 @@ static void test_gradients_render (void)
     }
 }
 
-static void test_image_load_png (void)
+static void test_image_load_png ()
 {
     g_autofree gchar *tmp_dir = g_dir_make_tmp ("obrender-test-XXXXXX", nullptr);
     g_assert_nonnull (tmp_dir);
@@ -257,7 +257,7 @@ static void test_image_load_png (void)
     g_rmdir (tmp_dir);
 }
 
-static void test_theme_load_all (void)
+static void test_theme_load_all ()
 {
     static const gchar *const themes[] = {
         "Artwiz-boxed",   "Bear2",  "Clearlooks", "Clearlooks-3.4",
@@ -305,7 +305,7 @@ static void test_theme_load_all (void)
     }
 }
 
-static void test_theme_wildcards_and_png_mask (void)
+static void test_theme_wildcards_and_png_mask ()
 {
     g_autofree gchar *tmp_dir = g_dir_make_tmp ("obrender-theme-XXXXXX", nullptr);
     g_assert_nonnull (tmp_dir);
@@ -379,7 +379,7 @@ static void test_theme_wildcards_and_png_mask (void)
 }
 
 static void
-test_hidpi_theme_scaling (void)
+test_hidpi_theme_scaling ()
 {
     g_autoptr (RrInstance) inst1 = rr_instance_new_headless ();
     g_autoptr (RrInstance) inst2 = rr_instance_new_headless ();

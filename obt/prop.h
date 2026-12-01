@@ -228,7 +228,7 @@ typedef enum {
     OBT_PROP_NUM_ATOMS
 } ObtPropAtom;
 
-OBT_API Atom obt_prop_atom(ObtPropAtom a);
+[[gnu::visibility("default")]] Atom obt_prop_atom(ObtPropAtom a);
 
 typedef enum {
     /*! STRING is latin1 encoded.  It cannot contain control characters except
@@ -248,28 +248,28 @@ typedef enum {
     OBT_PROP_TEXT_UTF8_STRING = 5,
 } ObtPropTextType;
 
-OBT_API bool obt_prop_get32(Window win, Atom prop, Atom type, guint32 *ret);
-OBT_API bool obt_prop_get_array32(Window win, Atom prop, Atom type, guint32 **ret,
+[[gnu::visibility("default")]] bool obt_prop_get32(Window win, Atom prop, Atom type, guint32 *ret);
+[[gnu::visibility("default")]] bool obt_prop_get_array32(Window win, Atom prop, Atom type, guint32 **ret,
                                       guint *nret);
 
-OBT_API bool obt_prop_get_text(Window win, Atom prop, ObtPropTextType type,
+[[gnu::visibility("default")]] bool obt_prop_get_text(Window win, Atom prop, ObtPropTextType type,
                                    gchar **ret);
-OBT_API bool obt_prop_get_array_text(Window win, Atom prop,
+[[gnu::visibility("default")]] bool obt_prop_get_array_text(Window win, Atom prop,
                                          ObtPropTextType type,
                                          gchar ***ret);
 
-OBT_API void obt_prop_set32(Window win, Atom prop, Atom type, gulong val);
-OBT_API void obt_prop_set_array32(Window win, Atom prop, Atom type, gulong *val,
+[[gnu::visibility("default")]] void obt_prop_set32(Window win, Atom prop, Atom type, gulong val);
+[[gnu::visibility("default")]] void obt_prop_set_array32(Window win, Atom prop, Atom type, gulong *val,
                                   guint num);
-OBT_API void obt_prop_set_text(Window win, Atom prop, const gchar *str);
-OBT_API void obt_prop_set_array_text(Window win, Atom prop, const gchar *const *strs);
+[[gnu::visibility("default")]] void obt_prop_set_text(Window win, Atom prop, const gchar *str);
+[[gnu::visibility("default")]] void obt_prop_set_array_text(Window win, Atom prop, const gchar *const *strs);
 
-OBT_API void obt_prop_erase(Window win, Atom prop);
+[[gnu::visibility("default")]] void obt_prop_erase(Window win, Atom prop);
 
-OBT_API void obt_prop_message(gint screen, Window about, Atom messagetype,
+[[gnu::visibility("default")]] void obt_prop_message(gint screen, Window about, Atom messagetype,
                               glong data0, glong data1, glong data2, glong data3,
                               glong data4, glong mask);
-OBT_API void obt_prop_message_to(Window to, Window about, Atom messagetype,
+[[gnu::visibility("default")]] void obt_prop_message_to(Window to, Window about, Atom messagetype,
                                  glong data0, glong data1, glong data2, glong data3,
                                  glong data4, glong mask);
 

@@ -24,7 +24,7 @@
 #include "openbox.h"
 #include "obt/prop.h"
 
-typedef struct _ObPingTarget
+typedef struct ObPingTarget
 {
     ObClient *client;
     ObPingEventHandler h;

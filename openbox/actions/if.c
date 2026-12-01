@@ -99,7 +99,7 @@ static bool run_func_foreach(ObActionsData *data, gpointer options);
 
 static bool foreach_stop;
 
-void action_if_startup(void)
+void action_if_startup()
 {
     actions_register("If", setup_func, free_func, run_func_if);
     actions_register("Stop", nullptr, nullptr, run_func_stop);

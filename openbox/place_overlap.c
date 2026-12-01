@@ -42,7 +42,7 @@ static int total_overlap(const Rect* client_rects,
                          int n_client_rects,
                          const Rect* proposed_rect);
 
-static void center_in_field(Point* grid_point,
+static void center_in_field(Point* top_left,
                             const Size* req_size,
                             const Rect *monitor,
                             const Rect* client_rects,

@@ -104,7 +104,7 @@ void window_remove(Window xwin)
     g_hash_table_remove(window_map, &xwin);
 }
 
-void window_manage_all(void)
+void window_manage_all()
 {
     guint i, j, nchild;
     Window w, *children;
@@ -222,7 +222,7 @@ void window_manage(Window win)
     }
 }
 
-void window_unmanage_all(void)
+void window_unmanage_all()
 {
     dock_unmanage_all();
     client_unmanage_all();

@@ -28,7 +28,7 @@ static gulong qstart; /* the first event in the queue */
 static gulong qend; /* the last event in the queue */
 static gulong qnum = 0;
 
-static inline void shrink(void) {
+static inline void shrink() {
     if (qsz > MINSZ && qnum < qsz / 4) {
         const gulong newsz = qsz/2;
         gulong i;
@@ -68,7 +68,7 @@ static inline void shrink(void) {
     }
 }
 
-static inline void grow(void) {
+static inline void grow() {
     if (qnum == qsz) {
         const gulong newsz = qsz*2;
         gulong i;
@@ -167,7 +167,7 @@ typedef struct _ObtXQueueCB {
 static ObtXQueueCB *callbacks = nullptr;
 static guint n_callbacks = 0;
 
-void obt_xqueue_init(void)
+void obt_xqueue_init()
 {
     if (q != nullptr) return;
     qsz = MINSZ;
@@ -177,7 +177,7 @@ void obt_xqueue_init(void)
     qnum = 0;
 }
 
-void obt_xqueue_destroy(void)
+void obt_xqueue_destroy()
 {
     if (x_source_handle != nullptr) {
         g_source_destroy(x_source_handle);
@@ -328,7 +328,7 @@ bool obt_xqueue_remove_local(XEvent *event_return,
     return false;
 }
 
-bool obt_xqueue_pending_local(void)
+bool obt_xqueue_pending_local()
 {
     g_return_val_if_fail(q != nullptr, false);
     
@@ -373,7 +373,7 @@ static GSourceFuncs x_source_funcs = {
     .dispatch = event_read,
 };
 
-void obt_xqueue_listen(void)
+void obt_xqueue_listen()
 {
     if (x_source_handle != nullptr)
         return;

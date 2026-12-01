@@ -11,7 +11,7 @@ static gpointer setup_func(xmlNodePtr node);
 static void free_func(gpointer o);
 static bool run_func(ObActionsData *data, gpointer options);
 
-void action_showdesktop_startup(void)
+void action_showdesktop_startup()
 {
     actions_register("ToggleShowDesktop", setup_func, free_func, run_func);
 }

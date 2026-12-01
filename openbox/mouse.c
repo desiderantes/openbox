@@ -142,7 +142,7 @@ static void grab_all_clients(bool grab)
         mouse_grab_for_client(it->data, grab);
 }
 
-void mouse_unbind_all(void)
+void mouse_unbind_all()
 {
     gint i;
     GSList *it;
@@ -196,7 +196,7 @@ static bool fire_binding(ObMouseAction a, ObFrameContext context,
     return true;
 }
 
-void mouse_replay_pointer(void)
+void mouse_replay_pointer()
 {
     if (replay_pointer_needed) {
         /* replay the pointer event before any windows move */

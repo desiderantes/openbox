@@ -28,7 +28,7 @@
 #include "obrender/render.h"
 #include "obrender/theme.h"
 
-ObPopup *popup_new(void)
+ObPopup *popup_new()
 {
     XSetWindowAttributes attrib;
     ObPopup *self = g_new0(ObPopup, 1);
@@ -344,7 +344,7 @@ static void icon_popup_draw_icon(gint x, gint y, gint w, gint h, gpointer data)
     rr_paint(self->a_icon, self->icon, w, h);
 }
 
-ObIconPopup *icon_popup_new(void)
+ObIconPopup *icon_popup_new()
 {
     ObIconPopup *self;
 
@@ -503,7 +503,7 @@ static void pager_popup_draw_icon(gint px, gint py, gint w, gint h,
     }
 }
 
-ObPagerPopup *pager_popup_new(void)
+ObPagerPopup *pager_popup_new()
 {
     ObPagerPopup *self;
 

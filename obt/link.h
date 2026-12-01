@@ -51,49 +51,49 @@ typedef struct _ObtLink     ObtLink;
 
 /*! Loads a .desktop file. If @name is absolute or @paths is NULL, loads @name
     directly; otherwise searches @paths in order for @name. */
-[[nodiscard]] OBT_API ObtLink* obt_link_from_ddfile(const gchar *name, GSList *paths);
+[[nodiscard]] [[gnu::visibility("default")]] ObtLink* obt_link_from_ddfile(const gchar *name, GSList *paths);
 
-OBT_API void obt_link_ref(ObtLink *e);
-OBT_API void obt_link_unref(ObtLink *e);
+[[gnu::visibility("default")]] void obt_link_ref(ObtLink *e);
+[[gnu::visibility("default")]] void obt_link_unref(ObtLink *e);
 
 /*! Returns TRUE if the file exists but says it should be ignored, with
     the Hidden flag.  No other functions can be used for the ObtLink
     in this case. */
-OBT_API bool obt_link_deleted(ObtLink *e);
+[[gnu::visibility("default")]] bool obt_link_deleted(ObtLink *e);
 
 /*! Returns the type of object referred to by the .desktop file. */
-OBT_API ObtLinkType obt_link_type(ObtLink *e);
+[[gnu::visibility("default")]] ObtLinkType obt_link_type(ObtLink *e);
 
 /*! Returns TRUE if the .desktop file should be displayed to users, given the
     current environment.  If FALSE, the .desktop file should not be shown.
     This also uses the TryExec option if it is present.
     @env A semicolon- or colon-delimited list of desktop environments (e.g.
          $XDG_CURRENT_DESKTOP), or NULL if none are specified. */
-OBT_API bool obt_link_display(ObtLink *e, const gchar *env);
+[[gnu::visibility("default")]] bool obt_link_display(ObtLink *e, const gchar *env);
 
-OBT_API const gchar* obt_link_name        (ObtLink *e);
-OBT_API const gchar* obt_link_generic_name(ObtLink *e);
-OBT_API const gchar* obt_link_comment     (ObtLink *e);
+[[gnu::visibility("default")]] const gchar* obt_link_name        (ObtLink *e);
+[[gnu::visibility("default")]] const gchar* obt_link_generic_name(ObtLink *e);
+[[gnu::visibility("default")]] const gchar* obt_link_comment     (ObtLink *e);
 /*! Returns the icon for the object referred to by the .desktop file.
     Returns either an absolute path, or a string which can be used to find the
     icon using the freedesktop Icon Theme Specification. */
-OBT_API const gchar* obt_link_icon        (ObtLink *e);
+[[gnu::visibility("default")]] const gchar* obt_link_icon        (ObtLink *e);
 
-OBT_API const gchar* obt_link_url_path(ObtLink *e);
+[[gnu::visibility("default")]] const gchar* obt_link_url_path(ObtLink *e);
 
-OBT_API const gchar*       obt_link_app_executable     (ObtLink *e);
+[[gnu::visibility("default")]] const gchar*       obt_link_app_executable     (ObtLink *e);
 /*! Returns the path in which the application should be run */
-OBT_API const gchar*       obt_link_app_path           (ObtLink *e);
-OBT_API bool           obt_link_app_run_in_terminal(ObtLink *e);
-OBT_API const gchar*const* obt_link_app_mime_types     (ObtLink *e);
-OBT_API const GQuark*      obt_link_app_categories     (ObtLink *e, gulong *n);
+[[gnu::visibility("default")]] const gchar*       obt_link_app_path           (ObtLink *e);
+[[gnu::visibility("default")]] bool           obt_link_app_run_in_terminal(ObtLink *e);
+[[gnu::visibility("default")]] const gchar*const* obt_link_app_mime_types     (ObtLink *e);
+[[gnu::visibility("default")]] const GQuark*      obt_link_app_categories     (ObtLink *e, gulong *n);
 /*! Returns a combination of values in the ObtLinkAppOpen enum,
     specifying if the application can be launched to open one or more files
     and URLs. */
-OBT_API ObtLinkAppOpen     obt_link_app_open           (ObtLink *e);
+[[gnu::visibility("default")]] ObtLinkAppOpen     obt_link_app_open           (ObtLink *e);
 
-OBT_API ObtLinkAppStartup  obt_link_app_startup_notify (ObtLink *e);
-OBT_API const gchar*       obt_link_app_startup_wmclass(ObtLink *e);
+[[gnu::visibility("default")]] ObtLinkAppStartup  obt_link_app_startup_notify (ObtLink *e);
+[[gnu::visibility("default")]] const gchar*       obt_link_app_startup_wmclass(ObtLink *e);
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(ObtLink, obt_link_unref)
 

@@ -29,7 +29,7 @@ static bool run_func(ObActionsData *data, gpointer options);
 /* 3.4-compatibility */
 static gpointer setup_center_func(xmlNodePtr node);
 
-void action_moveresizeto_startup(void)
+void action_moveresizeto_startup()
 {
     actions_register("MoveResizeTo", setup_func, free_func, run_func);
     /* 3.4-compatibility */

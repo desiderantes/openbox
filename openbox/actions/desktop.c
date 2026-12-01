@@ -50,7 +50,7 @@ static gpointer setup_send_up_func(xmlNodePtr node);
 static gpointer setup_go_down_func(xmlNodePtr node);
 static gpointer setup_send_down_func(xmlNodePtr node);
 
-void action_desktop_startup(void)
+void action_desktop_startup()
 {
     actions_register("GoToDesktop", setup_func, free_func, run_func);
     actions_register("SendToDesktop", setup_send_func, free_func, run_func);

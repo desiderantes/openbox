@@ -12,7 +12,7 @@ static gpointer setup_func(xmlNodePtr node);
 static void free_func(gpointer o);
 static bool run_func(ObActionsData *data, gpointer options);
 
-void action_exit_startup(void)
+void action_exit_startup()
 {
     actions_register("Exit", setup_func, free_func, run_func);
     actions_register("SessionLogout", setup_func, free_func, run_func);
@@ -37,7 +37,7 @@ static void free_func(gpointer o)
     g_free(o);
 }
 
-static void do_exit(void)
+static void do_exit()
 {
     if (session_connected())
         session_request_logout(false);

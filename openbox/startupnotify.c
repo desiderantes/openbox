@@ -99,7 +99,7 @@ static SnStartupSequence* sequence_find(const gchar *id)
     return ret;
 }
 
-bool sn_app_starting(void)
+bool sn_app_starting()
 {
     return sn_waits != nullptr;
 }
@@ -261,7 +261,7 @@ void sn_setup_spawn_environment(const gchar *program, const gchar *name,
     g_free(desc);
 }
 
-void sn_spawn_cancel(void)
+void sn_spawn_cancel()
 {
     sn_launcher_context_complete(sn_launcher);
 }

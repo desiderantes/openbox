@@ -29,71 +29,71 @@ typedef struct _ObtXmlInst ObtXmlInst;
 
 typedef void (*ObtXmlCallback)(xmlNodePtr node, gpointer data);
 
-[[nodiscard]] OBT_API ObtXmlInst* obt_xml_instance_new(void);
-OBT_API void obt_xml_instance_ref(ObtXmlInst *inst);
-OBT_API void obt_xml_instance_unref(ObtXmlInst *inst);
+[[nodiscard]] [[gnu::visibility("default")]] ObtXmlInst* obt_xml_instance_new(void);
+[[gnu::visibility("default")]] void obt_xml_instance_ref(ObtXmlInst *inst);
+[[gnu::visibility("default")]] void obt_xml_instance_unref(ObtXmlInst *inst);
 
-OBT_API bool obt_xml_load_file(ObtXmlInst *inst,
+[[gnu::visibility("default")]] bool obt_xml_load_file(ObtXmlInst *inst,
                                    const gchar *path,
                                    const gchar *root_node);
-OBT_API bool obt_xml_load_config_file(ObtXmlInst *inst,
+[[gnu::visibility("default")]] bool obt_xml_load_config_file(ObtXmlInst *inst,
                                           const gchar *domain,
                                           const gchar *filename,
                                           const gchar *root_node);
-OBT_API bool obt_xml_load_data_file(ObtXmlInst *inst,
+[[gnu::visibility("default")]] bool obt_xml_load_data_file(ObtXmlInst *inst,
                                         const gchar *domain,
                                         const gchar *filename,
                                         const gchar *root_node);
-OBT_API bool obt_xml_load_theme_file(ObtXmlInst *inst,
+[[gnu::visibility("default")]] bool obt_xml_load_theme_file(ObtXmlInst *inst,
                                          const gchar *theme,
                                          const gchar *domain,
                                          const gchar *filename,
                                          const gchar *root_node);
-OBT_API bool obt_xml_load_mem(ObtXmlInst *inst,
+[[gnu::visibility("default")]] bool obt_xml_load_mem(ObtXmlInst *inst,
                                   gconstpointer data, guint len,
                                   const gchar *root_node);
 
 /* Returns true if an error is present. */
-OBT_API bool obt_xml_last_error(ObtXmlInst *inst);
-OBT_API const gchar* obt_xml_last_error_file(ObtXmlInst *inst);
-OBT_API gint obt_xml_last_error_line(ObtXmlInst *inst);
-OBT_API const gchar* obt_xml_last_error_message(ObtXmlInst *inst);
+[[gnu::visibility("default")]] bool obt_xml_last_error(ObtXmlInst *inst);
+[[gnu::visibility("default")]] const gchar* obt_xml_last_error_file(ObtXmlInst *inst);
+[[gnu::visibility("default")]] gint obt_xml_last_error_line(ObtXmlInst *inst);
+[[gnu::visibility("default")]] const gchar* obt_xml_last_error_message(ObtXmlInst *inst);
 
-OBT_API bool obt_xml_save_file(ObtXmlInst *inst,
+[[gnu::visibility("default")]] bool obt_xml_save_file(ObtXmlInst *inst,
                                    const gchar *path,
                                    bool pretty);
 
-OBT_API xmlDocPtr obt_xml_doc(ObtXmlInst *inst);
-OBT_API xmlNodePtr obt_xml_root(ObtXmlInst *inst);
+[[gnu::visibility("default")]] xmlDocPtr obt_xml_doc(ObtXmlInst *inst);
+[[gnu::visibility("default")]] xmlNodePtr obt_xml_root(ObtXmlInst *inst);
 
-OBT_API void obt_xml_close(ObtXmlInst *inst);
+[[gnu::visibility("default")]] void obt_xml_close(ObtXmlInst *inst);
 
-OBT_API void obt_xml_register(ObtXmlInst *inst, const gchar *tag,
+[[gnu::visibility("default")]] void obt_xml_register(ObtXmlInst *inst, const gchar *tag,
                               ObtXmlCallback func, gpointer data);
-OBT_API void obt_xml_unregister(ObtXmlInst *inst, const gchar *tag);
-OBT_API void obt_xml_tree(ObtXmlInst *i, xmlNodePtr node);
-OBT_API void obt_xml_tree_from_root(ObtXmlInst *i);
+[[gnu::visibility("default")]] void obt_xml_unregister(ObtXmlInst *inst, const gchar *tag);
+[[gnu::visibility("default")]] void obt_xml_tree(ObtXmlInst *i, xmlNodePtr node);
+[[gnu::visibility("default")]] void obt_xml_tree_from_root(ObtXmlInst *i);
 
 
 /* helpers */
 
-OBT_API xmlNodePtr obt_xml_find_node   (xmlNodePtr node, const gchar *name);
+[[gnu::visibility("default")]] xmlNodePtr obt_xml_find_node   (xmlNodePtr node, const gchar *name);
 
-OBT_API bool obt_xml_node_contains (xmlNodePtr node, const gchar *val);
-OBT_API gchar   *obt_xml_node_string_unstripped(xmlNodePtr node);
-OBT_API gchar   *obt_xml_node_string   (xmlNodePtr node);
-OBT_API gint     obt_xml_node_int      (xmlNodePtr node);
-OBT_API bool obt_xml_node_bool     (xmlNodePtr node);
+[[gnu::visibility("default")]] bool obt_xml_node_contains (xmlNodePtr node, const gchar *val);
+[[gnu::visibility("default")]] gchar   *obt_xml_node_string_unstripped(xmlNodePtr node);
+[[gnu::visibility("default")]] gchar   *obt_xml_node_string   (xmlNodePtr node);
+[[gnu::visibility("default")]] gint     obt_xml_node_int      (xmlNodePtr node);
+[[gnu::visibility("default")]] bool obt_xml_node_bool     (xmlNodePtr node);
 
-OBT_API bool obt_xml_attr_contains (xmlNodePtr node, const gchar *name,
+[[gnu::visibility("default")]] bool obt_xml_attr_contains (xmlNodePtr node, const gchar *name,
                                         const gchar *val);
-OBT_API bool obt_xml_attr_string_unstripped(xmlNodePtr node, const gchar *name,
+[[gnu::visibility("default")]] bool obt_xml_attr_string_unstripped(xmlNodePtr node, const gchar *name,
                                                 gchar **value);
-OBT_API bool obt_xml_attr_string   (xmlNodePtr node, const gchar *name,
+[[gnu::visibility("default")]] bool obt_xml_attr_string   (xmlNodePtr node, const gchar *name,
                                         gchar **value);
-OBT_API bool obt_xml_attr_int      (xmlNodePtr node, const gchar *name,
+[[gnu::visibility("default")]] bool obt_xml_attr_int      (xmlNodePtr node, const gchar *name,
                                         gint *value);
-OBT_API bool obt_xml_attr_bool     (xmlNodePtr node, const gchar *name,
+[[gnu::visibility("default")]] bool obt_xml_attr_bool     (xmlNodePtr node, const gchar *name,
                                         bool *value);
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(ObtXmlInst, obt_xml_instance_unref)

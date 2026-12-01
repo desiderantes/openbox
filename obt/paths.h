@@ -26,25 +26,25 @@ G_BEGIN_DECLS
 
 typedef struct _ObtPaths ObtPaths;
 
-[[nodiscard]] OBT_API ObtPaths* obt_paths_new(void);
-OBT_API void obt_paths_ref(ObtPaths *p);
-OBT_API void obt_paths_unref(ObtPaths *p);
+[[nodiscard]] [[gnu::visibility("default")]] ObtPaths* obt_paths_new(void);
+[[gnu::visibility("default")]] void obt_paths_ref(ObtPaths *p);
+[[gnu::visibility("default")]] void obt_paths_unref(ObtPaths *p);
 
-OBT_API const gchar* obt_paths_config_home(ObtPaths *p);
-OBT_API const gchar* obt_paths_data_home(ObtPaths *p);
-OBT_API const gchar* obt_paths_cache_home(ObtPaths *p);
-OBT_API GSList* obt_paths_config_dirs(ObtPaths *p);
-OBT_API GSList* obt_paths_data_dirs(ObtPaths *p);
-OBT_API GSList* obt_paths_autostart_dirs(ObtPaths *p);
+[[gnu::visibility("default")]] const gchar* obt_paths_config_home(ObtPaths *p);
+[[gnu::visibility("default")]] const gchar* obt_paths_data_home(ObtPaths *p);
+[[gnu::visibility("default")]] const gchar* obt_paths_cache_home(ObtPaths *p);
+[[gnu::visibility("default")]] GSList* obt_paths_config_dirs(ObtPaths *p);
+[[gnu::visibility("default")]] GSList* obt_paths_data_dirs(ObtPaths *p);
+[[gnu::visibility("default")]] GSList* obt_paths_autostart_dirs(ObtPaths *p);
 
-OBT_API gchar *obt_paths_expand_tilde(const gchar *f);
-OBT_API bool obt_paths_mkdir(const gchar *path, gint mode);
-OBT_API bool obt_paths_mkdir_path(const gchar *path, gint mode);
+[[gnu::visibility("default")]] gchar *obt_paths_expand_tilde(const gchar *f);
+[[gnu::visibility("default")]] bool obt_paths_mkdir(const gchar *path, gint mode);
+[[gnu::visibility("default")]] bool obt_paths_mkdir_path(const gchar *path, gint mode);
 
 /*! Returns TRUE if the @path points to an executable file.
   If the @path is not an absolute path, then it is searched for in $PATH.
 */
-OBT_API bool obt_paths_try_exec(const gchar *path);
+[[gnu::visibility("default")]] bool obt_paths_try_exec(const gchar *path);
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(ObtPaths, obt_paths_unref)
 

@@ -52,12 +52,12 @@ static void run_signal_delivery_test(gint sig)
     g_assert_cmpint(state.received_sig, ==, sig);
 }
 
-static void test_glib_unix_signal(void)
+static void test_glib_unix_signal()
 {
     run_signal_delivery_test(SIGUSR1);
 }
 
-static void test_pipe_fallback_signal(void)
+static void test_pipe_fallback_signal()
 {
     run_signal_delivery_test(SIGPIPE);
 }

@@ -72,7 +72,7 @@ static guint sync_timer = 0;
 static ObPopup *popup = nullptr;
 
 static void do_move(bool keyboard, gint keydist);
-static void do_resize(void);
+static void do_resize();
 static void do_edge_warp(gint x, gint y);
 static void cancel_edge_warp();
 #ifdef SYNC
@@ -387,7 +387,7 @@ static void do_move(bool keyboard, gint keydist)
                      moveresize_client->frame->area.y);
 }
 
-static void do_resize(void)
+static void do_resize()
 {
     gint x, y, w, h, lw, lh;
 
@@ -576,7 +576,7 @@ static void calc_resize(bool keyboard, gint keydist, gint *dw, gint *dh,
     *dh = nh - oh;
 }
 
-static void edge_warp_move_ptr(void)
+static void edge_warp_move_ptr()
 {
     gint x, y;
     const Rect* a;
@@ -666,7 +666,7 @@ static void do_edge_warp(gint x, gint y)
     }
 }
 
-static void cancel_edge_warp(void)
+static void cancel_edge_warp()
 {
     g_clear_handle_id(&edge_warp_timer, g_source_remove);
 }

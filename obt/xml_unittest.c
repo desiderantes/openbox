@@ -37,7 +37,7 @@ static void on_item(xmlNodePtr node, gpointer data)
     }
 }
 
-static void test_load_mem_and_helpers(void)
+static void test_load_mem_and_helpers()
 {
     static const char doc[] =
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
@@ -95,7 +95,7 @@ static void test_load_mem_and_helpers(void)
     /* Intentionally rely on g_autoptr(ObtXmlInst) to close the doc without leaking. */
 }
 
-static void test_wrong_root_and_parse_error(void)
+static void test_wrong_root_and_parse_error()
 {
     static const char wrong_root[] = "<other_root/>";
     static const char malformed[] = "<openbox_test><unclosed></openbox_test>";

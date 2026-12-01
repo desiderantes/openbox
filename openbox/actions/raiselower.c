@@ -3,7 +3,7 @@
 
 static bool run_func(ObActionsData *data, gpointer options);
 
-void action_raiselower_startup(void)
+void action_raiselower_startup()
 {
     actions_register("RaiseLower", nullptr, nullptr, run_func);
 }

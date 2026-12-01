@@ -56,7 +56,7 @@ static void obt_paths_free(ObtPaths *p)
     g_free(p->cache_home);
 }
 
-ObtPaths* obt_paths_new(void)
+ObtPaths* obt_paths_new()
 {
     ObtPaths *p;
     const gchar *env;

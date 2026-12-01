@@ -22,12 +22,12 @@ typedef struct {
 static gpointer setup_func(xmlNodePtr node);
 static void     free_func(gpointer options);
 static bool run_func(ObActionsData *data, gpointer options);
-static void shutdown_func(void);
+static void shutdown_func();
 static void client_dest(ObClient *client, gpointer data);
 
 static GSList *prompt_opts = nullptr;
 
-void action_execute_startup(void)
+void action_execute_startup()
 {
     actions_register("Execute", setup_func, free_func, run_func);
     actions_set_shutdown("Execute", shutdown_func);
@@ -79,7 +79,7 @@ static gpointer setup_func(xmlNodePtr node)
     return o;
 }
 
-static void shutdown_func(void)
+static void shutdown_func()
 {
     client_remove_destroy_notify(client_dest);
 }

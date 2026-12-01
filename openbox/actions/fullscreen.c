@@ -3,7 +3,7 @@
 
 static bool run_func_toggle(ObActionsData *data, gpointer options);
 
-void action_fullscreen_startup(void)
+void action_fullscreen_startup()
 {
     actions_register("ToggleFullscreen", nullptr, nullptr, run_func_toggle);
 }

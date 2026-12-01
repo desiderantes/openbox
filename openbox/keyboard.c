@@ -122,7 +122,7 @@ void keyboard_reset_chains(gint break_chroots)
     set_curpos(p);
 }
 
-void keyboard_unbind_all(void)
+void keyboard_unbind_all()
 {
     tree_destroy(keyboard_firstnode);
     keyboard_firstnode = nullptr;
@@ -320,7 +320,7 @@ static void node_rebind(KeyBindingTree *node)
     if (node->next_sibling) node_rebind(node->next_sibling);
 }
 
-void keyboard_rebind(void)
+void keyboard_rebind()
 {
     KeyBindingTree *old;
 

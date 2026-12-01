@@ -3,7 +3,7 @@
 
 static bool run_func(ObActionsData *data, gpointer options);
 
-void action_focusfallback_startup(void)
+void action_focusfallback_startup()
 {
     actions_register("FocusFallback", nullptr, nullptr, run_func);
 }

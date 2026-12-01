@@ -146,7 +146,7 @@ static void clear_cache(gpointer key, gpointer val, gpointer data)
         menu_clear_entries(menu);
 }
 
-void menu_clear_pipe_caches(void)
+void menu_clear_pipe_caches()
 {
     /* delete any pipe menus' submenus */
     g_hash_table_foreach_remove(menu_hash, menu_pipe_submenu, nullptr);
@@ -514,12 +514,12 @@ void menu_show(gchar *name, const GravityPoint *pos, gint monitor,
     }
 }
 
-bool menu_hide_delay_reached(void)
+bool menu_hide_delay_reached()
 {
     return menu_can_hide;
 }
 
-void menu_hide_delay_reset(void)
+void menu_hide_delay_reset()
 {
     g_clear_handle_id(&menu_timeout_id, g_source_remove);
     menu_hide_delay_func(nullptr);

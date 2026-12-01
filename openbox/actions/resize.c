@@ -17,7 +17,7 @@ static bool run_func(ObActionsData *data, gpointer options);
 static guint32 pick_corner(gint x, gint y, gint cx, gint cy, gint cw, gint ch,
                            bool shaded);
 
-void action_resize_startup(void)
+void action_resize_startup()
 {
     actions_register("Resize", setup_func, free_func, run_func);
 }

@@ -3,7 +3,7 @@
 #include <glib.h>
 #include <glib/gstdio.h>
 
-static void test_xdg_dirs(void)
+static void test_xdg_dirs()
 {
     g_autoptr(ObtPaths) p = obt_paths_new();
     g_assert_nonnull(p);
@@ -38,7 +38,7 @@ static void test_xdg_dirs(void)
     obt_paths_unref(nullptr);
 }
 
-static void test_expand_tilde(void)
+static void test_expand_tilde()
 {
     const gchar *home = g_get_home_dir();
     g_autofree gchar *s = nullptr;
@@ -66,7 +66,7 @@ static void test_expand_tilde(void)
     g_assert_cmpstr(s, ==, "foo~bar ~other/dir");
 }
 
-static void test_mkdir_and_try_exec(void)
+static void test_mkdir_and_try_exec()
 {
     g_autofree gchar *tmp = g_dir_make_tmp("obt-paths-test-XXXXXX", nullptr);
     g_assert_nonnull(tmp);

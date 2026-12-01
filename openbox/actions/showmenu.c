@@ -18,7 +18,7 @@ static gpointer setup_func(xmlNodePtr node);
 static void     free_func(gpointer options);
 static bool run_func(ObActionsData *data, gpointer options);
 
-void action_showmenu_startup(void)
+void action_showmenu_startup()
 {
     actions_register("ShowMenu", setup_func, free_func, run_func);
 }

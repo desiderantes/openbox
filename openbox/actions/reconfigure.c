@@ -3,7 +3,7 @@
 
 static bool run_func(ObActionsData *data, gpointer options);
 
-void action_reconfigure_startup(void)
+void action_reconfigure_startup()
 {
     actions_register("Reconfigure", nullptr, nullptr, run_func);
 }

@@ -11,7 +11,7 @@ static gchar *write_desktop_file(const gchar *dir, const gchar *name,
     return path;
 }
 
-static void test_application_entry(void)
+static void test_application_entry()
 {
     g_autofree gchar *tmp = g_dir_make_tmp("obt-link-test-XXXXXX", nullptr);
     g_autofree gchar *path = write_desktop_file(
@@ -76,7 +76,7 @@ static void test_application_entry(void)
     g_rmdir(tmp);
 }
 
-static void test_url_entry(void)
+static void test_url_entry()
 {
     g_autofree gchar *tmp = g_dir_make_tmp("obt-link-test-XXXXXX", nullptr);
     g_autofree gchar *path = write_desktop_file(
@@ -100,7 +100,7 @@ static void test_url_entry(void)
     g_rmdir(tmp);
 }
 
-static void test_directory_and_hidden(void)
+static void test_directory_and_hidden()
 {
     g_autofree gchar *tmp = g_dir_make_tmp("obt-link-test-XXXXXX", nullptr);
 
@@ -129,7 +129,7 @@ static void test_directory_and_hidden(void)
     g_rmdir(tmp);
 }
 
-static void test_try_exec(void)
+static void test_try_exec()
 {
     g_autofree gchar *tmp = g_dir_make_tmp("obt-link-test-XXXXXX", nullptr);
     g_autofree gchar *path = write_desktop_file(
@@ -150,7 +150,7 @@ static void test_try_exec(void)
     g_rmdir(tmp);
 }
 
-static void test_invalid_entries(void)
+static void test_invalid_entries()
 {
     g_autofree gchar *tmp = g_dir_make_tmp("obt-link-test-XXXXXX", nullptr);
 

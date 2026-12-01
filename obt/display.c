@@ -101,7 +101,7 @@ bool obt_display_open(const char *display_name)
     return obt_display != nullptr;
 }
 
-void obt_display_close(void)
+void obt_display_close()
 {
     obt_keyboard_shutdown();
     if (obt_display) {

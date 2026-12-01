@@ -37,7 +37,7 @@ GList  *stacking_list_tail = nullptr;
   raised during focus cycling */
 static bool pause_changes = false;
 
-void stacking_set_list(void)
+void stacking_set_list()
 {
     Window *windows = nullptr;
     GList *it;
@@ -143,7 +143,7 @@ void stacking_temp_raise(ObWindow *window)
     pause_changes = true;
 }
 
-void stacking_restore(void)
+void stacking_restore()
 {
     Window *win;
     GList *it;

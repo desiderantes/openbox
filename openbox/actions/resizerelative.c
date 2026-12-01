@@ -19,7 +19,7 @@ static gpointer setup_func(xmlNodePtr node);
 static void     free_func(gpointer options);
 static bool run_func(ObActionsData *data, gpointer options);
 
-void action_resizerelative_startup(void)
+void action_resizerelative_startup()
 {
     actions_register("ResizeRelative", setup_func, free_func, run_func);
 }

@@ -3,7 +3,7 @@
 
 static bool run_func(ObActionsData *data, gpointer options);
 
-void action_focustobottom_startup(void)
+void action_focustobottom_startup()
 {
     actions_register("FocusToBottom", nullptr, nullptr, run_func);
 }

@@ -47,7 +47,7 @@ static void gdm_disconnect()
     fd = 0;
 }
 
-static char* get_display_number(void)
+static char* get_display_number()
 {
     char *display_name;
     char *retval;

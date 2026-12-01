@@ -145,13 +145,13 @@ void session_shutdown(bool permanent)
     }
 }
 
-bool session_connected(void)
+bool session_connected()
 {
     return !!sm_conn;
 }
 
 /*! Connect to the session manager and set up our callback functions */
-static bool session_connect(void)
+static bool session_connect()
 {
     SmcCallbacks cb;
     gchar *oldid;
@@ -185,7 +185,7 @@ static bool session_connect(void)
     return sm_conn != nullptr;
 }
 
-static void session_setup_program(void)
+static void session_setup_program()
 {
     SmPropValue vals = {
         .value = sm_argv[0],
@@ -204,7 +204,7 @@ static void session_setup_program(void)
     g_free(prop.type);
 }
 
-static void session_setup_user(void)
+static void session_setup_user()
 {
     char *user = g_strdup(g_get_user_name());
 
@@ -247,7 +247,7 @@ static void session_setup_restart_style(bool restart)
     g_free(prop.type);
 }
 
-static void session_setup_pid(void)
+static void session_setup_pid()
 {
     gchar *pid = g_strdup_printf("%ld", (glong) getpid());
 
@@ -270,7 +270,7 @@ static void session_setup_pid(void)
 }
 
 /*! This is a gnome-session-manager extension */
-static void session_setup_priority(void)
+static void session_setup_priority()
 {
     gchar priority = 20; /* 20 is a lower prioity to run before other apps */
 
@@ -291,7 +291,7 @@ static void session_setup_priority(void)
     g_free(prop.type);
 }
 
-static void session_setup_clone_command(void)
+static void session_setup_clone_command()
 {
     gint i;
 
@@ -317,7 +317,7 @@ static void session_setup_clone_command(void)
     g_free(vals);
 }
 
-static void session_setup_restart_command(void)
+static void session_setup_restart_command()
 {
     gint i;
 
@@ -359,7 +359,7 @@ static void session_setup_restart_command(void)
     g_free(vals);
 }
 
-static ObSMSaveData *sm_save_get_data(void)
+static ObSMSaveData *sm_save_get_data()
 {
     ObSMSaveData *savedata = g_new0(ObSMSaveData, 1);
     /* save the active desktop and client.

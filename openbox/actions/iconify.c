@@ -3,7 +3,7 @@
 
 static bool run_func(ObActionsData *data, gpointer options);
 
-void action_iconify_startup(void)
+void action_iconify_startup()
 {
     actions_register("Iconify",
                      nullptr, nullptr,

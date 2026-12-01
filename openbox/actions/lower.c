@@ -4,7 +4,7 @@
 
 static bool run_func(ObActionsData *data, gpointer options);
 
-void action_lower_startup(void)
+void action_lower_startup()
 {
     actions_register("Lower",
                      nullptr, nullptr,

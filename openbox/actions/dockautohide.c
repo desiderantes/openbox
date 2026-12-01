@@ -4,7 +4,7 @@
 
 static bool run_func(ObActionsData *data, gpointer options);
 
-void action_dockautohide_startup(void)
+void action_dockautohide_startup()
 {
     actions_register("ToggleDockAutoHide",
                      nullptr, nullptr,

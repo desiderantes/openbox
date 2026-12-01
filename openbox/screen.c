@@ -51,8 +51,8 @@
                         ButtonPressMask | ButtonReleaseMask)
 
 static bool screen_validate_layout(ObDesktopLayout *l);
-static bool replace_wm(void);
-static void     screen_fallback_focus(void);
+static bool replace_wm();
+static void     screen_fallback_focus();
 
 guint                  screen_num_desktops;
 guint                  screen_num_monitors;
@@ -86,7 +86,7 @@ static bool       desktop_popups_permanent;
   replace the remembered "last desktop" */
 #define REMEMBER_LAST_DESKTOP_TIME 750
 
-static bool replace_wm(void)
+static bool replace_wm()
 {
     gchar *wm_sn;
     Atom wm_sn_atom;
@@ -159,7 +159,7 @@ static bool replace_wm(void)
     return true;
 }
 
-bool screen_annex(void)
+bool screen_annex()
 {
     XSetWindowAttributes attrib;
     pid_t pid;
@@ -480,7 +480,7 @@ void screen_shutdown(bool reconfig)
     screen_desktop_names = nullptr;
 }
 
-void screen_resize(void)
+void screen_resize()
 {
     gint w, h;
     GList *it;
@@ -558,7 +558,7 @@ void screen_set_num_desktops(guint num)
         screen_set_desktop(num - 1, true);
 }
 
-static void screen_fallback_focus(void)
+static void screen_fallback_focus()
 {
     ObClient *c;
     bool allow_omni;
@@ -982,7 +982,7 @@ void screen_show_desktop_popup(guint d, bool perm)
         desktop_popups_permanent = true;
 }
 
-void screen_hide_desktop_popup(void)
+void screen_hide_desktop_popup()
 {
     guint i;
 
@@ -1137,7 +1137,7 @@ static bool screen_validate_layout(ObDesktopLayout *l)
     return true;
 }
 
-void screen_update_layout(void)
+void screen_update_layout()
 
 {
     ObDesktopLayout l;
@@ -1186,7 +1186,7 @@ void screen_update_layout(void)
     }
 }
 
-void screen_update_desktop_names(void)
+void screen_update_desktop_names()
 {
     guint i;
 
@@ -1448,7 +1448,7 @@ static void get_monitors(Rect **mon_areas, guint *nmon)
              (*mon_areas)[i].width, (*mon_areas)[i].height);
 }
 
-void screen_update_areas(void)
+void screen_update_areas()
 {
     guint i, new_num_monitors;
     gulong *dims;
@@ -1861,7 +1861,7 @@ guint screen_find_monitor(const Rect *search)
     return closest_distance_index;
 }
 
-const Rect* screen_physical_area_all_monitors(void)
+const Rect* screen_physical_area_all_monitors()
 {
     return screen_physical_area_monitor(screen_num_monitors);
 }
@@ -1880,7 +1880,7 @@ bool screen_physical_area_monitor_contains(guint head, Rect *search)
     return RECT_INTERSECTS_RECT(monitor_area[head], *search);
 }
 
-guint screen_monitor_active(void)
+guint screen_monitor_active()
 {
     if (moveresize_client)
         return client_monitor(moveresize_client);
@@ -1890,7 +1890,7 @@ guint screen_monitor_active(void)
         return screen_monitor_pointer();
 }
 
-const Rect* screen_physical_area_active(void)
+const Rect* screen_physical_area_active()
 {
     return screen_physical_area_monitor(screen_monitor_active());
 }
@@ -1916,7 +1916,7 @@ const Rect* screen_physical_area_primary(bool fixed)
     return screen_physical_area_monitor(screen_monitor_primary(fixed));
 }
 
-void screen_set_root_cursor(void)
+void screen_set_root_cursor()
 {
     if (sn_app_starting())
         XDefineCursor(obt_display, obt_root(ob_screen),

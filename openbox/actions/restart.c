@@ -10,7 +10,7 @@ static gpointer setup_func(xmlNodePtr node);
 static void     free_func(gpointer options);
 static bool run_func(ObActionsData *data, gpointer options);
 
-void action_restart_startup(void)
+void action_restart_startup()
 {
     actions_register("Restart", setup_func, free_func, run_func);
 }

@@ -61,7 +61,7 @@ static void obt_xml_instance_free(ObtXmlInst *i)
     g_free(i->last_error_message);
 }
 
-ObtXmlInst* obt_xml_instance_new(void)
+ObtXmlInst* obt_xml_instance_new()
 {
     ObtXmlInst *i = g_rc_box_new0(ObtXmlInst);
     i->xdg_paths = obt_paths_new();

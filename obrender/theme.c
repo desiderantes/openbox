@@ -87,22 +87,22 @@ static RrFont *get_font(RrFont *target, RrFont **default_font,
 }
 
 #define READ_INT(x_resstr, x_var, x_min, x_max, x_def) \
-    if (!read_int(db, x_resstr, & x_var) || \
-            x_var < x_min || x_var > x_max) \
-        x_var = x_def;
+    if (!read_int(db, x_resstr, & (x_var)) || \
+            (x_var) < (x_min) || (x_var) > (x_max)) \
+        (x_var) = x_def;
 
 #define READ_COLOR(x_resstr, x_var, x_def) \
-    if (!read_color (db, x_resstr, & x_var)) \
-        x_var = x_def;
+    if (!read_color (db, x_resstr, & (x_var))) \
+        (x_var) = x_def;
 
 #define READ_COLOR_(x_res1, x_res2, x_var, x_def) \
-    if (!read_color (db, x_res1, & x_var) && \
-        !read_color (db, x_res2, & x_var)) \
-        x_var = x_def;
+    if (!read_color (db, x_res1, & (x_var)) && \
+        !read_color (db, x_res2, & (x_var))) \
+        (x_var) = x_def;
 
 #define READ_MASK_COPY(x_file, x_var, x_copysrc) \
-    if (!read_mask(inst, path, x_file, & x_var)) \
-        x_var = rr_pixmap_mask_copy(x_copysrc);
+    if (!read_mask(inst, path, x_file, & (x_var))) \
+        (x_var) = rr_pixmap_mask_copy(x_copysrc);
 
 #define READ_APPEARANCE(x_resstr, x_var, x_parrel) \
     if (!read_appearance (db, x_resstr, x_var, x_parrel)) \
@@ -111,12 +111,12 @@ static RrFont *get_font(RrFont *target, RrFont **default_font,
 #define READ_APPEARANCE_COPY(x_resstr, x_var, x_parrel, x_defval) \
     if (!read_appearance (db, x_resstr, x_var, x_parrel)) {\
         rr_appearance_free(x_var); \
-        x_var = rr_appearance_copy(x_defval); }
+        (x_var) = rr_appearance_copy(x_defval); }
 
 #define READ_APPEARANCE_COPY_TEXTURES(x_resstr, x_var, x_parrel, x_defval, n_tex) \
     if (!read_appearance (db, x_resstr, x_var, x_parrel)) {\
         rr_appearance_free(x_var); \
-        x_var = rr_appearance_copy(x_defval); \
+        (x_var) = rr_appearance_copy(x_defval); \
         rr_appearance_remove_textures(x_var); \
         rr_appearance_add_textures(x_var, 5); }
 
@@ -124,7 +124,7 @@ static RrFont *get_font(RrFont *target, RrFont **default_font,
     if (!read_appearance (db, x_res1, x_var, x_parrel) && \
         !read_appearance (db, x_res2, x_var, x_parrel)) {\
         rr_appearance_free(x_var); \
-        x_var = rr_appearance_copy(x_defval); }
+        (x_var) = rr_appearance_copy(x_defval); }
 
 RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
                     bool allow_fallback,

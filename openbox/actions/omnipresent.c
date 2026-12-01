@@ -4,7 +4,7 @@
 
 static bool run_func_toggle(ObActionsData *data, gpointer options);
 
-void action_omnipresent_startup(void)
+void action_omnipresent_startup()
 {
     actions_register("ToggleOmnipresent", nullptr, nullptr, run_func_toggle);
 }

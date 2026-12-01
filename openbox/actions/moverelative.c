@@ -15,7 +15,7 @@ static gpointer setup_func(xmlNodePtr node);
 static void free_func(gpointer o);
 static bool run_func(ObActionsData *data, gpointer options);
 
-void action_moverelative_startup(void)
+void action_moverelative_startup()
 {
     actions_register("MoveRelative", setup_func, free_func, run_func);
 }

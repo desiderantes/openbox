@@ -6,7 +6,7 @@
 static bool raise_func(ObActionsData *data, gpointer options);
 static bool lower_func(ObActionsData *data, gpointer options);
 
-void action_dock_startup(void)
+void action_dock_startup()
 {
     actions_register("RaiseDock",
                      nullptr, nullptr,

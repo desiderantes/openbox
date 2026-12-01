@@ -147,7 +147,7 @@ static void sighandler(gint sig)
     }
 }
 
-void obt_signal_listen(void)
+void obt_signal_listen()
 {
     if (!listeners) {
         struct sigaction action;
@@ -181,7 +181,7 @@ void obt_signal_listen(void)
     ++listeners;
 }
 
-void obt_signal_stop(void)
+void obt_signal_stop()
 {
     g_return_if_fail(listeners > 0);
     --listeners;

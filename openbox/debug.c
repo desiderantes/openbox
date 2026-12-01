@@ -96,7 +96,7 @@ static GLogWriterOutput ob_log_writer(GLogLevelFlags log_level,
     return G_LOG_WRITER_HANDLED;
 }
 
-void ob_debug_startup(void)
+void ob_debug_startup()
 {
     g_autoptr(ObtPaths) p = obt_paths_new();
     g_autofree gchar *dir = g_build_filename(obt_paths_cache_home(p),
@@ -118,7 +118,7 @@ void ob_debug_startup(void)
     }
 }
 
-void ob_debug_shutdown(void)
+void ob_debug_shutdown()
 {
     g_list_free_full(g_steal_pointer(&prompt_queue), g_free);
 
@@ -159,7 +159,7 @@ void ob_debug_type(ObDebugType type, const gchar *a, ...)
     va_end(vl);
 }
 
-void ob_debug_show_prompts(void)
+void ob_debug_show_prompts()
 {
     if (prompt_queue) {
         allow_prompts = false; /* avoid recursive prompts */

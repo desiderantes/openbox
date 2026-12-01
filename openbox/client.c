@@ -177,7 +177,7 @@ void client_remove_destroy_notify_data(ObClientCallback func, gpointer data)
     }
 }
 
-void client_set_list(void)
+void client_set_list()
 {
     Window *windows, *win_it;
     GList *it;
@@ -257,7 +257,7 @@ void client_manage(Window window, ObPrompt *prompt)
     client_restore_session_state(self);
 
     /* the per-app settings/session may have changed the decorations for
-       the window, so we setup decorations for that here.  this is a special
+       the window, so we set up decorations for that here.  this is a special
        case because we want to place the window according to these decoration
        changes.
        we do this before setting up the frame so that it will reflect the
@@ -299,7 +299,7 @@ void client_manage(Window window, ObPrompt *prompt)
     if (!OBT_PROP_GET32(self->window, NET_WM_USER_TIME, CARDINAL, &user_time))
         user_time = event_time();
 
-    /* do this after we have a frame.. it uses the frame to help determine the
+    /* do this after we have a frame. it uses the frame to help determine the
        WM_STATE to apply. */
     client_change_state(self);
 
@@ -569,7 +569,7 @@ ObClient *client_fake_manage(Window window)
     return self;
 }
 
-void client_unmanage_all(void)
+void client_unmanage_all()
 {
     while (client_list)
         client_unmanage(client_list->data);
@@ -1886,7 +1886,7 @@ static void client_setup_default_decor_and_functions(ObClient *self)
         break;
 
     case OB_CLIENT_TYPE_SPLASH:
-        /* these don't get get any decorations, and the only thing you can
+        /* these don't get any decorations, and the only thing you can
            do with them is move them */
         self->decorations = 0;
         self->functions = OB_CLIENT_FUNC_MOVE;
@@ -4757,7 +4757,7 @@ void client_find_resize_directional(ObClient *self,
     *h -= self->frame->size.top + self->frame->size.bottom;
 }
 
-ObClient* client_under_pointer(void)
+ObClient* client_under_pointer()
 {
     gint x, y;
     GList *it;

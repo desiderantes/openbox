@@ -97,7 +97,7 @@ static void remove_args(gint *argc, gchar **argv, gint index, gint num);
 static void parse_env();
 static void parse_args(gint *argc, gchar **argv);
 static Cursor load_cursor(const gchar *name, guint fontval);
-static void run_startup_cmd(void);
+static void run_startup_cmd();
 
 gint main(gint argc, gchar **argv)
 {
@@ -495,7 +495,7 @@ static void signal_handler(gint signal, gpointer data)
     }
 }
 
-static void print_version(void)
+static void print_version()
 {
     g_print("Openbox %s\n", PACKAGE_VERSION);
     g_print(_("Copyright (c)"));
@@ -507,7 +507,7 @@ static void print_version(void)
     g_print("under certain conditions. See the file COPYING for details.\n\n");
 }
 
-static void print_help(void)
+static void print_help()
 {
     g_print(_("Syntax: openbox [options]\n"));
     g_print(_("\nOptions:\n"));
@@ -544,7 +544,7 @@ static void remove_args(gint *argc, gchar **argv, gint index, gint num)
     *argc -= num;
 }
 
-static void run_startup_cmd(void)
+static void run_startup_cmd()
 {
     gchar **argv = nullptr;
     GError *e = nullptr;
@@ -568,7 +568,7 @@ static void run_startup_cmd(void)
     }
 }
 
-static void parse_env(void)
+static void parse_env()
 {
     const gchar *id;
 
@@ -720,13 +720,13 @@ void ob_restart_other(const gchar *path)
     ob_restart();
 }
 
-void ob_restart(void)
+void ob_restart()
 {
     restart = true;
     ob_exit(0);
 }
 
-void ob_reconfigure(void)
+void ob_reconfigure()
 {
     reconfigure = true;
     ob_exit(0);
@@ -738,7 +738,7 @@ void ob_exit(gint code)
     g_main_loop_quit(ob_main_loop);
 }
 
-void ob_exit_replace(void)
+void ob_exit_replace()
 {
     exitcode = 0;
     being_replaced = true;
@@ -751,7 +751,7 @@ Cursor ob_cursor(ObCursor cursor)
     return cursors[cursor];
 }
 
-ObState ob_state(void)
+ObState ob_state()
 {
     return state;
 }

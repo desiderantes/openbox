@@ -16,7 +16,7 @@ static gpointer setup_sendtop_func(xmlNodePtr node);
 static gpointer setup_sendbottom_func(xmlNodePtr node);
 static gpointer setup_sendnormal_func(xmlNodePtr node);
 
-void action_layer_startup(void)
+void action_layer_startup()
 {
     actions_register("ToggleAlwaysOnTop", setup_func_top, free_func,
                      run_func);
