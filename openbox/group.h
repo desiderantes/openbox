@@ -34,8 +34,8 @@ struct _ObGroup
     GSList *members;
 };
 
-void group_startup(gboolean reconfig);
-void group_shutdown(gboolean reconfig);
+void group_startup(bool reconfig);
+void group_shutdown(bool reconfig);
 
 ObGroup *group_add(Window leader, struct _ObClient *client);
 

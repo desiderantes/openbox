@@ -29,7 +29,7 @@
 
 static Rect *choose_pointer_monitor(ObClient *c)
 {
-    return screen_area(c->desktop, screen_monitor_pointer(), NULL);
+    return screen_area(c->desktop, screen_monitor_pointer(), nullptr);
 }
 
 /* use the following priority lists for choose_monitor()
@@ -154,7 +154,7 @@ gint cmp_background(const void *a, const void *b)
 }
 
 /*! Pick a monitor to place a window on. */
-static Rect* choose_monitor(ObClient *c, gboolean client_to_be_foregrounded,
+static Rect* choose_monitor(ObClient *c, bool client_to_be_foregrounded,
                             ObAppSettings *settings)
 {
     Rect *area;
@@ -186,7 +186,7 @@ static Rect* choose_monitor(ObClient *c, gboolean client_to_be_foregrounded,
         }
     }
 
-    i = screen_monitor_primary(FALSE);
+    i = screen_monitor_primary(false);
     if (i < screen_num_monitors) {
         choice[i].flags |= HEAD_PRIMARY;
         if (config_place_monitor == OB_PLACE_MONITOR_PRIMARY)
@@ -246,7 +246,7 @@ static Rect* choose_monitor(ObClient *c, gboolean client_to_be_foregrounded,
             ob_debug("  - group on other desktop");
     }
 
-    area = screen_area(c->desktop, choice[0].monitor, NULL);
+    area = screen_area(c->desktop, choice[0].monitor, nullptr);
 
     g_free(choice);
 
@@ -254,7 +254,7 @@ static Rect* choose_monitor(ObClient *c, gboolean client_to_be_foregrounded,
     return area;
 }
 
-static gboolean place_under_mouse(ObClient *client, gint *x, gint *y,
+static bool place_under_mouse(ObClient *client, gint *x, gint *y,
                                   Size frame_size)
 {
     gint l, r, t, b;
@@ -262,12 +262,12 @@ static gboolean place_under_mouse(ObClient *client, gint *x, gint *y,
     Rect *area;
 
     if (config_place_policy != OB_PLACE_POLICY_MOUSE)
-        return FALSE;
+        return false;
 
     ob_debug("placing under mouse");
 
     if (!screen_pointer_pos(&px, &py))
-        return FALSE;
+        return false;
     area = choose_pointer_monitor(client);
 
     l = area->x;
@@ -282,23 +282,23 @@ static gboolean place_under_mouse(ObClient *client, gint *x, gint *y,
 
     g_free(area);
 
-    return TRUE;
+    return true;
 }
 
-static gboolean place_per_app_setting_position(ObClient *client, Rect *screen,
+static bool place_per_app_setting_position(ObClient *client, Rect *screen,
                                                gint *x, gint *y,
                                                ObAppSettings *settings,
                                                Size frame_size)
 {
     if (!settings || !settings->pos_given)
-        return FALSE;
+        return false;
 
     ob_debug("placing by per-app settings");
 
     screen_apply_gravity_point(x, y, frame_size.width, frame_size.height,
                                &settings->position, screen);
 
-    return TRUE;
+    return true;
 }
 
 static void place_per_app_setting_size(ObClient *client, Rect *screen,
@@ -334,12 +334,12 @@ static void place_per_app_setting_size(ObClient *client, Rect *screen,
     }
 }
 
-static gboolean place_transient_splash(ObClient *client, Rect *area,
+static bool place_transient_splash(ObClient *client, Rect *area,
                                        gint *x, gint *y, Size frame_size)
 {
     if (client->type == OB_CLIENT_TYPE_DIALOG) {
         GSList *it;
-        gboolean first = TRUE;
+        bool first = true;
         gint l, r, t, b;
 
         ob_debug("placing dialog");
@@ -352,7 +352,7 @@ static gboolean place_transient_splash(ObClient *client, Rect *area,
                     t = RECT_TOP(m->frame->area);
                     r = RECT_RIGHT(m->frame->area);
                     b = RECT_BOTTOM(m->frame->area);
-                    first = FALSE;
+                    first = false;
                 } else {
                     l = MIN(l, RECT_LEFT(m->frame->area));
                     t = MIN(t, RECT_TOP(m->frame->area));
@@ -364,7 +364,7 @@ static gboolean place_transient_splash(ObClient *client, Rect *area,
         if (!first) {
             *x = ((r + 1 - l) - frame_size.width) / 2 + l;
             *y = ((b + 1 - t) - frame_size.height) / 2 + t;
-            return TRUE;
+            return true;
         }
     }
 
@@ -375,35 +375,35 @@ static gboolean place_transient_splash(ObClient *client, Rect *area,
 
         *x = (area->width - frame_size.width) / 2 + area->x;
         *y = (area->height - frame_size.height) / 2 + area->y;
-        return TRUE;
+        return true;
     }
 
-    return FALSE;
+    return false;
 }
 
-static gboolean place_least_overlap(ObClient *c, Rect *head, int *x, int *y,
+static bool place_least_overlap(ObClient *c, Rect *head, int *x, int *y,
                                     Size frame_size)
 {
     /* Assemble the list of windows that could overlap with @c in the user's
        current view. */
-    GSList* potential_overlap_clients = NULL;
+    GSList* potential_overlap_clients = nullptr;
     gint n_client_rects = config_dock_hide ? 0 : 1;
 
     /* If we're "showing desktop", and going to allow this window to
        be shown now, then ignore all existing windows */
-    gboolean ignore_windows = FALSE;
+    bool ignore_windows = false;
     switch (screen_show_desktop_mode) {
     case SCREEN_SHOW_DESKTOP_NO:
     case SCREEN_SHOW_DESKTOP_UNTIL_WINDOW:
         break;
     case SCREEN_SHOW_DESKTOP_UNTIL_TOGGLE:
-        ignore_windows = TRUE;
+        ignore_windows = true;
         break;
     }
 
     if (!ignore_windows) {
         GList* it;
-        for (it = client_list; it != NULL; it = g_list_next(it)) {
+        for (it = client_list; it != nullptr; it = g_list_next(it)) {
             ObClient* maybe_client = (ObClient*)it->data;
             if (maybe_client == c)
                 continue;
@@ -435,7 +435,7 @@ static gboolean place_least_overlap(ObClient *c, Rect *head, int *x, int *y,
 
         if (!config_dock_hide)
             dock_get_area(&client_rects[i++]);
-        for (it = potential_overlap_clients; it != NULL; it = g_slist_next(it)) {
+        for (it = potential_overlap_clients; it != nullptr; it = g_slist_next(it)) {
             ObClient* potential_overlap_client = (ObClient*)it->data;
             client_rects[i] = potential_overlap_client->frame->area;
             i += 1;
@@ -448,30 +448,30 @@ static gboolean place_least_overlap(ObClient *c, Rect *head, int *x, int *y,
         *y = result.y;
     }
 
-    return TRUE;
+    return true;
 }
 
-static gboolean should_set_client_position(ObClient *client,
+static bool should_set_client_position(ObClient *client,
                                            ObAppSettings *settings)
 {
-    gboolean has_position = settings && settings->pos_given;
-    gboolean has_forced_position = has_position && settings->pos_force;
+    bool has_position = settings && settings->pos_given;
+    bool has_forced_position = has_position && settings->pos_force;
 
-    gboolean user_positioned = client->positioned & USPosition;
+    bool user_positioned = client->positioned & USPosition;
     if (user_positioned && !has_forced_position)
-        return FALSE;
+        return false;
 
-    gboolean program_positioned = client->positioned & PPosition;
+    bool program_positioned = client->positioned & PPosition;
     if (program_positioned && !has_position)
-        return FALSE;
+        return false;
 
-    return TRUE;
+    return true;
 }
 
-gboolean place_client(ObClient *client, gboolean client_to_be_foregrounded,
+bool place_client(ObClient *client, bool client_to_be_foregrounded,
                       Rect* client_area, ObAppSettings *settings)
 {
-    gboolean ret;
+    bool ret;
     Rect *monitor_area;
     int *x, *y, *w, *h;
     Size frame_size;
@@ -483,7 +483,7 @@ gboolean place_client(ObClient *client, gboolean client_to_be_foregrounded,
     place_per_app_setting_size(client, monitor_area, w, h, settings);
 
     if (!should_set_client_position(client, settings))
-        return FALSE;
+        return false;
 
     x = &client_area->x;
     y = &client_area->y;
@@ -504,5 +504,5 @@ gboolean place_client(ObClient *client, gboolean client_to_be_foregrounded,
 
     /* get where the client should be */
     frame_frame_gravity(client->frame, x, y);
-    return TRUE;
+    return true;
 }

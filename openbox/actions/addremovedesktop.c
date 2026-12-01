@@ -3,15 +3,15 @@
 #include <glib.h>
 
 typedef struct {
-    gboolean current;
-    gboolean add;
+    bool current;
+    bool add;
 } Options;
 
 static gpointer setup_func(xmlNodePtr node);
 static gpointer setup_add_func(xmlNodePtr node);
 static gpointer setup_remove_func(xmlNodePtr node);
 static void free_func(gpointer o);
-static gboolean run_func(ObActionsData *data, gpointer options);
+static bool run_func(ObActionsData *data, gpointer options);
 /* 3.4-compatibility */
 static gpointer setup_addcurrent_func(xmlNodePtr node);
 static gpointer setup_addlast_func(xmlNodePtr node);
@@ -44,9 +44,9 @@ static gpointer setup_func(xmlNodePtr node)
     if ((n = obt_xml_find_node(node, "where"))) {
         gchar *s = obt_xml_node_string(n);
         if (!g_ascii_strcasecmp(s, "last"))
-            o->current = FALSE;
+            o->current = false;
         else if (!g_ascii_strcasecmp(s, "current"))
-            o->current = TRUE;
+            o->current = true;
         g_free(s);
     }
 
@@ -56,14 +56,14 @@ static gpointer setup_func(xmlNodePtr node)
 static gpointer setup_add_func(xmlNodePtr node)
 {
     Options *o = setup_func(node);
-    o->add = TRUE;
+    o->add = true;
     return o;
 }
 
 static gpointer setup_remove_func(xmlNodePtr node)
 {
     Options *o = setup_func(node);
-    o->add = FALSE;
+    o->add = false;
     return o;
 }
 
@@ -73,47 +73,47 @@ static void free_func(gpointer o)
 }
 
 /* Always return FALSE because its not interactive */
-static gboolean run_func(ObActionsData *data, gpointer options)
+static bool run_func(ObActionsData *data, gpointer options)
 {
     Options *o = options;
 
-    actions_client_move(data, TRUE);
+    actions_client_move(data, true);
 
     if (o->add)
         screen_add_desktop(o->current);
     else
         screen_remove_desktop(o->current);
 
-    actions_client_move(data, FALSE);
+    actions_client_move(data, false);
 
-    return FALSE;
+    return false;
 }
 
 /* 3.4-compatibility */
 static gpointer setup_addcurrent_func(xmlNodePtr node)
 {
     Options *o = setup_add_func(node);
-    o->current = TRUE;
+    o->current = true;
     return o;
 }
 
 static gpointer setup_addlast_func(xmlNodePtr node)
 {
     Options *o = setup_add_func(node);
-    o->current = FALSE;
+    o->current = false;
     return o;
 }
 
 static gpointer setup_removecurrent_func(xmlNodePtr node)
 {
     Options *o = setup_remove_func(node);
-    o->current = TRUE;
+    o->current = true;
     return o;
 }
 
 static gpointer setup_removelast_func(xmlNodePtr node)
 {
     Options *o = setup_remove_func(node);
-    o->current = FALSE;
+    o->current = false;
     return o;
 }

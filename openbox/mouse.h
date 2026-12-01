@@ -26,16 +26,16 @@
 
 struct _ObActionsAct;
 
-void mouse_startup(gboolean reconfig);
-void mouse_shutdown(gboolean reconfig);
+void mouse_startup(bool reconfig);
+void mouse_shutdown(bool reconfig);
 
-gboolean mouse_bind(const gchar *buttonstr, ObFrameContext context,
+bool mouse_bind(const gchar *buttonstr, ObFrameContext context,
                     ObMouseAction mact, struct _ObActionsAct *action);
 void mouse_unbind_all(void);
 
-gboolean mouse_event(struct _ObClient *client, XEvent *e);
+bool mouse_event(struct _ObClient *client, XEvent *e);
 
-void mouse_grab_for_client(struct _ObClient *client, gboolean grab);
+void mouse_grab_for_client(struct _ObClient *client, bool grab);
 
 ObFrameContext mouse_button_frame_context(ObFrameContext context,
                                           guint button, guint state);

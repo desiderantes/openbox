@@ -45,26 +45,26 @@ struct _ObMenuParseState
     ObMenu *pipe_creator;
 };
 
-static GHashTable *menu_hash = NULL;
+static GHashTable *menu_hash = nullptr;
 static ObtXmlInst *menu_parse_inst;
 static ObMenuParseState menu_parse_state;
-static gboolean menu_can_hide = FALSE;
+static bool menu_can_hide = false;
 static guint menu_timeout_id = 0;
 
 static void menu_destroy_hash_value(ObMenu *self);
 static void parse_menu_item(xmlNodePtr node, gpointer data);
 static void parse_menu_separator(xmlNodePtr node, gpointer data);
 static void parse_menu(xmlNodePtr node, gpointer data);
-static gunichar parse_shortcut(const gchar *label, gboolean allow_shortcut,
+static gunichar parse_shortcut(const gchar *label, bool allow_shortcut,
                                gchar **strippedlabel, guint *position,
-                               gboolean *always_show);
+                               bool *always_show);
 
-void menu_startup(gboolean reconfig)
+void menu_startup(bool reconfig)
 {
-    gboolean loaded = FALSE;
+    bool loaded = false;
     GSList *it;
 
-    menu_hash = g_hash_table_new_full(g_str_hash, g_str_equal, NULL,
+    menu_hash = g_hash_table_new_full(g_str_hash, g_str_equal, nullptr,
                                       (GDestroyNotify)menu_destroy_hash_value);
 
     client_list_menu_startup(reconfig);
@@ -73,8 +73,8 @@ void menu_startup(gboolean reconfig)
 
     menu_parse_inst = obt_xml_instance_new();
 
-    menu_parse_state.parent = NULL;
-    menu_parse_state.pipe_creator = NULL;
+    menu_parse_state.parent = nullptr;
+    menu_parse_state.pipe_creator = nullptr;
     obt_xml_register(menu_parse_inst, "menu", parse_menu, &menu_parse_state);
     obt_xml_register(menu_parse_inst, "item", parse_menu_item,
                      &menu_parse_state);
@@ -87,7 +87,7 @@ void menu_startup(gboolean reconfig)
                                      it->data,
                                      "openbox_menu"))
         {
-            loaded = TRUE;
+            loaded = true;
             obt_xml_tree_from_root(menu_parse_inst);
             obt_xml_close(menu_parse_inst);
         }
@@ -95,7 +95,7 @@ void menu_startup(gboolean reconfig)
                                    it->data,
                                    "openbox_menu"))
         {
-            loaded = TRUE;
+            loaded = true;
             obt_xml_tree_from_root(menu_parse_inst);
             obt_xml_close(menu_parse_inst);
         }
@@ -116,13 +116,13 @@ void menu_startup(gboolean reconfig)
                       "menu.xml");
     }
 
-    g_assert(menu_parse_state.parent == NULL);
+    g_assert(menu_parse_state.parent == nullptr);
 }
 
-void menu_shutdown(gboolean reconfig)
+void menu_shutdown(bool reconfig)
 {
     obt_xml_instance_unref(menu_parse_inst);
-    menu_parse_inst = NULL;
+    menu_parse_inst = nullptr;
 
     menu_frame_hide_all();
 
@@ -130,13 +130,13 @@ void menu_shutdown(gboolean reconfig)
     client_list_menu_shutdown(reconfig);
 
     g_hash_table_destroy(menu_hash);
-    menu_hash = NULL;
+    menu_hash = nullptr;
 }
 
 static gboolean menu_pipe_submenu(gpointer key, gpointer val, gpointer data)
 {
     ObMenu *menu = val;
-    return menu->pipe_creator != NULL;
+    return menu->pipe_creator != nullptr;
 }
 
 static void clear_cache(gpointer key, gpointer val, gpointer data)
@@ -149,22 +149,22 @@ static void clear_cache(gpointer key, gpointer val, gpointer data)
 void menu_clear_pipe_caches(void)
 {
     /* delete any pipe menus' submenus */
-    g_hash_table_foreach_remove(menu_hash, menu_pipe_submenu, NULL);
+    g_hash_table_foreach_remove(menu_hash, menu_pipe_submenu, nullptr);
     /* empty the top level pipe menus */
-    g_hash_table_foreach(menu_hash, clear_cache, NULL);
+    g_hash_table_foreach(menu_hash, clear_cache, nullptr);
 }
 
 void menu_pipe_execute(ObMenu *self)
 {
     gchar *output;
-    GError *err = NULL;
+    GError *err = nullptr;
 
     if (!self->execute)
         return;
     if (self->entries) /* the entries are already created and cached */
         return;
 
-    if (!g_spawn_command_line_sync(self->execute, &output, NULL, NULL, &err)) {
+    if (!g_spawn_command_line_sync(self->execute, &output, nullptr, nullptr, &err)) {
         g_message(_("Failed to execute command for pipe-menu \"%s\": %s"),
                   self->name, err->message);
         g_error_free(err);
@@ -187,9 +187,9 @@ void menu_pipe_execute(ObMenu *self)
 
 static ObMenu* menu_from_name(gchar *name)
 {
-    ObMenu *self = NULL;
+    ObMenu *self = nullptr;
 
-    g_assert(name != NULL);
+    g_assert(name != nullptr);
 
     if (!(self = g_hash_table_lookup(menu_hash, name)))
         g_message(_("Attempted to access menu \"%s\" but it does not exist"),
@@ -201,22 +201,22 @@ static ObMenu* menu_from_name(gchar *name)
                            ((c) >= 'A' && (c) <= 'Z') || \
                            ((c) >= 'a' && (c) <= 'z'))
 
-static gunichar parse_shortcut(const gchar *label, gboolean allow_shortcut,
+static gunichar parse_shortcut(const gchar *label, bool allow_shortcut,
                                gchar **strippedlabel, guint *position,
-                               gboolean *always_show)
+                               bool *always_show)
 {
     gunichar shortcut = 0;
 
     *position = 0;
-    *always_show = FALSE;
+    *always_show = false;
 
-    g_assert(strippedlabel != NULL);
+    g_assert(strippedlabel != nullptr);
 
-    if (label == NULL) {
-        *strippedlabel = NULL;
+    if (label == nullptr) {
+        *strippedlabel = nullptr;
     } else {
         gchar *i;
-        gboolean escape;
+        bool escape;
 
         *strippedlabel = g_strdup(label);
 
@@ -227,7 +227,7 @@ static gunichar parse_shortcut(const gchar *label, gboolean allow_shortcut,
         /* allow __ to escape an underscore */
         i = *strippedlabel;
         do {
-            escape = FALSE;
+            escape = false;
             i = strchr(i, '_');
             if (i && *(i+1) == '_') {
                 gchar *j;
@@ -237,11 +237,11 @@ static gunichar parse_shortcut(const gchar *label, gboolean allow_shortcut,
                     *j = *(j+1);
 
                 ++i;
-                escape = TRUE;
+                escape = true;
             }
         } while (escape);
 
-        if (allow_shortcut && i != NULL) {
+        if (allow_shortcut && i != nullptr) {
             /* there is an underscore in the string */
 
             /* you have to use a printable ascii character for shortcuts
@@ -250,7 +250,7 @@ static gunichar parse_shortcut(const gchar *label, gboolean allow_shortcut,
             if (VALID_SHORTCUT(*(i+1))) {
                 shortcut = g_unichar_tolower(g_utf8_get_char(i+1));
                 *position = i - *strippedlabel;
-                *always_show = TRUE;
+                *always_show = true;
 
                 /* remove the '_' from the string */
                 for (; *i != '\0'; ++i)
@@ -290,7 +290,7 @@ static void parse_menu_item(xmlNodePtr node, gpointer data)
 
         if (obt_xml_attr_string_unstripped(node, "label", &label)) {
             xmlNodePtr c;
-            GSList *acts = NULL;
+            GSList *acts = nullptr;
 
             c = obt_xml_find_node(node->children, "action");
             while (c) {
@@ -299,7 +299,7 @@ static void parse_menu_item(xmlNodePtr node, gpointer data)
                     acts = g_slist_append(acts, action);
                 c = obt_xml_find_node(c->next, "action");
             }
-            e = menu_add_normal(state->parent, -1, label, acts, TRUE);
+            e = menu_add_normal(state->parent, -1, label, acts, true);
             
             if (config_menu_show_icons &&
                 obt_xml_attr_string(node, "icon", &icon))
@@ -324,7 +324,7 @@ static void parse_menu_separator(xmlNodePtr node, gpointer data)
         gchar *label;
 
         if (!obt_xml_attr_string_unstripped(node, "label", &label))
-            label = NULL;
+            label = nullptr;
 
         menu_add_separator(state->parent, -1, label);
         g_free(label);
@@ -334,7 +334,7 @@ static void parse_menu_separator(xmlNodePtr node, gpointer data)
 static void parse_menu(xmlNodePtr node, gpointer data)
 {
     ObMenuParseState *state = data;
-    gchar *name = NULL, *title = NULL, *script = NULL;
+    gchar *name = nullptr, *title = nullptr, *script = nullptr;
     ObMenu *menu;
     ObMenuEntry *e;
     gchar *icon;
@@ -346,7 +346,7 @@ static void parse_menu(xmlNodePtr node, gpointer data)
         if (!obt_xml_attr_string_unstripped(node, "label", &title))
             goto parse_menu_fail;
 
-        if ((menu = menu_new(name, title, TRUE, NULL))) {
+        if ((menu = menu_new(name, title, true, nullptr))) {
             menu->pipe_creator = state->pipe_creator;
             if (obt_xml_attr_string(node, "execute", &script)) {
                 menu->execute = obt_paths_expand_tilde(script);
@@ -383,7 +383,7 @@ parse_menu_fail:
 }
 
 ObMenu* menu_new(const gchar *name, const gchar *title,
-                 gboolean allow_shortcut_selection, gpointer data)
+                 bool allow_shortcut_selection, gpointer data)
 {
     ObMenu *self;
 
@@ -452,14 +452,14 @@ void menu_free(ObMenu *menu)
 
 static gboolean menu_hide_delay_func(gpointer data)
 {
-    menu_can_hide = TRUE;
+    menu_can_hide = true;
     menu_timeout_id = 0;
 
-    return FALSE; /* no repeat */
+    return false; /* no repeat */
 }
 
 void menu_show(gchar *name, const GravityPoint *pos, gint monitor,
-               gboolean mouse, gboolean user_positioned, ObClient *client)
+               bool mouse, bool user_positioned, ObClient *client)
 {
     ObMenu *self;
     ObMenuFrame *frame;
@@ -491,7 +491,7 @@ void menu_show(gchar *name, const GravityPoint *pos, gint monitor,
             while (it) {
                 ObMenuEntryFrame *e = it->data;
                 if (e->entry->type == OB_MENU_ENTRY_TYPE_NORMAL) {
-                    menu_frame_select(frame, e, FALSE);
+                    menu_frame_select(frame, e, false);
                     break;
                 } else if (e->entry->type == OB_MENU_ENTRY_TYPE_SEPARATOR)
                     it = g_list_next(it);
@@ -502,19 +502,19 @@ void menu_show(gchar *name, const GravityPoint *pos, gint monitor,
 
         /* reset the hide timer */
         if (!mouse)
-            menu_can_hide = TRUE;
+            menu_can_hide = true;
         else {
-            menu_can_hide = FALSE;
+            menu_can_hide = false;
             g_clear_handle_id(&menu_timeout_id, g_source_remove);
             menu_timeout_id = g_timeout_add_full(G_PRIORITY_DEFAULT,
                                                  config_menu_hide_delay,
                                                  menu_hide_delay_func,
-                                                 NULL, NULL);
+                                                 nullptr, nullptr);
         }
     }
 }
 
-gboolean menu_hide_delay_reached(void)
+bool menu_hide_delay_reached(void)
 {
     return menu_can_hide;
 }
@@ -522,7 +522,7 @@ gboolean menu_hide_delay_reached(void)
 void menu_hide_delay_reset(void)
 {
     g_clear_handle_id(&menu_timeout_id, g_source_remove);
-    menu_hide_delay_func(NULL);
+    menu_hide_delay_func(nullptr);
 }
 
 static void menu_entry_free(ObMenuEntry *self)
@@ -558,7 +558,7 @@ static ObMenuEntry* menu_entry_new(ObMenu *menu, ObMenuEntryType type, gint id)
 
     switch (type) {
     case OB_MENU_ENTRY_TYPE_NORMAL:
-        self->data.normal.enabled = TRUE;
+        self->data.normal.enabled = true;
         break;
     case OB_MENU_ENTRY_TYPE_SUBMENU:
     case OB_MENU_ENTRY_TYPE_SEPARATOR:
@@ -570,7 +570,7 @@ static ObMenuEntry* menu_entry_new(ObMenu *menu, ObMenuEntryType type, gint id)
 
 void menu_entry_ref(ObMenuEntry *self)
 {
-    g_return_if_fail(self != NULL);
+    g_return_if_fail(self != nullptr);
     g_rc_box_acquire(self);
 }
 
@@ -606,7 +606,7 @@ void menu_entry_remove(ObMenuEntry *self)
 }
 
 ObMenuEntry* menu_add_normal(ObMenu *self, gint id, const gchar *label,
-                             GSList *actions, gboolean allow_shortcut)
+                             GSList *actions, bool allow_shortcut)
 {
     ObMenuEntry *e;
 
@@ -649,7 +649,7 @@ ObMenuEntry* menu_add_separator(ObMenu *self, gint id, const gchar *label)
 
     e = menu_entry_new(self, OB_MENU_ENTRY_TYPE_SEPARATOR, id);
 
-    menu_entry_set_label(e, label, FALSE);
+    menu_entry_set_label(e, label, false);
 
     self->entries = g_list_append(self->entries, e);
     self->more_menu->entries = self->entries; /* keep it in sync */
@@ -694,7 +694,7 @@ void menu_set_place_func(ObMenu *self, ObMenuPlaceFunc func)
 
 ObMenuEntry* menu_find_entry_id(ObMenu *self, gint id)
 {
-    ObMenuEntry *ret = NULL;
+    ObMenuEntry *ret = nullptr;
     GList *it;
 
     for (it = self->entries; it; it = g_list_next(it)) {
@@ -721,7 +721,7 @@ void menu_find_submenus(ObMenu *self)
 }
 
 void menu_entry_set_label(ObMenuEntry *self, const gchar *label,
-                          gboolean allow_shortcut)
+                          bool allow_shortcut)
 {
     switch (self->type) {
     case OB_MENU_ENTRY_TYPE_SEPARATOR:
@@ -742,7 +742,7 @@ void menu_entry_set_label(ObMenuEntry *self, const gchar *label,
     }
 }
 
-void menu_show_all_shortcuts(ObMenu *self, gboolean show)
+void menu_show_all_shortcuts(ObMenu *self, bool show)
 {
     self->show_all_shortcuts = show;
 }

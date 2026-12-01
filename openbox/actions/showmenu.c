@@ -11,12 +11,12 @@ typedef struct {
     GravityPoint   position;
     ObPlaceMonitor monitor_type;
     gint           monitor;
-    gboolean       use_position;
+    bool       use_position;
 } Options;
 
 static gpointer setup_func(xmlNodePtr node);
 static void     free_func(gpointer options);
-static gboolean run_func(ObActionsData *data, gpointer options);
+static bool run_func(ObActionsData *data, gpointer options);
 
 void action_showmenu_startup(void)
 {
@@ -27,7 +27,7 @@ static gpointer setup_func(xmlNodePtr node)
 {
     xmlNodePtr n, c;
     Options *o;
-    gboolean x_pos_given = FALSE;
+    bool x_pos_given = false;
 
     o = g_new0(Options, 1);
     o->monitor = -1;
@@ -39,14 +39,14 @@ static gpointer setup_func(xmlNodePtr node)
         if ((c = obt_xml_find_node(n->children, "x"))) {
             if (!obt_xml_node_contains(c, "default")) {
                 config_parse_gravity_coord(c, &o->position.x);
-                x_pos_given = TRUE;
+                x_pos_given = true;
             }
         }
 
         if (x_pos_given && (c = obt_xml_find_node(n->children, "y"))) {
             if (!obt_xml_node_contains(c, "default")) {
                 config_parse_gravity_coord(c, &o->position.y);
-                o->use_position = TRUE;
+                o->use_position = true;
             }
         }
 
@@ -80,10 +80,10 @@ static void free_func(gpointer options)
 }
 
 /* Always return FALSE because its not interactive */
-static gboolean run_func(ObActionsData *data, gpointer options)
+static bool run_func(ObActionsData *data, gpointer options)
 {
     Options *o = options;
-    GravityPoint position = { { 0, }, };
+    GravityPoint position = {};
     gint monitor = -1;
 
     if (o->use_position) {
@@ -92,7 +92,7 @@ static gboolean run_func(ObActionsData *data, gpointer options)
         else switch (o->monitor_type) {
             case OB_PLACE_MONITOR_ANY:
             case OB_PLACE_MONITOR_PRIMARY:
-                monitor = screen_monitor_primary(FALSE);
+                monitor = screen_monitor_primary(false);
                 break;
             case OB_PLACE_MONITOR_MOUSE:
                 monitor = screen_monitor_pointer();
@@ -121,5 +121,5 @@ static gboolean run_func(ObActionsData *data, gpointer options)
         menu_show(o->name, &position, monitor,
                   data->button != 0, o->use_position, data->client);
 
-    return FALSE;
+    return false;
 }

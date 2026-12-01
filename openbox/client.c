@@ -64,12 +64,12 @@ typedef struct
     gpointer data;
 } ClientCallback;
 
-GList          *client_list             = NULL;
+GList          *client_list             = nullptr;
 
-static GSList  *client_destroy_notifies = NULL;
-static RrImage *client_default_icon     = NULL;
+static GSList  *client_destroy_notifies = nullptr;
+static RrImage *client_default_icon     = nullptr;
 
-static void client_get_all(ObClient *self, gboolean real);
+static void client_get_all(ObClient *self, bool real);
 static void client_get_startup_id(ObClient *self);
 static void client_get_session_ids(ObClient *self);
 static void client_save_app_rule_values(ObClient *self);
@@ -80,37 +80,37 @@ static void client_get_shaped(ObClient *self);
 static void client_get_colormap(ObClient *self);
 static void client_set_desktop_recursive(ObClient *self,
                                          guint target,
-                                         gboolean donthide,
-                                         gboolean dontraise);
+                                         bool donthide,
+                                         bool dontraise);
 static void client_change_allowed_actions(ObClient *self);
 static void client_change_state(ObClient *self);
 static void client_change_wm_state(ObClient *self);
 static void client_apply_startup_state(ObClient *self,
                                        gint x, gint y, gint w, gint h);
 static void client_restore_session_state(ObClient *self);
-static gboolean client_restore_session_stacking(ObClient *self);
+static bool client_restore_session_stacking(ObClient *self);
 static ObAppSettings *client_get_settings_state(ObClient *self);
 static void client_update_transient_tree(ObClient *self,
                                          ObGroup *oldgroup, ObGroup *newgroup,
-                                         gboolean oldgtran, gboolean newgtran,
+                                         bool oldgtran, bool newgtran,
                                          ObClient* oldparent,
                                          ObClient *newparent);
-static void client_present(ObClient *self, gboolean here, gboolean raise,
-                           gboolean unshade);
+static void client_present(ObClient *self, bool here, bool raise,
+                           bool unshade);
 static GSList *client_search_all_top_parents_internal(ObClient *self,
-                                                      gboolean bylayer,
+                                                      bool bylayer,
                                                       ObStackingLayer layer);
 static void client_call_notifies(ObClient *self, GSList *list);
-static void client_ping_event(ObClient *self, gboolean dead);
+static void client_ping_event(ObClient *self, bool dead);
 static void client_prompt_kill(ObClient *self);
-static gboolean client_can_steal_focus(ObClient *self,
-                                       gboolean allow_other_desktop,
-                                       gboolean request_from_user,
+static bool client_can_steal_focus(ObClient *self,
+                                       bool allow_other_desktop,
+                                       bool request_from_user,
                                        Time steal_time, Time launch_time);
 static void client_setup_default_decor_and_functions(ObClient *self);
 static void client_setup_decor_undecorated(ObClient *self);
 
-void client_startup(gboolean reconfig)
+void client_startup(bool reconfig)
 {
     client_default_icon = rr_image_new_from_data(
         ob_rr_icons, ob_rr_theme->def_win_icon,
@@ -121,10 +121,10 @@ void client_startup(gboolean reconfig)
     client_set_list();
 }
 
-void client_shutdown(gboolean reconfig)
+void client_shutdown(bool reconfig)
 {
     rr_image_unref(client_default_icon);
-    client_default_icon = NULL;
+    client_default_icon = nullptr;
 
     if (reconfig) return;
 }
@@ -190,7 +190,7 @@ void client_set_list(void)
         for (it = client_list; it; it = g_list_next(it), ++win_it)
             *win_it = ((ObClient*)it->data)->window;
     } else
-        windows = NULL;
+        windows = nullptr;
 
     OBT_PROP_SETA32(obt_root(ob_screen), NET_CLIENT_LIST, WINDOW,
                     (gulong*)windows, size);
@@ -205,15 +205,15 @@ void client_manage(Window window, ObPrompt *prompt)
 {
     ObClient *self;
     XSetWindowAttributes attrib_set;
-    gboolean try_activate = FALSE;
-    gboolean do_activate;
+    bool try_activate = false;
+    bool do_activate;
     ObAppSettings *settings;
-    gboolean transient = FALSE;
+    bool transient = false;
     Rect place;
     Time launch_time;
     guint32 user_time;
-    gboolean obplaced;
-    gulong ignore_start = FALSE;
+    bool obplaced;
+    gulong ignore_start = false;
 
     ob_debug("Managing window: 0x%lx", window);
 
@@ -231,7 +231,7 @@ void client_manage(Window window, ObPrompt *prompt)
     self->obwin.type = OB_WINDOW_CLASS_CLIENT;
     self->window = window;
     self->prompt = prompt;
-    self->managed = TRUE;
+    self->managed = true;
 
     /* non-zero defaults */
     self->wmstate = WithdrawnState; /* make sure it gets updated first time */
@@ -239,7 +239,7 @@ void client_manage(Window window, ObPrompt *prompt)
     self->desktop = screen_num_desktops; /* always an invalid value */
 
     /* get all the stuff off the window */
-    client_get_all(self, TRUE);
+    client_get_all(self, true);
 
     ob_debug("Window type: %d", self->type);
     ob_debug("Window group: 0x%lx", self->group ? self->group->leader : 0UL);
@@ -278,7 +278,7 @@ void client_manage(Window window, ObPrompt *prompt)
 
     /* we've grabbed everything and set everything that we need to at mapping
        time now */
-    grab_server(FALSE);
+    grab_server(false);
 
     /* this needs to occur once we have a frame, since it sets a property on
        the frame */
@@ -320,10 +320,10 @@ void client_manage(Window window, ObPrompt *prompt)
         /* this checks for focus=false for the window */
         settings->focus != 0 &&
         focus_valid_target(self, self->desktop,
-                           FALSE, FALSE, TRUE, TRUE, FALSE, FALSE,
+                           false, false, true, true, false, false,
                            settings->focus == 1))
     {
-        try_activate = TRUE;
+        try_activate = true;
     }
 
     /* remove the client's border */
@@ -331,7 +331,7 @@ void client_manage(Window window, ObPrompt *prompt)
 
     /* adjust the frame to the client's size before showing or placing
        the window */
-    frame_adjust_area(self->frame, FALSE, TRUE, FALSE);
+    frame_adjust_area(self->frame, false, true, false);
     frame_adjust_client_area(self->frame);
 
     /* where the frame was placed is where the window was originally */
@@ -345,7 +345,7 @@ void client_manage(Window window, ObPrompt *prompt)
             (!!launch_time || settings->focus == 1),
             event_time(), launch_time);
     else
-        do_activate = FALSE;
+        do_activate = false;
 
     /* figure out placement for the window if the window is new */
     if (ob_state() == OB_STATE_RUNNING) {
@@ -377,7 +377,7 @@ void client_manage(Window window, ObPrompt *prompt)
         {
             Rect *r;
 
-            r = screen_area(self->desktop, SCREEN_AREA_ALL_MONITORS, NULL);
+            r = screen_area(self->desktop, SCREEN_AREA_ALL_MONITORS, nullptr);
             if (r->x || r->y) {
                 place.x = r->x;
                 place.y = r->y;
@@ -478,7 +478,7 @@ void client_manage(Window window, ObPrompt *prompt)
     OBT_PROP_SET32(self->window, NET_WM_DESKTOP, CARDINAL, self->desktop);
 
     /* grab mouse bindings before showing the window */
-    mouse_grab_for_client(self, TRUE);
+    mouse_grab_for_client(self, true);
 
     if (!config_focus_under_mouse)
         ignore_start = event_start_ignore_all_enters();
@@ -491,15 +491,15 @@ void client_manage(Window window, ObPrompt *prompt)
     /* activate/hilight/raise the window */
     if (try_activate) {
         if (do_activate) {
-            gboolean stacked = client_restore_session_stacking(self);
-            client_present(self, FALSE, !stacked, TRUE);
+            bool stacked = client_restore_session_stacking(self);
+            client_present(self, false, !stacked, true);
         }
         else {
             /* if the client isn't stealing focus, then hilite it so the user
                knows it is there, but don't do this if we're restoring from a
                session */
             if (!client_restore_session_stacking(self))
-                client_hilite(self, TRUE);
+                client_hilite(self, true);
         }
     }
     else {
@@ -548,7 +548,7 @@ ObClient *client_fake_manage(Window window)
     self->obwin.type = OB_WINDOW_CLASS_CLIENT;
     self->window = window;
 
-    client_get_all(self, FALSE);
+    client_get_all(self, false);
     /* per-app settings override stuff, and return the settings for other
        uses too. this returns a shallow copy that needs to be freed */
     settings = client_get_settings_state(self);
@@ -584,7 +584,7 @@ void client_unmanage(ObClient *self)
              self->window, self->frame->window,
              self->class, self->title ? self->title : "");
 
-    g_assert(self != NULL);
+    g_assert(self != nullptr);
 
     /* we dont want events no more. do this before hiding the frame so we
        don't generate more events */
@@ -601,9 +601,9 @@ void client_unmanage(ObClient *self)
     if (!config_focus_under_mouse)
         event_end_ignore_all_enters(ignore_start);
 
-    mouse_grab_for_client(self, FALSE);
+    mouse_grab_for_client(self, false);
 
-    self->managed = FALSE;
+    self->managed = false;
 
     /* remove the window from our save set, unless we are managing an internal
        ObPrompt window */
@@ -614,12 +614,12 @@ void client_unmanage(ObClient *self)
     focus_order_remove(self);
     if (client_focused(self)) {
         /* don't leave an invalid focus_client */
-        focus_client = NULL;
+        focus_client = nullptr;
     }
 
     /* if we're prompting to kill the client, close that */
     prompt_unref(self->kill_prompt);
-    self->kill_prompt = NULL;
+    self->kill_prompt = nullptr;
 
     client_list = g_list_remove(client_list, self);
     stacking_remove(self);
@@ -648,7 +648,7 @@ void client_unmanage(ObClient *self)
     /* remove from its group */
     if (self->group) {
         group_remove(self->group, self);
-        self->group = NULL;
+        self->group = nullptr;
     }
 
     /* restore the window's original geometry so it is not lost */
@@ -670,7 +670,7 @@ void client_unmanage(ObClient *self)
             }
         }
 
-        self->fullscreen = self->max_horz = self->max_vert = FALSE;
+        self->fullscreen = self->max_horz = self->max_vert = false;
         /* let it be moved and resized no matter what */
         self->functions = OB_CLIENT_FUNC_MOVE | OB_CLIENT_FUNC_RESIZE;
         self->decorations = 0; /* unmanaged windows have no decor */
@@ -684,7 +684,7 @@ void client_unmanage(ObClient *self)
     /* reparent the window out of the frame, and free the frame */
     frame_release_client(self->frame);
     frame_free(self->frame);
-    self->frame = NULL;
+    self->frame = nullptr;
 
     if (ob_state() != OB_STATE_EXITING) {
         /* these values should not be persisted across a window
@@ -747,20 +747,20 @@ void client_fake_unmanage(ObClient *self)
     g_free(self);
 }
 
-static gboolean client_can_steal_focus(ObClient *self,
-                                       gboolean allow_other_desktop,
-                                       gboolean request_from_user,
+static bool client_can_steal_focus(ObClient *self,
+                                       bool allow_other_desktop,
+                                       bool request_from_user,
                                        Time steal_time,
                                        Time launch_time)
 {
-    gboolean steal;
-    gboolean relative_focused;
+    bool steal;
+    bool relative_focused;
 
-    steal = TRUE;
+    steal = true;
 
-    relative_focused = (focus_client != NULL &&
-                        (client_search_focus_tree_full(self) != NULL ||
-                         client_search_focus_group_full(self) != NULL));
+    relative_focused = (focus_client != nullptr &&
+                        (client_search_focus_tree_full(self) != nullptr ||
+                         client_search_focus_group_full(self) != nullptr));
 
     /* This is focus stealing prevention */
     ob_debug("Want to focus window 0x%lx at time %lu "
@@ -836,13 +836,13 @@ static gboolean client_can_steal_focus(ObClient *self,
     if (!screen_compare_desktops(screen_desktop, self->desktop)) {
         /* must be allowed */
         if (!allow_other_desktop) {
-            steal = FALSE;
+            steal = false;
             ob_debug("Not focusing the window because its on another desktop");
         }
         /* if we don't know when the desktop changed, but request is from an
            application, don't let it change desktop on you */
         else if (!request_from_user) {
-            steal = FALSE;
+            steal = false;
             ob_debug("Not focusing the window because non-user request");
         }
     }
@@ -858,14 +858,14 @@ static gboolean client_can_steal_focus(ObClient *self,
             event_time_after(event_last_user_time,
                              steal_time - OB_EVENT_USER_TIME_DELAY))
         {
-            steal = FALSE;
+            steal = false;
             ob_debug("Not focusing the window because the user is "
                      "working in another window that is not its relative");
         }
         /* Don't move focus if it's not going to go to this window
            anyway */
         else if (client_focus_target(self) != self) {
-            steal = FALSE;
+            steal = false;
             ob_debug("Not focusing the window because another window "
                      "would get the focus anyway");
         }
@@ -874,7 +874,7 @@ static gboolean client_can_steal_focus(ObClient *self,
             /* If the new window is a transient (and its relatives aren't
                focused) */
             if (client_has_parent(self) && !relative_focused) {
-                steal = FALSE;
+                steal = false;
                 ob_debug("Not focusing the window because it is a "
                          "transient, and its relatives aren't focused");
             }
@@ -883,7 +883,7 @@ static gboolean client_can_steal_focus(ObClient *self,
             */
             else if (!(focus_client->can_focus || focus_client->focus_notify))
             {
-                steal = FALSE;
+                steal = false;
                 ob_debug("Not focusing the window because a globally "
                          "active client has focus");
             }
@@ -893,7 +893,7 @@ static gboolean client_can_steal_focus(ObClient *self,
                      !screen_compare_desktops(self->desktop, screen_desktop) &&
                      !relative_focused)
             {
-                steal = FALSE;
+                steal = false;
                 ob_debug("Not focusing the window because it is on "
                          "another desktop and no relatives are focused ");
             }
@@ -922,39 +922,39 @@ static ObAppSettings *client_get_settings_state(ObClient *self)
 
     for (it = config_per_app_settings; it; it = g_slist_next(it)) {
         ObAppSettings *app = it->data;
-        gboolean match = TRUE;
+        bool match = true;
 
-        g_assert(app->name != NULL || app->class != NULL ||
-                 app->role != NULL || app->title != NULL ||
-                 app->group_name != NULL || app->group_class != NULL ||
+        g_assert(app->name != nullptr || app->class != nullptr ||
+                 app->role != nullptr || app->title != nullptr ||
+                 app->group_name != nullptr || app->group_class != nullptr ||
                  (signed)app->type >= 0);
 
         if (app->name &&
-            !g_pattern_spec_match(app->name, strlen(self->name), self->name, NULL))
-            match = FALSE;
+            !g_pattern_spec_match(app->name, strlen(self->name), self->name, nullptr))
+            match = false;
         else if (app->group_name &&
             !g_pattern_spec_match(app->group_name,
-                                  strlen(self->group_name), self->group_name, NULL))
-            match = FALSE;
+                                  strlen(self->group_name), self->group_name, nullptr))
+            match = false;
         else if (app->class &&
                  !g_pattern_spec_match(app->class,
-                                       strlen(self->class), self->class, NULL))
-            match = FALSE;
+                                       strlen(self->class), self->class, nullptr))
+            match = false;
         else if (app->group_class &&
                  !g_pattern_spec_match(app->group_class,
                                        strlen(self->group_class), self->group_class,
-                                       NULL))
-            match = FALSE;
+                                       nullptr))
+            match = false;
         else if (app->role &&
                  !g_pattern_spec_match(app->role,
-                                       strlen(self->role), self->role, NULL))
-            match = FALSE;
+                                       strlen(self->role), self->role, nullptr))
+            match = false;
         else if (app->title &&
                  !g_pattern_spec_match(app->title,
-                                       strlen(self->title), self->title, NULL))
-            match = FALSE;
+                                       strlen(self->title), self->title, nullptr))
+            match = false;
         else if ((signed)app->type >= 0 && app->type != self->type) {
-            match = FALSE;
+            match = false;
         }
 
         if (match) {
@@ -994,16 +994,16 @@ static ObAppSettings *client_get_settings_state(ObClient *self)
     }
 
     if (settings->layer == -1) {
-        self->below = TRUE;
-        self->above = FALSE;
+        self->below = true;
+        self->above = false;
     }
     else if (settings->layer == 0) {
-        self->below = FALSE;
-        self->above = FALSE;
+        self->below = false;
+        self->above = false;
     }
     else if (settings->layer == 1) {
-        self->below = FALSE;
-        self->above = TRUE;
+        self->below = false;
+        self->above = true;
     }
     return settings;
 }
@@ -1053,14 +1053,14 @@ static void client_restore_session_state(ObClient *self)
     self->undecorated = self->session->undecorated;
 }
 
-static gboolean client_restore_session_stacking(ObClient *self)
+static bool client_restore_session_stacking(ObClient *self)
 {
     GList *it, *mypos;
 
-    if (!self->session) return FALSE;
+    if (!self->session) return false;
 
     mypos = g_list_find(session_saved_state, self->session);
-    if (!mypos) return FALSE;
+    if (!mypos) return false;
 
     /* start above me and look for the first client */
     for (it = g_list_previous(mypos); it; it = g_list_previous(it)) {
@@ -1072,14 +1072,14 @@ static gboolean client_restore_session_stacking(ObClient *self)
             if (c->session == it->data) {
                 stacking_below(CLIENT_AS_WINDOW(self),
                                CLIENT_AS_WINDOW(cit->data));
-                return TRUE;
+                return true;
             }
         }
     }
-    return FALSE;
+    return false;
 }
 
-void client_move_onscreen(ObClient *self, gboolean rude)
+void client_move_onscreen(ObClient *self, bool rude)
 {
     gint x = self->area.x;
     gint y = self->area.y;
@@ -1090,15 +1090,15 @@ void client_move_onscreen(ObClient *self, gboolean rude)
     }
 }
 
-gboolean client_find_onscreen(ObClient *self, gint *x, gint *y, gint w, gint h,
-                              gboolean rude)
+bool client_find_onscreen(ObClient *self, gint *x, gint *y, gint w, gint h,
+                              bool rude)
 {
     gint ox = *x, oy = *y;
-    gboolean rudel = rude, ruder = rude, rudet = rude, rudeb = rude;
+    bool rudel = rude, ruder = rude, rudet = rude, rudeb = rude;
     gint fw, fh;
     Rect desired;
     guint i;
-    gboolean found_mon;
+    bool found_mon;
 
     RECT_SET(desired, *x, *y, w, h);
     frame_rect_to_frame(self->frame, &desired);
@@ -1115,7 +1115,7 @@ gboolean client_find_onscreen(ObClient *self, gint *x, gint *y, gint w, gint h,
     if (!rude) {
         Point oldtl, oldtr, oldbl, oldbr;
         Point newtl, newtr, newbl, newbr;
-        gboolean stationary_l, stationary_r, stationary_t, stationary_b;
+        bool stationary_l, stationary_r, stationary_t, stationary_b;
 
         POINT_SET(oldtl, self->frame->area.x, self->frame->area.y);
         POINT_SET(oldbr, self->frame->area.x + self->frame->area.width - 1,
@@ -1136,16 +1136,16 @@ gboolean client_find_onscreen(ObClient *self, gint *x, gint *y, gint w, gint h,
 
         /* if left edge is growing and didnt move right edge */
         if (stationary_r && newtl.x < oldtl.x)
-            rudel = TRUE;
+            rudel = true;
         /* if right edge is growing and didnt move left edge */
         if (stationary_l && newtr.x > oldtr.x)
-            ruder = TRUE;
+            ruder = true;
         /* if top edge is growing and didnt move bottom edge */
         if (stationary_b && newtl.y < oldtl.y)
-            rudet = TRUE;
+            rudet = true;
         /* if bottom edge is growing and didnt move top edge */
         if (stationary_t && newbl.y > oldbl.y)
-            rudeb = TRUE;
+            rudeb = true;
     }
 
     /* we iterate through every monitor that the window is at least partially
@@ -1153,7 +1153,7 @@ gboolean client_find_onscreen(ObClient *self, gint *x, gint *y, gint w, gint h,
 
        if the window does not appear on any monitors, then use the first one
     */
-    found_mon = FALSE;
+    found_mon = false;
     for (i = 0; i < screen_num_monitors; ++i) {
         Rect *a;
 
@@ -1163,9 +1163,9 @@ gboolean client_find_onscreen(ObClient *self, gint *x, gint *y, gint w, gint h,
 
             /* the window is not inside any monitor! so just use the first
                one */
-            a = screen_area(self->desktop, 0, NULL);
+            a = screen_area(self->desktop, 0, nullptr);
         } else {
-            found_mon = TRUE;
+            found_mon = true;
             a = screen_area(self->desktop, SCREEN_AREA_ONE_MONITOR, &desired);
         }
 
@@ -1210,7 +1210,7 @@ gboolean client_find_onscreen(ObClient *self, gint *x, gint *y, gint w, gint h,
     return ox != *x || oy != *y;
 }
 
-static void client_get_all(ObClient *self, gboolean real)
+static void client_get_all(ObClient *self, bool real)
 {
     /* this is needed for the frame to set itself up */
     client_get_area(self);
@@ -1309,7 +1309,7 @@ static void client_get_desktop(ObClient *self)
         ob_debug("client requested desktop 0x%x", self->desktop);
     } else {
         GSList *it;
-        gboolean first = TRUE;
+        bool first = true;
         guint all = screen_num_desktops; /* not a valid value */
 
         /* if they are all on one desktop, then open it on the
@@ -1321,7 +1321,7 @@ static void client_get_desktop(ObClient *self)
 
             if (first) {
                 all = c->desktop;
-                first = FALSE;
+                first = false;
             }
             else if (all != c->desktop)
                 all = screen_num_desktops; /* make it invalid */
@@ -1358,29 +1358,29 @@ static void client_get_state(ObClient *self)
         gulong i;
         for (i = 0; i < num; ++i) {
             if (state[i] == OBT_PROP_ATOM(NET_WM_STATE_MODAL))
-                self->modal = TRUE;
+                self->modal = true;
             else if (state[i] == OBT_PROP_ATOM(NET_WM_STATE_SHADED))
-                self->shaded = TRUE;
+                self->shaded = true;
             else if (state[i] == OBT_PROP_ATOM(NET_WM_STATE_HIDDEN))
-                self->iconic = TRUE;
+                self->iconic = true;
             else if (state[i] == OBT_PROP_ATOM(NET_WM_STATE_SKIP_TASKBAR))
-                self->skip_taskbar = TRUE;
+                self->skip_taskbar = true;
             else if (state[i] == OBT_PROP_ATOM(NET_WM_STATE_SKIP_PAGER))
-                self->skip_pager = TRUE;
+                self->skip_pager = true;
             else if (state[i] == OBT_PROP_ATOM(NET_WM_STATE_FULLSCREEN))
-                self->fullscreen = TRUE;
+                self->fullscreen = true;
             else if (state[i] == OBT_PROP_ATOM(NET_WM_STATE_MAXIMIZED_VERT))
-                self->max_vert = TRUE;
+                self->max_vert = true;
             else if (state[i] == OBT_PROP_ATOM(NET_WM_STATE_MAXIMIZED_HORZ))
-                self->max_horz = TRUE;
+                self->max_horz = true;
             else if (state[i] == OBT_PROP_ATOM(NET_WM_STATE_ABOVE))
-                self->above = TRUE;
+                self->above = true;
             else if (state[i] == OBT_PROP_ATOM(NET_WM_STATE_BELOW))
-                self->below = TRUE;
+                self->below = true;
             else if (state[i] == OBT_PROP_ATOM(NET_WM_STATE_DEMANDS_ATTENTION))
-                self->demands_attention = TRUE;
+                self->demands_attention = true;
             else if (state[i] == OBT_PROP_ATOM(OB_WM_STATE_UNDECORATED))
-                self->undecorated = TRUE;
+                self->undecorated = true;
         }
 
         g_free(state);
@@ -1389,8 +1389,8 @@ static void client_get_state(ObClient *self)
 
 static void client_get_shaped(ObClient *self)
 {
-    self->shaped = FALSE;
-    self->shaped_input = FALSE;
+    self->shaped = false;
+    self->shaped_input = false;
 #ifdef SHAPE
     if (obt_display_extension_shape) {
         gint foo;
@@ -1413,9 +1413,9 @@ static void client_get_shaped(ObClient *self)
                                input_rect->height == self->area.height &&
                                /* openbox sets the border width of client windows to 0 */
                                input_rect->x == 0 && input_rect->y == 0) {
-                self->shaped_input = FALSE;
+                self->shaped_input = false;
             } else {
-                self->shaped_input = TRUE;
+                self->shaped_input = true;
             }
             XFree(input_rect);
         }
@@ -1427,8 +1427,8 @@ static void client_get_shaped(ObClient *self)
 void client_update_transient_for(ObClient *self)
 {
     Window t = None;
-    ObClient *target = NULL;
-    gboolean trangroup = FALSE;
+    ObClient *target = nullptr;
+    bool trangroup = false;
 
     if (XGetTransientForHint(obt_display, self->window, &t)) {
         if (t != self->window) { /* can't be transient to itself! */
@@ -1446,9 +1446,9 @@ void client_update_transient_for(ObClient *self)
            applications from time have done this to specify transient for
            their group */
         if (!target && self->group && t == obt_root(ob_screen))
-            trangroup = TRUE;
+            trangroup = true;
     } else if (self->group && self->transient)
-        trangroup = TRUE;
+        trangroup = true;
 
     client_update_transient_tree(self, self->group, self->group,
                                  self->transient_for_group, trangroup,
@@ -1459,12 +1459,12 @@ void client_update_transient_for(ObClient *self)
 
 static void client_update_transient_tree(ObClient *self,
                                          ObGroup *oldgroup, ObGroup *newgroup,
-                                         gboolean oldgtran, gboolean newgtran,
+                                         bool oldgtran, bool newgtran,
                                          ObClient* oldparent,
                                          ObClient *newparent)
 {
     GSList *it, *next;
-    GSList *direct_transients = NULL;
+    GSList *direct_transients = nullptr;
     ObClient *c;
 
     g_assert(!oldgtran || oldgroup);
@@ -1574,7 +1574,7 @@ static void client_update_transient_tree(ObClient *self,
         client_update_transient_tree(c, c->group, c->group,
                                      c->transient_for_group,
                                      c->transient_for_group,
-                                     NULL, self);
+                                     nullptr, self);
     }
     g_slist_free(direct_transients);
 }
@@ -1604,7 +1604,7 @@ void client_get_type_and_transientness(ObClient *self)
     Window t;
 
     self->type = -1;
-    self->transient = FALSE;
+    self->transient = false;
 
     if (OBT_PROP_GETA32(self->window, NET_WM_WINDOW_TYPE, ATOM, &val, &num)) {
         /* use the first value that we know about in the array */
@@ -1641,7 +1641,7 @@ void client_get_type_and_transientness(ObClient *self)
     }
 
     if (XGetTransientForHint(obt_display, self->window, &t))
-        self->transient = TRUE;
+        self->transient = true;
 
     if (self->type == (ObClientType) -1) {
         /*the window type hint was not set, which means we either classify
@@ -1659,7 +1659,7 @@ void client_get_type_and_transientness(ObClient *self)
         self->type == OB_CLIENT_TYPE_MENU ||
         self->type == OB_CLIENT_TYPE_UTILITY)
     {
-        self->transient = TRUE;
+        self->transient = true;
     }
 }
 
@@ -1668,28 +1668,28 @@ void client_update_protocols(ObClient *self)
     guint32 *proto;
     guint num_ret, i;
 
-    self->focus_notify = FALSE;
-    self->delete_window = FALSE;
+    self->focus_notify = false;
+    self->delete_window = false;
 
     if (OBT_PROP_GETA32(self->window, WM_PROTOCOLS, ATOM, &proto, &num_ret)) {
         for (i = 0; i < num_ret; ++i) {
             if (proto[i] == OBT_PROP_ATOM(WM_DELETE_WINDOW))
                 /* this means we can request the window to close */
-                self->delete_window = TRUE;
+                self->delete_window = true;
             else if (proto[i] == OBT_PROP_ATOM(WM_TAKE_FOCUS))
                 /* if this protocol is requested, then the window will be
                    notified whenever we want it to receive focus */
-                self->focus_notify = TRUE;
+                self->focus_notify = true;
             else if (proto[i] == OBT_PROP_ATOM(NET_WM_PING))
                 /* if this protocol is requested, then the window will allow
                    pings to determine if it is still alive */
-                self->ping = TRUE;
+                self->ping = true;
 #ifdef SYNC
             else if (proto[i] == OBT_PROP_ATOM(NET_WM_SYNC_REQUEST))
                 /* if this protocol is requested, then resizing the
                    window will be synchronized between the frame and the
                    client */
-                self->sync_request = TRUE;
+                self->sync_request = true;
 #endif
         }
         g_free(proto);
@@ -1730,9 +1730,9 @@ void client_update_colormap(ObClient *self, Colormap colormap)
     ob_debug("Setting client %s colormap: 0x%lx", self->title, colormap);
 
     if (client_focused(self)) {
-        screen_install_colormap(self, FALSE); /* uninstall old one */
+        screen_install_colormap(self, false); /* uninstall old one */
         self->colormap = colormap;
-        screen_install_colormap(self, TRUE); /* install new one */
+        screen_install_colormap(self, true); /* install new one */
     } else
         self->colormap = colormap;
 }
@@ -1975,7 +1975,7 @@ static void client_setup_decor_undecorated(ObClient *self)
                               OB_FRAME_DECOR_BORDER : 0);
 }
 
-void client_setup_decor_and_functions(ObClient *self, gboolean reconfig)
+void client_setup_decor_and_functions(ObClient *self, bool reconfig)
 {
     client_setup_default_decor_and_functions(self);
 
@@ -2006,7 +2006,7 @@ void client_setup_decor_and_functions(ObClient *self, gboolean reconfig)
 
     if (reconfig)
         /* reconfigure to make sure decorations are updated */
-        client_reconfigure(self, FALSE);
+        client_reconfigure(self, false);
 }
 
 static void client_change_allowed_actions(ObClient *self)
@@ -2050,17 +2050,17 @@ static void client_change_allowed_actions(ObClient *self)
     */
 
     if (!(self->functions & OB_CLIENT_FUNC_SHADE) && self->shaded) {
-        if (self->frame) client_shade(self, FALSE);
-        else self->shaded = FALSE;
+        if (self->frame) client_shade(self, false);
+        else self->shaded = false;
     }
     if (!(self->functions & OB_CLIENT_FUNC_FULLSCREEN) && self->fullscreen) {
-        if (self->frame) client_fullscreen(self, FALSE);
-        else self->fullscreen = FALSE;
+        if (self->frame) client_fullscreen(self, false);
+        else self->fullscreen = false;
     }
     if (!(self->functions & OB_CLIENT_FUNC_MAXIMIZE) && (self->max_horz ||
                                                          self->max_vert)) {
-        if (self->frame) client_maximize(self, FALSE, 0);
-        else self->max_vert = self->max_horz = FALSE;
+        if (self->frame) client_maximize(self, false, 0);
+        else self->max_vert = self->max_horz = false;
     }
 }
 
@@ -2069,26 +2069,26 @@ void client_update_wmhints(ObClient *self)
     XWMHints *hints;
 
     /* assume a window takes input if it doesn't specify */
-    self->can_focus = TRUE;
+    self->can_focus = true;
 
-    if ((hints = XGetWMHints(obt_display, self->window)) != NULL) {
-        gboolean ur;
+    if ((hints = XGetWMHints(obt_display, self->window)) != nullptr) {
+        bool ur;
 
         if (hints->flags & InputHint)
             self->can_focus = hints->input;
 
         /* only do this when first managing the window *AND* when we aren't
            starting up! */
-        if (ob_state() != OB_STATE_STARTING && self->frame == NULL)
+        if (ob_state() != OB_STATE_STARTING && self->frame == nullptr)
             if (hints->flags & StateHint)
                 self->iconic = hints->initial_state == IconicState;
 
         ur = self->urgent;
         self->urgent = (hints->flags & XUrgencyHint);
         if (self->urgent && !ur)
-            client_hilite(self, TRUE);
+            client_hilite(self, true);
         else if (!self->urgent && ur && self->demands_attention)
-            client_hilite(self, FALSE);
+            client_hilite(self, false);
 
         if (!(hints->flags & WindowGroupHint))
             hints->window_group = None;
@@ -2102,7 +2102,7 @@ void client_update_wmhints(ObClient *self)
             /* remove from the old group if there was one */
             if (self->group) {
                 group_remove(self->group, self);
-                self->group = NULL;
+                self->group = nullptr;
             }
 
             /* add ourself to the group if we have one */
@@ -2138,7 +2138,7 @@ void client_update_wmhints(ObClient *self)
                updated.
             */
             if (self->transient &&
-                ((self->parents == NULL && oldgroup == NULL) ||
+                ((self->parents == nullptr && oldgroup == nullptr) ||
                  (self->transient_for_group && !self->group)))
                 client_update_transient_for(self);
         }
@@ -2150,13 +2150,13 @@ void client_update_wmhints(ObClient *self)
         XFree(hints);
     }
 
-    focus_cycle_addremove(self, TRUE);
+    focus_cycle_addremove(self, true);
 }
 
 void client_update_title(ObClient *self)
 {
-    gchar *data = NULL;
-    gchar *visible = NULL;
+    gchar *data = nullptr;
+    gchar *visible = nullptr;
 
     g_free(self->original_title);
 
@@ -2207,7 +2207,7 @@ void client_update_title(ObClient *self)
         frame_adjust_title(self->frame);
 
     /* update the icon title */
-    data = NULL;
+    data = nullptr;
 
     /* try netwm */
     if (!OBT_PROP_GETS_UTF8(self->window, NET_WM_ICON_NAME, &data))
@@ -2242,14 +2242,14 @@ void client_update_strut(ObClient *self)
 {
     guint num;
     guint32 *data;
-    gboolean got = FALSE;
+    bool got = false;
     StrutPartial strut;
 
     if (OBT_PROP_GETA32(self->window, NET_WM_STRUT_PARTIAL, CARDINAL,
                         &data, &num))
     {
         if (num == 12) {
-            got = TRUE;
+            got = true;
             STRUT_PARTIAL_SET(strut,
                               data[0], data[2], data[1], data[3],
                               data[4], data[5], data[8], data[9],
@@ -2263,7 +2263,7 @@ void client_update_strut(ObClient *self)
         if (num == 4) {
             const Rect *a;
 
-            got = TRUE;
+            got = true;
 
             /* use the screen's width/height */
             a = screen_physical_area_all_monitors();
@@ -2299,12 +2299,12 @@ void client_update_icons(ObClient *self)
     guint w, h, i, j;
     RrImage *img;
 
-    img = NULL;
+    img = nullptr;
 
     /* grab the server, because we might be setting the window's icon and
        we don't want them to set it in between and we overwrite their own
        icon */
-    grab_server(TRUE);
+    grab_server(true);
 
     if (OBT_PROP_GETA32(self->window, NET_WM_ICON, CARDINAL, &data, &num)) {
         /* figure out how many valid icons are in here */
@@ -2347,12 +2347,12 @@ void client_update_icons(ObClient *self)
         if ((hints = XGetWMHints(obt_display, self->window))) {
             if (hints->flags & IconPixmapHint) {
                 cairo_surface_t *xicon;
-                obt_display_ignore_errors(TRUE);
+                obt_display_ignore_errors(true);
                 xicon = rr_pixmap_to_surface(ob_rr_inst,
                                              hints->icon_pixmap,
                                              (hints->flags & IconMaskHint ?
                                               hints->icon_mask : None));
-                obt_display_ignore_errors(FALSE);
+                obt_display_ignore_errors(false);
 
                 if (xicon) {
                     if (!img)
@@ -2401,7 +2401,7 @@ void client_update_icons(ObClient *self)
            we'll get the property change any second */
         frame_adjust_icon(self->frame);
 
-    grab_server(FALSE);
+    grab_server(false);
 }
 
 void client_update_icon_geometry(ObClient *self)
@@ -2425,7 +2425,7 @@ void client_update_icon_geometry(ObClient *self)
 static void client_get_session_ids(ObClient *self)
 {
     guint32 leader;
-    gboolean got;
+    bool got;
     gchar *s;
     gchar **ss;
 
@@ -2451,15 +2451,15 @@ static void client_get_session_ids(ObClient *self)
         g_strfreev(ss);
     }
 
-    if (self->name == NULL) self->name = g_strdup("");
-    if (self->class == NULL) self->class = g_strdup("");
+    if (self->name == nullptr) self->name = g_strdup("");
+    if (self->class == nullptr) self->class = g_strdup("");
 
     /* get the WM_CLASS (name and class) from the group leader. make them "" if
        they are not provided */
     if (leader)
         got = OBT_PROP_GETSS_TYPE(leader, WM_CLASS, STRING_NO_CC, &ss);
     else
-        got = FALSE;
+        got = false;
 
     if (got) {
         if (ss[0]) {
@@ -2470,8 +2470,8 @@ static void client_get_session_ids(ObClient *self)
         g_strfreev(ss);
     }
 
-    if (self->group_name == NULL) self->group_name = g_strdup("");
-    if (self->group_class == NULL) self->group_class = g_strdup("");
+    if (self->group_name == nullptr) self->group_name = g_strdup("");
+    if (self->group_class == nullptr) self->group_class = g_strdup("");
 
     /* get the WM_WINDOW_ROLE. make it "" if it is not provided */
     got = OBT_PROP_GETS_XPCS(self->window, WM_WINDOW_ROLE, &s);
@@ -2482,7 +2482,7 @@ static void client_get_session_ids(ObClient *self)
         self->role = g_strdup("");
 
     /* get the WM_COMMAND */
-    got = FALSE;
+    got = false;
 
     if (leader)
         got = OBT_PROP_GETSS(leader, WM_COMMAND, &ss);
@@ -2491,15 +2491,15 @@ static void client_get_session_ids(ObClient *self)
 
     if (got) {
         /* merge/mash them all together */
-        gchar *merge = NULL;
+        gchar *merge = nullptr;
         gint i;
 
         for (i = 0; ss[i]; ++i) {
             gchar *tmp = merge;
             if (merge)
-                merge = g_strconcat(merge, ss[i], NULL);
+                merge = g_strconcat(merge, ss[i], nullptr);
             else
-                merge = g_strconcat(ss[i], NULL);
+                merge = g_strconcat(ss[i], nullptr);
             g_free(tmp);
         }
         g_strfreev(ss);
@@ -2508,7 +2508,7 @@ static void client_get_session_ids(ObClient *self)
     }
 
     /* get the WM_CLIENT_MACHINE */
-    got = FALSE;
+    got = false;
     if (leader)
         got = OBT_PROP_GETS(leader, WM_CLIENT_MACHINE, &s);
     if (!got)
@@ -2642,7 +2642,7 @@ ObClient *client_search_focus_tree(ObClient *self)
         if (client_focused(it->data)) return it->data;
         if ((ret = client_search_focus_tree(it->data))) return ret;
     }
-    return NULL;
+    return nullptr;
 }
 
 ObClient *client_search_focus_tree_full(ObClient *self)
@@ -2655,7 +2655,7 @@ ObClient *client_search_focus_tree_full(ObClient *self)
             if ((c = client_search_focus_tree_full(c))) return c;
         }
 
-        return NULL;
+        return nullptr;
     }
     else {
         /* this function checks the whole tree, the client_search_focus_tree
@@ -2679,20 +2679,20 @@ ObClient *client_search_focus_group_full(ObClient *self)
         }
     } else
         if (client_focused(self)) return self;
-    return NULL;
+    return nullptr;
 }
 
-gboolean client_has_parent(ObClient *self)
+bool client_has_parent(ObClient *self)
 {
-    return self->parents != NULL;
+    return self->parents != nullptr;
 }
 
-gboolean client_has_children(ObClient *self)
+bool client_has_children(ObClient *self)
 {
-    return self->transients != NULL;
+    return self->transients != nullptr;
 }
 
-gboolean client_is_oldfullscreen(const ObClient *self,
+bool client_is_oldfullscreen(const ObClient *self,
                                  const Rect *area)
 {
     const Rect *monitor, *allmonitors;
@@ -2701,7 +2701,7 @@ gboolean client_is_oldfullscreen(const ObClient *self,
        But not for maximized windows.
     */
 
-    if (self->decorations || self->max_horz || self->max_vert) return FALSE;
+    if (self->decorations || self->max_horz || self->max_vert) return false;
 
     monitor = screen_physical_area_monitor(screen_find_monitor(area));
     allmonitors = screen_physical_area_all_monitors();
@@ -2755,7 +2755,7 @@ static void client_calc_layer_recursive(ObClient *self, ObClient *orig,
     }
 
     /* we've been restacked */
-    self->visited = TRUE;
+    self->visited = true;
 
     for (it = self->transients; it; it = g_slist_next(it))
         client_calc_layer_recursive(it->data, orig,
@@ -2796,7 +2796,7 @@ void client_calc_layer(ObClient *self)
     for (; it; it = g_list_next(it)) {
         if (window_layer(it->data) < OB_STACKING_LAYER_FULLSCREEN) break;
         else if (WINDOW_IS_CLIENT(it->data))
-            WINDOW_AS_CLIENT(it->data)->visited = FALSE;
+            WINDOW_AS_CLIENT(it->data)->visited = false;
     }
 
     fs_end = it;
@@ -2813,21 +2813,21 @@ void client_calc_layer(ObClient *self)
     g_list_free(list);
 }
 
-gboolean client_should_show(ObClient *self)
+bool client_should_show(ObClient *self)
 {
     if (self->iconic)
-        return FALSE;
+        return false;
     if (client_normal(self) && screen_showing_desktop())
-        return FALSE;
+        return false;
     if (self->desktop == screen_desktop || self->desktop == DESKTOP_ALL)
-        return TRUE;
+        return true;
 
-    return FALSE;
+    return false;
 }
 
-gboolean client_show(ObClient *self)
+bool client_show(ObClient *self)
 {
-    gboolean show = FALSE;
+    bool show = false;
 
     if (client_should_show(self)) {
         /* replay pending pointer event before showing the window, in case it
@@ -2835,7 +2835,7 @@ gboolean client_show(ObClient *self)
         mouse_replay_pointer();
 
         frame_show(self->frame);
-        show = TRUE;
+        show = true;
 
         /* According to the ICCCM (sec 4.1.3.1) when a window is not visible,
            it needs to be in IconicState. This includes when it is on another
@@ -2846,9 +2846,9 @@ gboolean client_show(ObClient *self)
     return show;
 }
 
-gboolean client_hide(ObClient *self)
+bool client_hide(ObClient *self)
 {
-    gboolean hide = FALSE;
+    bool hide = false;
 
     if (!client_should_show(self)) {
         /* We don't need to ignore enter events here.
@@ -2869,7 +2869,7 @@ gboolean client_hide(ObClient *self)
         mouse_replay_pointer();
 
         frame_hide(self->frame);
-        hide = TRUE;
+        hide = true;
 
         /* According to the ICCCM (sec 4.1.3.1) when a window is not visible,
            it needs to be in IconicState. This includes when it is on another
@@ -2886,26 +2886,26 @@ void client_showhide(ObClient *self)
         client_hide(self);
 }
 
-gboolean client_normal(ObClient *self) {
+bool client_normal(ObClient *self) {
     return ! (self->type == OB_CLIENT_TYPE_DESKTOP ||
               self->type == OB_CLIENT_TYPE_DOCK ||
               self->type == OB_CLIENT_TYPE_SPLASH);
 }
 
-gboolean client_helper(ObClient *self)
+bool client_helper(ObClient *self)
 {
     return (self->type == OB_CLIENT_TYPE_UTILITY ||
             self->type == OB_CLIENT_TYPE_MENU ||
             self->type == OB_CLIENT_TYPE_TOOLBAR);
 }
 
-gboolean client_occupies_space(ObClient *self)
+bool client_occupies_space(ObClient *self)
 {
     return !(self->type == OB_CLIENT_TYPE_DESKTOP ||
              self->type == OB_CLIENT_TYPE_SPLASH);
 }
 
-gboolean client_mouse_focusable(ObClient *self)
+bool client_mouse_focusable(ObClient *self)
 {
     return !(self->type == OB_CLIENT_TYPE_MENU ||
              self->type == OB_CLIENT_TYPE_TOOLBAR ||
@@ -2913,7 +2913,7 @@ gboolean client_mouse_focusable(ObClient *self)
              self->type == OB_CLIENT_TYPE_DOCK);
 }
 
-gboolean client_enter_focusable(ObClient *self)
+bool client_enter_focusable(ObClient *self)
 {
     /* you can focus desktops but it shouldn't on enter */
     return (client_mouse_focusable(self) &&
@@ -2924,20 +2924,20 @@ static void client_apply_startup_state(ObClient *self,
                                        gint x, gint y, gint w, gint h)
 {
     /* save the states that we are going to apply */
-    gboolean iconic = self->iconic;
-    gboolean fullscreen = self->fullscreen;
-    gboolean undecorated = self->undecorated;
-    gboolean shaded = self->shaded;
-    gboolean demands_attention = self->demands_attention;
-    gboolean max_horz = self->max_horz;
-    gboolean max_vert = self->max_vert;
+    bool iconic = self->iconic;
+    bool fullscreen = self->fullscreen;
+    bool undecorated = self->undecorated;
+    bool shaded = self->shaded;
+    bool demands_attention = self->demands_attention;
+    bool max_horz = self->max_horz;
+    bool max_vert = self->max_vert;
     Rect oldarea;
     gint l;
 
     /* turn them all off in the client, so they won't affect the window
        being placed */
     self->iconic = self->fullscreen = self->undecorated = self->shaded =
-        self->demands_attention = self->max_horz = self->max_vert = FALSE;
+        self->demands_attention = self->max_horz = self->max_vert = false;
 
     /* move the client to its placed position, or it it's already there,
        generate a ConfigureNotify telling the client where it is.
@@ -2948,7 +2948,7 @@ static void client_apply_startup_state(ObClient *self,
        do this before applying the states so they have the correct
        pre-max/pre-fullscreen values
     */
-    client_try_configure(self, &x, &y, &w, &h, &l, &l, FALSE);
+    client_try_configure(self, &x, &y, &w, &h, &l, &l, false);
     ob_debug("placed window 0x%lx at %d, %d with size %d x %d",
              self->window, x, y, w, h);
     /* save the area, and make it where it should be for the premax stuff */
@@ -2958,27 +2958,27 @@ static void client_apply_startup_state(ObClient *self,
     /* apply the states. these are in a carefully crafted order.. */
 
     if (iconic)
-        client_iconify(self, TRUE, FALSE, TRUE);
+        client_iconify(self, true, false, true);
     if (undecorated)
-        client_set_undecorated(self, TRUE);
+        client_set_undecorated(self, true);
     if (shaded)
-        client_shade(self, TRUE);
+        client_shade(self, true);
     if (demands_attention)
-        client_hilite(self, TRUE);
+        client_hilite(self, true);
 
     if (max_vert && max_horz)
-        client_maximize(self, TRUE, 0);
+        client_maximize(self, true, 0);
     else if (max_vert)
-        client_maximize(self, TRUE, 2);
+        client_maximize(self, true, 2);
     else if (max_horz)
-        client_maximize(self, TRUE, 1);
+        client_maximize(self, true, 1);
 
     /* fullscreen removes the ability to apply other states */
     if (fullscreen)
-        client_fullscreen(self, TRUE);
+        client_fullscreen(self, true);
 
     /* make sure client_setup_decor_and_functions() is called at least once */
-    client_setup_decor_and_functions(self, FALSE);
+    client_setup_decor_and_functions(self, false);
 
     /* if the window hasn't been configured yet, then do so now, in fact the
        x,y,w,h may _not_ be the same as the area rect, which can end up
@@ -2991,7 +2991,7 @@ static void client_apply_startup_state(ObClient *self,
        not, so this needs to be called even if we have fullscreened/maxed
     */
     self->area = oldarea;
-    client_configure(self, x, y, w, h, FALSE, TRUE, FALSE);
+    client_configure(self, x, y, w, h, false, true, false);
 
     /* nothing to do for the other states:
        skip_taskbar
@@ -3062,7 +3062,7 @@ void client_gravity_resize_h(ObClient *self, gint *y, gint oldh, gint newh)
 
 void client_try_configure(ObClient *self, gint *x, gint *y, gint *w, gint *h,
                           gint *logicalw, gint *logicalh,
-                          gboolean user)
+                          bool user)
 {
     Rect desired = {*x, *y, *w, *h};
     frame_rect_to_frame(self->frame, &desired);
@@ -3070,7 +3070,7 @@ void client_try_configure(ObClient *self, gint *x, gint *y, gint *w, gint *h,
     /* make the frame recalculate its dimensions n shit without changing
        anything visible for real, this way the constraints below can work with
        the updated frame dimensions. */
-    frame_adjust_area(self->frame, FALSE, TRUE, TRUE);
+    frame_adjust_area(self->frame, false, true, true);
 
     /* cap any X windows at the size of an unsigned short */
     *w = MIN(*w,
@@ -3098,7 +3098,7 @@ void client_try_configure(ObClient *self, gint *x, gint *y, gint *w, gint *h,
         *w = a->width;
         *h = a->height;
 
-        user = FALSE; /* ignore if the client can't be moved/resized when it
+        user = false; /* ignore if the client can't be moved/resized when it
                          is fullscreening */
     } else if (self->max_horz || self->max_vert) {
         Rect *a;
@@ -3107,7 +3107,7 @@ void client_try_configure(ObClient *self, gint *x, gint *y, gint *w, gint *h,
         /* use all possible struts when maximizing to the full screen */
         i = screen_find_monitor(&desired);
         a = screen_area(self->desktop, i,
-                        (self->max_horz && self->max_vert ? NULL : &desired));
+                        (self->max_horz && self->max_vert ? nullptr : &desired));
 
         /* set the size and position if maximized */
         if (self->max_horz) {
@@ -3119,7 +3119,7 @@ void client_try_configure(ObClient *self, gint *x, gint *y, gint *w, gint *h,
             *h = a->height - self->frame->size.top - self->frame->size.bottom;
         }
 
-        user = FALSE; /* ignore if the client can't be moved/resized when it
+        user = false; /* ignore if the client can't be moved/resized when it
                          is maximizing */
 
         g_free(a);
@@ -3250,15 +3250,15 @@ void client_try_configure(ObClient *self, gint *x, gint *y, gint *w, gint *h,
 }
 
 void client_configure(ObClient *self, gint x, gint y, gint w, gint h,
-                      gboolean user, gboolean final, gboolean force_reply)
+                      bool user, bool final, bool force_reply)
 {
     Rect oldframe, oldclient;
-    gboolean send_resize_client;
-    gboolean moved = FALSE, resized = FALSE, rootmoved = FALSE;
-    gboolean fmoved, fresized;
+    bool send_resize_client;
+    bool moved = false, resized = false, rootmoved = false;
+    bool fmoved, fresized;
     guint fdecor = self->frame->decorations;
-    gboolean fhorz = self->frame->max_horz;
-    gboolean fvert = self->frame->max_vert;
+    bool fhorz = self->frame->max_horz;
+    bool fvert = self->frame->max_vert;
     gint logicalw, logicalh;
 
     /* find the new x, y, width, and height (and logical size) */
@@ -3299,7 +3299,7 @@ void client_configure(ObClient *self, gint x, gint y, gint w, gint h,
     if (self->decorations != fdecor ||
         self->max_horz != fhorz || self->max_vert != fvert)
     {
-        fmoved = fresized = TRUE;
+        fmoved = fresized = true;
     }
 
     /* adjust the frame */
@@ -3312,7 +3312,7 @@ void client_configure(ObClient *self, gint x, gint y, gint w, gint h,
            would change what window gets the event */
         mouse_replay_pointer();
 
-        frame_adjust_area(self->frame, fmoved, fresized, FALSE);
+        frame_adjust_area(self->frame, fmoved, fresized, false);
 
         if (!user)
             event_end_ignore_all_enters(ignore_start);
@@ -3329,7 +3329,7 @@ void client_configure(ObClient *self, gint x, gint y, gint w, gint h,
                   self->frame->area.y + self->frame->size.top -
                   self->border_width);
         if (self->root_pos.x != oldrx || self->root_pos.y != oldry)
-            rootmoved = TRUE;
+            rootmoved = true;
     }
 
     /* This is kinda tricky and should not be changed.. let me explain!
@@ -3367,9 +3367,9 @@ void client_configure(ObClient *self, gint x, gint y, gint w, gint h,
         event.xconfigure.height = h;
         event.xconfigure.border_width = self->border_width;
         event.xconfigure.above = None;
-        event.xconfigure.override_redirect = FALSE;
+        event.xconfigure.override_redirect = false;
         XSendEvent(event.xconfigure.display, event.xconfigure.window,
-                   FALSE, StructureNotifyMask, &event);
+                   false, StructureNotifyMask, &event);
     }
 
     /* if the client is shrinking, then resize the frame before the client.
@@ -3404,7 +3404,7 @@ void client_configure(ObClient *self, gint x, gint y, gint w, gint h,
     }
 }
 
-void client_fullscreen(ObClient *self, gboolean fs)
+void client_fullscreen(ObClient *self, bool fs)
 {
     gint x, y, w, h;
 
@@ -3463,10 +3463,10 @@ void client_fullscreen(ObClient *self, gboolean fs)
 
     if (fs) {
         /* make sure the window is on some monitor */
-        client_find_onscreen(self, &x, &y, w, h, FALSE);
+        client_find_onscreen(self, &x, &y, w, h, false);
     }
 
-    client_setup_decor_and_functions(self, FALSE);
+    client_setup_decor_and_functions(self, false);
     client_move_resize(self, x, y, w, h);
 
     /* and adjust our layer/stacking. do this after resizing the window,
@@ -3481,11 +3481,11 @@ void client_fullscreen(ObClient *self, gboolean fs)
 }
 
 static void client_iconify_recursive(ObClient *self,
-                                     gboolean iconic, gboolean curdesk,
-                                     gboolean hide_animation)
+                                     bool iconic, bool curdesk,
+                                     bool hide_animation)
 {
     GSList *it;
-    gboolean changed = FALSE;
+    bool changed = false;
 
     if (self->iconic != iconic) {
         ob_debug("%sconifying window: 0x%lx", (iconic ? "I" : "Uni"),
@@ -3501,21 +3501,21 @@ static void client_iconify_recursive(ObClient *self,
                    the list. this will also call focus_cycle_addremove(). */
                 focus_order_to_bottom(self);
 
-                changed = TRUE;
+                changed = true;
             }
         } else {
             self->iconic = iconic;
 
             if (curdesk && self->desktop != screen_desktop &&
                 self->desktop != DESKTOP_ALL)
-                client_set_desktop(self, screen_desktop, FALSE, FALSE);
+                client_set_desktop(self, screen_desktop, false, false);
 
             /* this puts it after the current focused window, this will
                also cause focus_cycle_addremove() to be called for the
                client */
             focus_order_like_new(self);
 
-            changed = TRUE;
+            changed = true;
         }
     }
 
@@ -3536,8 +3536,8 @@ static void client_iconify_recursive(ObClient *self,
                                          hide_animation);
 }
 
-void client_iconify(ObClient *self, gboolean iconic, gboolean curdesk,
-                    gboolean hide_animation)
+void client_iconify(ObClient *self, bool iconic, bool curdesk,
+                    bool hide_animation)
 {
     if (self->functions & OB_CLIENT_FUNC_ICONIFY || !iconic) {
         /* move up the transient chain as far as possible first */
@@ -3546,7 +3546,7 @@ void client_iconify(ObClient *self, gboolean iconic, gboolean curdesk,
     }
 }
 
-void client_maximize(ObClient *self, gboolean max, gint dir)
+void client_maximize(ObClient *self, bool max, gint dir)
 {
     gint x, y, w, h;
 
@@ -3610,16 +3610,16 @@ void client_maximize(ObClient *self, gboolean max, gint dir)
 
     if (max) {
         /* make sure the window is on some monitor */
-        client_find_onscreen(self, &x, &y, w, h, FALSE);
+        client_find_onscreen(self, &x, &y, w, h, false);
     }
 
     client_change_state(self); /* change the state hints on the client */
 
-    client_setup_decor_and_functions(self, FALSE);
+    client_setup_decor_and_functions(self, false);
     client_move_resize(self, x, y, w, h);
 }
 
-void client_shade(ObClient *self, gboolean shade)
+void client_shade(ObClient *self, bool shade)
 {
     if ((!(self->functions & OB_CLIENT_FUNC_SHADE) &&
          shade) ||                         /* can't shade */
@@ -3629,10 +3629,10 @@ void client_shade(ObClient *self, gboolean shade)
     client_change_state(self);
     client_change_wm_state(self); /* the window is being hidden/shown */
     /* resize the frame to just the titlebar */
-    frame_adjust_area(self->frame, FALSE, TRUE, FALSE);
+    frame_adjust_area(self->frame, false, true, false);
 }
 
-static void client_ping_event(ObClient *self, gboolean dead)
+static void client_ping_event(ObClient *self, bool dead)
 {
     if (self->not_responding != dead) {
         self->not_responding = dead;
@@ -3646,7 +3646,7 @@ static void client_ping_event(ObClient *self, gboolean dead)
 
             if (self->kill_prompt) {
                 prompt_unref(self->kill_prompt);
-                self->kill_prompt = NULL;
+                self->kill_prompt = nullptr;
             }
 
             self->kill_level = 0;
@@ -3692,13 +3692,13 @@ void client_close(ObClient *self)
 #define OB_KILL_RESULT_NO 0
 #define OB_KILL_RESULT_YES 1
 
-static gboolean client_kill_requested(ObPrompt *p, gint result, gpointer data)
+static bool client_kill_requested(ObPrompt *p, gint result, gpointer data)
 {
     ObClient *self = data;
 
     if (result == OB_KILL_RESULT_YES)
         client_kill(self);
-    return TRUE; /* call the cleanup func */
+    return true; /* call the cleanup func */
 }
 
 static void client_kill_cleanup(ObPrompt *p, gpointer data)
@@ -3708,7 +3708,7 @@ static void client_kill_cleanup(ObPrompt *p, gpointer data)
     g_assert(p == self->kill_prompt);
 
     prompt_unref(self->kill_prompt);
-    self->kill_prompt = NULL;
+    self->kill_prompt = nullptr;
 }
 
 static void client_prompt_kill(ObClient *self)
@@ -3752,7 +3752,7 @@ static void client_prompt_kill(ObClient *self)
         answers[0].text = _("Cancel");  /* "no" */
         answers[1].text = y;            /* "yes" */
 
-        self->kill_prompt = prompt_new(m, NULL, answers,
+        self->kill_prompt = prompt_new(m, nullptr, answers,
                                        sizeof(answers)/sizeof(answers[0]),
                                        OB_KILL_RESULT_NO, /* default = no */
                                        OB_KILL_RESULT_NO, /* cancel = no */
@@ -3762,7 +3762,7 @@ static void client_prompt_kill(ObClient *self)
         g_free(m);
     }
 
-    prompt_show(self->kill_prompt, self, TRUE);
+    prompt_show(self->kill_prompt, self, true);
 }
 
 void client_kill(ObClient *self)
@@ -3793,14 +3793,14 @@ void client_kill(ObClient *self)
     }
 }
 
-void client_hilite(ObClient *self, gboolean hilite)
+void client_hilite(ObClient *self, bool hilite)
 {
     if (self->demands_attention == hilite)
         return; /* no change */
 
     /* don't allow focused windows to hilite */
     self->demands_attention = hilite && !client_focused(self);
-    if (self->frame != NULL) { /* if we're mapping, just set the state */
+    if (self->frame != nullptr) { /* if we're mapping, just set the state */
         if (self->demands_attention) {
             frame_flash_start(self->frame);
 
@@ -3821,8 +3821,8 @@ void client_hilite(ObClient *self, gboolean hilite)
 
 static void client_set_desktop_recursive(ObClient *self,
                                          guint target,
-                                         gboolean donthide,
-                                         gboolean dontraise)
+                                         bool donthide,
+                                         bool dontraise)
 {
     guint old;
     GSList *it;
@@ -3850,9 +3850,9 @@ static void client_set_desktop_recursive(ObClient *self,
         else
             /* the new desktop's geometry may be different, so we may need to
                resize, for example if we are maximized */
-            client_reconfigure(self, FALSE);
+            client_reconfigure(self, false);
 
-        focus_cycle_addremove(self, FALSE);
+        focus_cycle_addremove(self, false);
     }
 
     /* move all transients */
@@ -3864,15 +3864,15 @@ static void client_set_desktop_recursive(ObClient *self,
 }
 
 void client_set_desktop(ObClient *self, guint target,
-                        gboolean donthide, gboolean dontraise)
+                        bool donthide, bool dontraise)
 {
     self = client_search_top_direct_parent(self);
     client_set_desktop_recursive(self, target, donthide, dontraise);
 
-    focus_cycle_addremove(NULL, TRUE);
+    focus_cycle_addremove(nullptr, true);
 }
 
-gboolean client_is_direct_child(ObClient *parent, ObClient *child)
+bool client_is_direct_child(ObClient *parent, ObClient *child)
 {
     while (child != parent && (child = client_direct_parent(child)));
     return child == parent;
@@ -3888,7 +3888,7 @@ ObClient *client_search_modal_child(ObClient *self)
         if ((ret = client_search_modal_child(c))) return ret;
         if (c->modal) return c;
     }
-    return NULL;
+    return nullptr;
 }
 
 struct ObClientFindDestroyUnmap {
@@ -3896,7 +3896,7 @@ struct ObClientFindDestroyUnmap {
     gint ignore_unmaps;
 };
 
-static gboolean find_destroy_unmap(XEvent *e, gpointer data)
+static bool find_destroy_unmap(XEvent *e, gpointer data)
 {
     struct ObClientFindDestroyUnmap *find = data;
     if (e->type == DestroyNotify)
@@ -3904,21 +3904,21 @@ static gboolean find_destroy_unmap(XEvent *e, gpointer data)
     if (e->type == UnmapNotify && e->xunmap.window == find->window)
         /* ignore the first $find->ignore_unmaps$ many unmap events */
         return --find->ignore_unmaps < 0;
-    return FALSE;
+    return false;
 }
 
-gboolean client_validate(ObClient *self)
+bool client_validate(ObClient *self)
 {
     struct ObClientFindDestroyUnmap find;
 
-    XSync(obt_display, FALSE); /* get all events on the server */
+    XSync(obt_display, false); /* get all events on the server */
 
     find.window = self->window;
     find.ignore_unmaps = self->ignore_unmaps;
     if (obt_xqueue_exists_local(find_destroy_unmap, &find))
-        return FALSE;
+        return false;
 
-    return TRUE;
+    return true;
 }
 
 void client_set_wm_state(ObClient *self, glong state)
@@ -3927,28 +3927,28 @@ void client_set_wm_state(ObClient *self, glong state)
 
     switch (state) {
     case IconicState:
-        client_iconify(self, TRUE, TRUE, FALSE);
+        client_iconify(self, true, true, false);
         break;
     case NormalState:
-        client_iconify(self, FALSE, TRUE, FALSE);
+        client_iconify(self, false, true, false);
         break;
     }
 }
 
 void client_set_state(ObClient *self, Atom action, glong data1, glong data2)
 {
-    gboolean shaded = self->shaded;
-    gboolean fullscreen = self->fullscreen;
-    gboolean undecorated = self->undecorated;
-    gboolean max_horz = self->max_horz;
-    gboolean max_vert = self->max_vert;
-    gboolean modal = self->modal;
-    gboolean iconic = self->iconic;
-    gboolean demands_attention = self->demands_attention;
-    gboolean above = self->above;
-    gboolean below = self->below;
+    bool shaded = self->shaded;
+    bool fullscreen = self->fullscreen;
+    bool undecorated = self->undecorated;
+    bool max_horz = self->max_horz;
+    bool max_vert = self->max_vert;
+    bool modal = self->modal;
+    bool iconic = self->iconic;
+    bool demands_attention = self->demands_attention;
+    bool above = self->above;
+    bool below = self->below;
     gint i;
-    gboolean value;
+    bool value;
 
     if (!(action == OBT_PROP_ATOM(NET_WM_STATE_ADD) ||
           action == OBT_PROP_ATOM(NET_WM_STATE_REMOVE) ||
@@ -4015,11 +4015,11 @@ void client_set_state(ObClient *self, Atom action, glong data1, glong data2)
             /* only unset below when setting above, otherwise you can't get to
                the normal layer */
             if (value)
-                below = FALSE;
+                below = false;
         } else if (state == OBT_PROP_ATOM(NET_WM_STATE_BELOW)) {
             /* and vice versa */
             if (value)
-                above = FALSE;
+                above = false;
             below = value;
         } else if (state == OBT_PROP_ATOM(NET_WM_STATE_DEMANDS_ATTENTION)){
             demands_attention = value;
@@ -4072,42 +4072,42 @@ void client_set_state(ObClient *self, Atom action, glong data1, glong data2)
     }
 
     if (iconic != self->iconic)
-        client_iconify(self, iconic, FALSE, FALSE);
+        client_iconify(self, iconic, false, false);
 
     if (demands_attention != self->demands_attention)
         client_hilite(self, demands_attention);
 
     client_change_state(self); /* change the hint to reflect these changes */
 
-    focus_cycle_addremove(self, TRUE);
+    focus_cycle_addremove(self, true);
 }
 
 ObClient *client_focus_target(ObClient *self)
 {
-    ObClient *child = NULL;
+    ObClient *child = nullptr;
 
     child = client_search_modal_child(self);
     if (child) return child;
     return self;
 }
 
-gboolean client_can_focus(ObClient *self)
+bool client_can_focus(ObClient *self)
 {
     /* choose the correct target */
     self = client_focus_target(self);
 
     if (!self->frame->visible)
-        return FALSE;
+        return false;
 
     if (!(self->can_focus || self->focus_notify))
-        return FALSE;
+        return false;
 
-    return TRUE;
+    return true;
 }
 
-gboolean client_focus(ObClient *self)
+bool client_focus(ObClient *self)
 {
-    if (!client_validate(self)) return FALSE;
+    if (!client_validate(self)) return false;
 
     /* we might not focus this window, so if we have modal children which would
        be focused instead, bring them to this desktop */
@@ -4119,7 +4119,7 @@ gboolean client_focus(ObClient *self)
     if (!client_can_focus(self)) {
         ob_debug_type(OB_DEBUG_FOCUS,
                       "Client %s can't be focused", self->title);
-        return FALSE;
+        return false;
     }
 
     /* if we have helper windows they should be there with the window */
@@ -4133,7 +4133,7 @@ gboolean client_focus(ObClient *self)
        go moving on us */
     event_halt_focus_delay();
 
-    obt_display_ignore_errors(TRUE);
+    obt_display_ignore_errors(true);
 
     if (self->can_focus) {
         /* This can cause a BadMatch error with CurrentTime, or if an app
@@ -4154,36 +4154,36 @@ gboolean client_focus(ObClient *self)
         ce.xclient.data.l[2] = 0l;
         ce.xclient.data.l[3] = 0l;
         ce.xclient.data.l[4] = 0l;
-        XSendEvent(obt_display, self->window, FALSE, NoEventMask, &ce);
+        XSendEvent(obt_display, self->window, false, NoEventMask, &ce);
     }
 
-    obt_display_ignore_errors(FALSE);
+    obt_display_ignore_errors(false);
 
     ob_debug_type(OB_DEBUG_FOCUS, "Error focusing? %d",
                   obt_display_error_occured);
     return !obt_display_error_occured;
 }
 
-static void client_present(ObClient *self, gboolean here, gboolean raise,
-                           gboolean unshade)
+static void client_present(ObClient *self, bool here, bool raise,
+                           bool unshade)
 {
     if (client_normal(self) && screen_showing_desktop())
-        screen_show_desktop(FALSE, self);
+        screen_show_desktop(false, self);
     if (self->iconic)
-        client_iconify(self, FALSE, here, FALSE);
+        client_iconify(self, false, here, false);
     if (self->desktop != DESKTOP_ALL &&
         self->desktop != screen_desktop)
     {
         if (here)
-            client_set_desktop(self, screen_desktop, FALSE, TRUE);
+            client_set_desktop(self, screen_desktop, false, true);
         else
-            screen_set_desktop(self->desktop, FALSE);
+            screen_set_desktop(self->desktop, false);
     } else if (!self->frame->visible)
         /* if its not visible for other reasons, then don't mess
            with it */
         return;
     if (self->shaded && unshade)
-        client_shade(self, FALSE);
+        client_shade(self, false);
     if (raise)
         stacking_raise(CLIENT_AS_WINDOW(self));
 
@@ -4191,23 +4191,23 @@ static void client_present(ObClient *self, gboolean here, gboolean raise,
 }
 
 /* this function exists to map to the net_active_window message in the ewmh */
-void client_activate(ObClient *self, gboolean desktop,
-                     gboolean here, gboolean raise,
-                     gboolean unshade, gboolean user)
+void client_activate(ObClient *self, bool desktop,
+                     bool here, bool raise,
+                     bool unshade, bool user)
 {
     self = client_focus_target(self);
 
     if (client_can_steal_focus(self, desktop, user, event_time(), CurrentTime))
         client_present(self, here, raise, unshade);
     else
-        client_hilite(self, TRUE);
+        client_hilite(self, true);
 }
 
 static void client_bring_windows_recursive(ObClient *self,
                                            guint desktop,
-                                           gboolean helpers,
-                                           gboolean modals,
-                                           gboolean iconic)
+                                           bool helpers,
+                                           bool modals,
+                                           bool iconic)
 {
     GSList *it;
 
@@ -4221,30 +4221,30 @@ static void client_bring_windows_recursive(ObClient *self,
          (iconic && self->iconic)))
     {
         if (iconic && self->iconic)
-            client_iconify(self, FALSE, TRUE, FALSE);
+            client_iconify(self, false, true, false);
         else
-            client_set_desktop(self, desktop, FALSE, FALSE);
+            client_set_desktop(self, desktop, false, false);
     }
 }
 
 void client_bring_helper_windows(ObClient *self)
 {
-    client_bring_windows_recursive(self, self->desktop, TRUE, FALSE, FALSE);
+    client_bring_windows_recursive(self, self->desktop, true, false, false);
 }
 
 void client_bring_modal_windows(ObClient *self)
 {
-    client_bring_windows_recursive(self, self->desktop, FALSE, TRUE, TRUE);
+    client_bring_windows_recursive(self, self->desktop, false, true, true);
 }
 
-gboolean client_focused(ObClient *self)
+bool client_focused(ObClient *self)
 {
     return self == focus_client;
 }
 
 RrImage* client_icon(ObClient *self)
 {
-    RrImage *ret = NULL;
+    RrImage *ret = nullptr;
 
     if (self->icon_set)
         ret = self->icon_set;
@@ -4261,19 +4261,19 @@ RrImage* client_icon(ObClient *self)
 void client_set_layer(ObClient *self, gint layer)
 {
     if (layer < 0) {
-        self->below = TRUE;
-        self->above = FALSE;
+        self->below = true;
+        self->above = false;
     } else if (layer == 0) {
-        self->below = self->above = FALSE;
+        self->below = self->above = false;
     } else {
-        self->below = FALSE;
-        self->above = TRUE;
+        self->below = false;
+        self->above = true;
     }
     client_calc_layer(self);
     client_change_state(self); /* reflect this in the state hints */
 }
 
-void client_set_undecorated(ObClient *self, gboolean undecorated)
+void client_set_undecorated(ObClient *self, bool undecorated)
 {
     if (self->undecorated != undecorated &&
         /* don't let it undecorate if the function is missing, but let
@@ -4281,7 +4281,7 @@ void client_set_undecorated(ObClient *self, gboolean undecorated)
         (self->functions & OB_CLIENT_FUNC_UNDECORATE || !undecorated))
     {
         self->undecorated = undecorated;
-        client_setup_decor_and_functions(self, TRUE);
+        client_setup_decor_and_functions(self, true);
         client_change_state(self); /* reflect this in the state hints */
     }
 }
@@ -4293,8 +4293,8 @@ guint client_monitor(ObClient *self)
 
 ObClient *client_direct_parent(ObClient *self)
 {
-    if (!self->parents) return NULL;
-    if (self->transient_for_group) return NULL;
+    if (!self->parents) return nullptr;
+    if (self->transient_for_group) return nullptr;
     return self->parents->data;
 }
 
@@ -4306,7 +4306,7 @@ ObClient *client_search_top_direct_parent(ObClient *self)
 }
 
 static GSList *client_search_all_top_parents_internal(ObClient *self,
-                                                      gboolean bylayer,
+                                                      bool bylayer,
                                                       ObStackingLayer layer)
 {
     GSList *ret;
@@ -4318,7 +4318,7 @@ static GSList *client_search_all_top_parents_internal(ObClient *self,
         self = p;
 
     if (!self->parents)
-        ret = g_slist_prepend(NULL, self);
+        ret = g_slist_prepend(nullptr, self);
     else
         ret = g_slist_copy(self->parents);
 
@@ -4327,12 +4327,12 @@ static GSList *client_search_all_top_parents_internal(ObClient *self,
 
 GSList *client_search_all_top_parents(ObClient *self)
 {
-    return client_search_all_top_parents_internal(self, FALSE, 0);
+    return client_search_all_top_parents_internal(self, false, 0);
 }
 
 GSList *client_search_all_top_parents_layer(ObClient *self)
 {
-    return client_search_all_top_parents_internal(self, TRUE, self->layer);
+    return client_search_all_top_parents_internal(self, true, self->layer);
 }
 
 ObClient *client_search_focus_parent(ObClient *self)
@@ -4342,13 +4342,13 @@ ObClient *client_search_focus_parent(ObClient *self)
     for (it = self->parents; it; it = g_slist_next(it))
         if (client_focused(it->data)) return it->data;
 
-    return NULL;
+    return nullptr;
 }
 
 ObClient *client_search_focus_parent_full(ObClient *self)
 {
     GSList *it;
-    ObClient *ret = NULL;
+    ObClient *ret = nullptr;
 
     for (it = self->parents; it; it = g_slist_next(it)) {
         if (client_focused(it->data))
@@ -4367,7 +4367,7 @@ ObClient *client_search_parent(ObClient *self, ObClient *search)
     for (it = self->parents; it; it = g_slist_next(it))
         if (it->data == search) return search;
 
-    return NULL;
+    return nullptr;
 }
 
 ObClient *client_search_transient(ObClient *self, ObClient *search)
@@ -4380,16 +4380,16 @@ ObClient *client_search_transient(ObClient *self, ObClient *search)
         if (client_search_transient(sit->data, search))
             return search;
     }
-    return NULL;
+    return nullptr;
 }
 
 static void detect_edge(Rect area, ObDirection dir,
                         gint my_head, gint my_size,
                         gint my_edge_start, gint my_edge_size,
-                        gint *dest, gboolean *near_edge)
+                        gint *dest, bool *near_edge)
 {
     gint edge_start, edge_size, head, tail;
-    gboolean skip_head = FALSE, skip_tail = FALSE;
+    bool skip_head = false, skip_tail = false;
 
     switch (dir) {
         case OB_DIRECTION_NORTH:
@@ -4436,39 +4436,39 @@ static void detect_edge(Rect area, ObDirection dir,
         case OB_DIRECTION_WEST:
             /* check if our window is past the head of this window */
             if (my_head <= head + 1)
-                skip_head = TRUE;
+                skip_head = true;
             /* check if our window's tail is past the tail of this window */
             if (my_head + my_size - 1 <= tail)
-                skip_tail = TRUE;
+                skip_tail = true;
             /* check if the head of this window is closer than the previously
                chosen edge (take into account that the previously chosen
                edge might have been a tail, not a head) */
             if (head + (*near_edge ? 0 : my_size) <= *dest)
-                skip_head = TRUE;
+                skip_head = true;
             /* check if the tail of this window is closer than the previously
                chosen edge (take into account that the previously chosen
                edge might have been a head, not a tail) */
             if (tail - (!*near_edge ? 0 : my_size) <= *dest)
-                skip_tail = TRUE;
+                skip_tail = true;
             break;
         case OB_DIRECTION_SOUTH:
         case OB_DIRECTION_EAST:
             /* check if our window is past the head of this window */
             if (my_head >= head - 1)
-                skip_head = TRUE;
+                skip_head = true;
             /* check if our window's tail is past the tail of this window */
             if (my_head - my_size + 1 >= tail)
-                skip_tail = TRUE;
+                skip_tail = true;
             /* check if the head of this window is closer than the previously
                chosen edge (take into account that the previously chosen
                edge might have been a tail, not a head) */
             if (head - (*near_edge ? 0 : my_size) >= *dest)
-                skip_head = TRUE;
+                skip_head = true;
             /* check if the tail of this window is closer than the previously
                chosen edge (take into account that the previously chosen
                edge might have been a head, not a tail) */
             if (tail + (!*near_edge ? 0 : my_size) >= *dest)
-                skip_tail = TRUE;
+                skip_tail = true;
             break;
         default:
             g_assert_not_reached();
@@ -4479,19 +4479,19 @@ static void detect_edge(Rect area, ObDirection dir,
     if (!skip_head) {
         ob_debug("using near edge %d", head);
         *dest = head;
-        *near_edge = TRUE;
+        *near_edge = true;
     }
     else if (!skip_tail) {
         ob_debug("using far edge %d", tail);
         *dest = tail;
-        *near_edge = FALSE;
+        *near_edge = false;
     }
 }
 
 void client_find_edge_directional(ObClient *self, ObDirection dir,
                                   gint my_head, gint my_size,
                                   gint my_edge_start, gint my_edge_size,
-                                  gint *dest, gboolean *near_edge)
+                                  gint *dest, bool *near_edge)
 {
     GList *it;
     Rect *a;
@@ -4520,11 +4520,11 @@ void client_find_edge_directional(ObClient *self, ObDirection dir,
     }
     /* default to the far edge, then narrow it down */
     *dest = edge;
-    *near_edge = TRUE;
+    *near_edge = true;
 
     /* search for edges of monitors */
     for (i = 0; i < screen_num_monitors; ++i) {
-        Rect *area = screen_area(self->desktop, i, NULL);
+        Rect *area = screen_area(self->desktop, i, nullptr);
         detect_edge(*area, dir, my_head, my_size, my_edge_start,
                     my_edge_size, dest, near_edge);
         g_free(area);
@@ -4560,7 +4560,7 @@ void client_find_move_directional(ObClient *self, ObDirection dir,
 {
     gint head, size;
     gint e, e_start, e_size;
-    gboolean near;
+    bool near;
 
     switch (dir) {
     case OB_DIRECTION_EAST:
@@ -4629,19 +4629,19 @@ void client_find_resize_directional(ObClient *self,
 {
     gint head;
     gint e, e_start, e_size, delta;
-    gboolean near;
+    bool near;
     ObDirection dir;
 
-    gboolean grow;
+    bool grow;
     switch (resize_type) {
     case CLIENT_RESIZE_GROW:
-        grow = TRUE;
+        grow = true;
         break;
     case CLIENT_RESIZE_GROW_IF_NOT_ON_EDGE:
-        grow = TRUE;
+        grow = true;
         break;
     case CLIENT_RESIZE_SHRINK:
-        grow = FALSE;
+        grow = false;
         break;
     }
 
@@ -4761,7 +4761,7 @@ ObClient* client_under_pointer(void)
 {
     gint x, y;
     GList *it;
-    ObClient *ret = NULL;
+    ObClient *ret = nullptr;
 
     if (screen_pointer_pos(&x, &y)) {
         for (it = stacking_list; it; it = g_list_next(it)) {
@@ -4786,12 +4786,12 @@ ObClient* client_under_pointer(void)
     return ret;
 }
 
-gboolean client_has_group_siblings(ObClient *self)
+bool client_has_group_siblings(ObClient *self)
 {
     return self->group && self->group->members->next;
 }
 
-gboolean client_has_relative(ObClient *self)
+bool client_has_relative(ObClient *self)
 {
     return client_has_parent(self) ||
         client_has_group_siblings(self) ||
@@ -4799,7 +4799,7 @@ gboolean client_has_relative(ObClient *self)
 }
 
 /*! Returns TRUE if the client is running on the same machine as Openbox */
-gboolean client_on_localhost(ObClient *self)
+bool client_on_localhost(ObClient *self)
 {
-    return self->client_machine == NULL;
+    return self->client_machine == nullptr;
 }

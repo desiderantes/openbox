@@ -27,7 +27,7 @@
 
 #include <glib.h>
 
-static gboolean resist_move_window(Rect window,
+static bool resist_move_window(Rect window,
                                    Rect target, gint resist,
                                    gint *x, gint *y)
 {
@@ -35,7 +35,7 @@ static gboolean resist_move_window(Rect window,
     gint cl, ct, cr, cb; /* current edges */
     gint w, h; /* current size */
     gint tl, tt, tr, tb; /* 1 past the target's edges on each side */
-    gboolean snapx = 0, snapy = 0;
+    bool snapx = 0, snapy = 0;
 
     w = window.width;
     h = window.height;
@@ -62,36 +62,36 @@ static gboolean resist_move_window(Rect window,
     if (!snapx) {
         if (ct < tb && cb > tt) {
             if (cl >= tr && l < tr && l >= tr - resist)
-                *x = tr, snapx = TRUE;
+                *x = tr, snapx = true;
             else if (cr <= tl && r > tl &&
                      r <= tl + resist)
-                *x = tl - w + 1, snapx = TRUE;
+                *x = tl - w + 1, snapx = true;
             if (snapx) {
                 /* try to corner snap to the window */
                 if (ct > tt && t <= tt &&
                     t > tt - resist)
-                    *y = tt + 1, snapy = TRUE;
+                    *y = tt + 1, snapy = true;
                 else if (cb < tb && b >= tb &&
                          b < tb + resist)
-                    *y = tb - h, snapy = TRUE;
+                    *y = tb - h, snapy = true;
             }
         }
     }
     if (!snapy) {
         if (cl < tr && cr > tl) {
             if (ct >= tb && t < tb && t >= tb - resist)
-                *y = tb, snapy = TRUE;
+                *y = tb, snapy = true;
             else if (cb <= tt && b > tt &&
                      b <= tt + resist)
-                *y = tt - h + 1, snapy = TRUE;
+                *y = tt - h + 1, snapy = true;
             if (snapy) {
                 /* try to corner snap to the window */
                 if (cl > tl && l <= tl &&
                     l > tl - resist)
-                    *x = tl + 1, snapx = TRUE;
+                    *x = tl + 1, snapx = true;
                 else if (cr < tr && r >= tr &&
                          r < tr + resist)
-                    *x = tr - w, snapx = TRUE;
+                    *x = tr - w, snapx = true;
             }
         }
     }
@@ -207,13 +207,13 @@ void resist_move_monitors(ObClient *c, gint resist, gint *x, gint *y)
     frame_frame_gravity(c->frame, x, y);
 }
 
-static gboolean resist_size_window(Rect window, Rect target, gint resist,
+static bool resist_size_window(Rect window, Rect target, gint resist,
                                    gint *w, gint *h, ObDirection dir)
 {
     gint l, t, r, b; /* my left, top, right and bottom sides */
     gint tl, tt, tr, tb; /* target's left, top, right and bottom bottom sides*/
     gint dlt, drb; /* my destination left/top and right/bottom sides */
-    gboolean snapx = 0, snapy = 0;
+    bool snapx = 0, snapy = 0;
     gint orgw, orgh;
 
     l = RECT_LEFT(window);
@@ -242,7 +242,7 @@ static gboolean resist_size_window(Rect window, Rect target, gint resist,
                 drb = r + *w - orgw;
                 if (r < tl && drb >= tl &&
                     drb < tl + resist)
-                    *w = tl - l, snapx = TRUE;
+                    *w = tl - l, snapx = true;
                 break;
             case OB_DIRECTION_WEST:
             case OB_DIRECTION_NORTHWEST:
@@ -251,7 +251,7 @@ static gboolean resist_size_window(Rect window, Rect target, gint resist,
                 drb = r;
                 if (l > tr && dlt <= tr &&
                     dlt > tr - resist)
-                    *w = r - tr, snapx = TRUE;
+                    *w = r - tr, snapx = true;
                 break;
             }
         }
@@ -270,7 +270,7 @@ static gboolean resist_size_window(Rect window, Rect target, gint resist,
                 drb = b + *h - orgh;
                 if (b < tt && drb >= tt &&
                     drb < tt + resist)
-                    *h = tt - t, snapy = TRUE;
+                    *h = tt - t, snapy = true;
                 break;
             case OB_DIRECTION_NORTH:
             case OB_DIRECTION_NORTHWEST:
@@ -279,7 +279,7 @@ static gboolean resist_size_window(Rect window, Rect target, gint resist,
                 drb = b;
                 if (t > tb && dlt <= tb &&
                     dlt > tb - resist)
-                    *h = b - tb, snapy = TRUE;
+                    *h = b - tb, snapy = true;
                 break;
             }
         }

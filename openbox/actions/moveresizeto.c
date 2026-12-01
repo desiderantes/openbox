@@ -19,13 +19,13 @@ typedef struct {
     gint h;
     gint h_denom;
     gint monitor;
-    gboolean w_sets_client_size;
-    gboolean h_sets_client_size;
+    bool w_sets_client_size;
+    bool h_sets_client_size;
 } Options;
 
 static gpointer setup_func(xmlNodePtr node);
 static void free_func(gpointer o);
-static gboolean run_func(ObActionsData *data, gpointer options);
+static bool run_func(ObActionsData *data, gpointer options);
 /* 3.4-compatibility */
 static gpointer setup_center_func(xmlNodePtr node);
 
@@ -95,7 +95,7 @@ static void free_func(gpointer o)
 }
 
 /* Always return FALSE because its not interactive */
-static gboolean run_func(ObActionsData *data, gpointer options)
+static bool run_func(ObActionsData *data, gpointer options)
 {
     Options *o = options;
 
@@ -121,8 +121,8 @@ static gboolean run_func(ObActionsData *data, gpointer options)
             /* desktop specified by number */
         }
 
-        area = screen_area(c->desktop, mon, NULL);
-        carea = screen_area(c->desktop, cmon, NULL);
+        area = screen_area(c->desktop, mon, nullptr);
+        carea = screen_area(c->desktop, cmon, nullptr);
 
         /* find a target size for the client/frame. */
         w = o->w;
@@ -155,7 +155,7 @@ static gboolean run_func(ObActionsData *data, gpointer options)
            it will actually be resized to */
         x = c->area.x;
         y = c->area.y;
-        client_try_configure(c, &x, &y, &w, &h, &lw, &lh, TRUE);
+        client_try_configure(c, &x, &y, &w, &h, &lw, &lh, true);
 
         /* get the frame's size */
         w += c->frame->size.left + c->frame->size.right;
@@ -187,19 +187,19 @@ static gboolean run_func(ObActionsData *data, gpointer options)
         h -= c->frame->size.top + c->frame->size.bottom;
 
         frame_frame_gravity(c->frame, &x, &y); /* get the client coords */
-        client_try_configure(c, &x, &y, &w, &h, &lw, &lh, TRUE);
+        client_try_configure(c, &x, &y, &w, &h, &lw, &lh, true);
         /* force it on screen if its moving to another monitor */
         client_find_onscreen(c, &x, &y, w, h, mon != cmon);
 
-        actions_client_move(data, TRUE);
-        client_configure(c, x, y, w, h, TRUE, TRUE, FALSE);
-        actions_client_move(data, FALSE);
+        actions_client_move(data, true);
+        client_configure(c, x, y, w, h, true, true, false);
+        actions_client_move(data, false);
 
         g_free(area);
         g_free(carea);
     }
 
-    return FALSE;
+    return false;
 }
 
 /* 3.4-compatibility */
@@ -213,7 +213,7 @@ static gpointer setup_center_func(xmlNodePtr node)
     o->w = G_MININT;
     o->h = G_MININT;
     o->monitor = CURRENT_MONITOR;
-    o->x.center = TRUE;
-    o->y.center = TRUE;
+    o->x.center = true;
+    o->y.center = true;
     return o;
 }

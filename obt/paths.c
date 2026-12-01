@@ -75,7 +75,7 @@ ObtPaths* obt_paths_new(void)
         p->config_dirs = slist_path_add(p->config_dirs, g_strdup(*it));
 
     for (GSList *it = p->config_dirs; it; it = g_slist_next(it)) {
-        gchar *s = g_build_filename(it->data, "autostart", NULL);
+        gchar *s = g_build_filename(it->data, "autostart", nullptr);
         p->autostart_dirs = g_slist_append(p->autostart_dirs, s);
     }
 
@@ -91,7 +91,7 @@ ObtPaths* obt_paths_new(void)
 
 void obt_paths_ref(ObtPaths *p)
 {
-    g_return_if_fail(p != NULL);
+    g_return_if_fail(p != nullptr);
     g_rc_box_acquire(p);
 }
 
@@ -104,79 +104,79 @@ void obt_paths_unref(ObtPaths *p)
 gchar *obt_paths_expand_tilde(const gchar *f)
 {
     if (!f)
-        return NULL;
+        return nullptr;
 
     g_autoptr(GRegex) regex = g_regex_new("(?:^|(?<=[ \\t]))~(?=[/ \\t]|$)",
                                           G_REGEX_MULTILINE | G_REGEX_RAW,
-                                          0, NULL);
-    return g_regex_replace_literal(regex, f, -1, 0, g_get_home_dir(), 0, NULL);
+                                          0, nullptr);
+    return g_regex_replace_literal(regex, f, -1, 0, g_get_home_dir(), 0, nullptr);
 }
 
-gboolean obt_paths_mkdir(const gchar *path, gint mode)
+bool obt_paths_mkdir(const gchar *path, gint mode)
 {
-    g_return_val_if_fail(path != NULL, FALSE);
-    g_return_val_if_fail(path[0] != '\0', FALSE);
+    g_return_val_if_fail(path != nullptr, false);
+    g_return_val_if_fail(path[0] != '\0', false);
 
     if (g_file_test(path, G_FILE_TEST_IS_DIR))
-        return TRUE;
+        return true;
 
     return g_mkdir(path, mode) == 0;
 }
 
-gboolean obt_paths_mkdir_path(const gchar *path, gint mode)
+bool obt_paths_mkdir_path(const gchar *path, gint mode)
 {
-    g_return_val_if_fail(path != NULL, FALSE);
-    g_return_val_if_fail(path[0] == '/', FALSE);
+    g_return_val_if_fail(path != nullptr, false);
+    g_return_val_if_fail(path[0] == '/', false);
 
     return g_mkdir_with_parents(path, mode) == 0;
 }
 
 const gchar* obt_paths_config_home(ObtPaths *p)
 {
-    g_return_val_if_fail(p != NULL, NULL);
+    g_return_val_if_fail(p != nullptr, nullptr);
     return p->config_home;
 }
 
 const gchar* obt_paths_data_home(ObtPaths *p)
 {
-    g_return_val_if_fail(p != NULL, NULL);
+    g_return_val_if_fail(p != nullptr, nullptr);
     return p->data_home;
 }
 
 const gchar* obt_paths_cache_home(ObtPaths *p)
 {
-    g_return_val_if_fail(p != NULL, NULL);
+    g_return_val_if_fail(p != nullptr, nullptr);
     return p->cache_home;
 }
 
 GSList* obt_paths_config_dirs(ObtPaths *p)
 {
-    g_return_val_if_fail(p != NULL, NULL);
+    g_return_val_if_fail(p != nullptr, nullptr);
     return p->config_dirs;
 }
 
 GSList* obt_paths_data_dirs(ObtPaths *p)
 {
-    g_return_val_if_fail(p != NULL, NULL);
+    g_return_val_if_fail(p != nullptr, nullptr);
     return p->data_dirs;
 }
 
 GSList* obt_paths_autostart_dirs(ObtPaths *p)
 {
-    g_return_val_if_fail(p != NULL, NULL);
+    g_return_val_if_fail(p != nullptr, nullptr);
     return p->autostart_dirs;
 }
 
-gboolean obt_paths_try_exec(const gchar *path)
+bool obt_paths_try_exec(const gchar *path)
 {
-    g_return_val_if_fail(path != NULL, FALSE);
+    g_return_val_if_fail(path != nullptr, false);
     if (path[0] == '\0')
-        return FALSE;
+        return false;
 
     if (g_path_is_absolute(path))
         return g_file_test(path, G_FILE_TEST_IS_REGULAR) &&
                g_file_test(path, G_FILE_TEST_IS_EXECUTABLE);
 
     g_autofree gchar *found = g_find_program_in_path(path);
-    return found != NULL && g_file_test(found, G_FILE_TEST_IS_REGULAR);
+    return found != nullptr && g_file_test(found, G_FILE_TEST_IS_REGULAR);
 }

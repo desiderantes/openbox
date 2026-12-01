@@ -71,7 +71,7 @@ struct _ObClient
 {
     ObWindow obwin;
     Window  window;
-    gboolean managed;
+    bool managed;
 
     /*! If this client is managing an ObPrompt window, then this is set to the
       prompt */
@@ -91,9 +91,9 @@ struct _ObClient
 
     /*! Whether or not the client is a transient window. It may or may not
       have parents when this is true. */
-    gboolean transient;
+    bool transient;
     /*! Whether or not the client is transient for its group */
-    gboolean transient_for_group;
+    bool transient_for_group;
     /*! The client which are parents of this client */
     GSList *parents;
     /*! The clients which are transients (children) of this client */
@@ -150,7 +150,7 @@ struct _ObClient
     /*! Position and size of the window prior to being fullscreened */
     Rect pre_fullscreen_area;
     /*! Remember if the window was maximized before going fullscreen */
-    gboolean pre_fullscreen_max_horz,
+    bool pre_fullscreen_max_horz,
              pre_fullscreen_max_vert;
 
     /*! The window's strut
@@ -213,7 +213,7 @@ struct _ObClient
     glong wmstate;
 
     /*! True if the client supports the delete_window protocol */
-    gboolean delete_window;
+    bool delete_window;
 
     /*! Was the window's position requested by the application or the user?
       if by the application, we force it completely onscreen, if by the user
@@ -226,15 +226,15 @@ struct _ObClient
     guint sized;
 
     /*! Can the window receive input focus? */
-    gboolean can_focus;
+    bool can_focus;
     /*! Notify the window when it receives focus? */
-    gboolean focus_notify;
+    bool focus_notify;
 
     /*! Will the client respond to pings? */
-    gboolean ping;
+    bool ping;
     /*! Indicates if the client is trying to close but has stopped responding
       to pings */
-    gboolean not_responding;
+    bool not_responding;
     /*! A prompt shown when you are trying to close a client that is not
       responding.  It asks if you want to kill the client */
     struct _ObPrompt *kill_prompt;
@@ -243,7 +243,7 @@ struct _ObClient
 
 #ifdef SYNC
     /*! The client wants to sync during resizes */
-    gboolean sync_request;
+    bool sync_request;
     /*! The XSync counter used for synchronizing during resizes */
     guint32 sync_counter;
     /*! The value we're waiting for the counter to reach */
@@ -251,39 +251,39 @@ struct _ObClient
 #endif
 
     /*! The window uses shape extension to be non-rectangular? */
-    gboolean shaped;
+    bool shaped;
     /*! The window uses shape extension to have non-rectangular input? */
-    gboolean shaped_input;
+    bool shaped_input;
 
     /*! The window is modal, so it must be processed before any windows it is
       related to can be focused */
-    gboolean modal;
+    bool modal;
     /*! Only the window's titlebar is displayed */
-    gboolean shaded;
+    bool shaded;
     /*! The window is iconified */
-    gboolean iconic;
+    bool iconic;
     /*! The window is maximized to fill the screen vertically */
-    gboolean max_vert;
+    bool max_vert;
     /*! The window is maximized to fill the screen horizontally */
-    gboolean max_horz;
+    bool max_horz;
     /*! The window should not be displayed by pagers */
-    gboolean skip_pager;
+    bool skip_pager;
     /*! The window should not be displayed by taskbars */
-    gboolean skip_taskbar;
+    bool skip_taskbar;
     /*! The window is a 'fullscreen' window, and should be on top of all
       others */
-    gboolean fullscreen;
+    bool fullscreen;
     /*! The window should be on top of other windows of the same type.
       above takes priority over below. */
-    gboolean above;
+    bool above;
     /*! The window should be underneath other windows of the same type.
       above takes priority over below. */
-    gboolean below;
+    bool below;
     /*! Demands attention flag */
-    gboolean demands_attention;
+    bool demands_attention;
 
     /*! The urgent flag */
-    gboolean urgent;
+    bool urgent;
 
     /*! The layer in which the window will be stacked, windows in lower layers
       are always below windows in higher layers. */
@@ -298,7 +298,7 @@ struct _ObClient
     /*! A user option. When this is set to TRUE the client will not ever
       be decorated.
     */
-    gboolean undecorated;
+    bool undecorated;
 
     /*! A bitmask of values in the ObFunctions enum
       The values in the variable specify the ways in which the user is allowed
@@ -313,13 +313,13 @@ struct _ObClient
     Rect icon_geometry;
 
     /*! A boolean used for algorithms which need to mark clients as visited */
-    gboolean visited;
+    bool visited;
 };
 
 extern GList      *client_list;
 
-void client_startup(gboolean reconfig);
-void client_shutdown(gboolean reconfig);
+void client_startup(bool reconfig);
+void client_shutdown(bool reconfig);
 
 typedef void (*ObClientCallback)(ObClient *client, gpointer data);
 
@@ -354,34 +354,34 @@ void client_set_list(void);
 /*! Determines if the client should be shown or hidden currently.
   @return TRUE if it should be visible; otherwise, FALSE.
 */
-gboolean client_should_show(ObClient *self);
+bool client_should_show(ObClient *self);
 
 /*! Returns if the window should be treated as a normal window.
   Some windows (desktops, docks, splash screens) have special rules applied
   to them in a number of places regarding focus or user interaction. */
-gboolean client_normal(ObClient *self);
+bool client_normal(ObClient *self);
 
 /*! Returns if the window is one of an application's helper windows
   (utilty, menu, etc) */
-gboolean client_helper(ObClient *self);
+bool client_helper(ObClient *self);
 
 /*! Returns true if the window occupies space in the monitor conceptually, or
   false if it does not and its presence should be ignored when possible. */
-gboolean client_occupies_space(ObClient *self);
+bool client_occupies_space(ObClient *self);
 
 /*! Return if the client is a type which should be given focus from mouse
   presses on the *client* window. This doesn't affect clicking on the
   decorations. This doesn't count for focus cycling, different rules apply to
   that. */
-gboolean client_mouse_focusable(ObClient *self);
+bool client_mouse_focusable(ObClient *self);
 
 /*! Return if the client is a type which should be given focus from the
   mouse entering the window. This doesn't count for focus cycling, different
   rules apply to that. */
-gboolean client_enter_focusable(ObClient *self);
+bool client_enter_focusable(ObClient *self);
 
 /* Returns if the window is focused */
-gboolean client_focused(ObClient *self);
+bool client_focused(ObClient *self);
 
 /*! When the client is resized but not moved, figure out the new position
   for it based on its gravity:
@@ -403,16 +403,16 @@ void client_convert_gravity_resize(ObClient *self, gint gravity,
                                    gint w, gint h);
 
 #define client_move(self, x, y) \
-  client_configure(self, x, y, self->area.width, self->area.height, TRUE, TRUE,\
-                   FALSE)
+  client_configure(self, x, y, self->area.width, self->area.height, true, true,\
+                   false)
 #define client_resize(self, w, h) \
-  client_configure(self, self->area.x, self->area.y, w, h, TRUE, TRUE, FALSE)
+  client_configure(self, self->area.x, self->area.y, w, h, true, true, false)
 #define client_move_resize(self, x, y, w, h) \
-  client_configure(self, x, y, w, h, TRUE, TRUE, FALSE)
+  client_configure(self, x, y, w, h, true, true, false)
 #define client_reconfigure(self, force) \
   client_configure(self, ((ObClient*)self)->area.x, ((ObClient*)self)->area.y, \
                    ((ObClient*)self)->area.width, \
-                   ((ObClient*)self)->area.height, FALSE, TRUE, force)
+                   ((ObClient*)self)->area.height, false, true, force)
 
 /*! Figure out where a window will end up and what size it will be if you
   told it to move/resize to these coordinates.
@@ -435,7 +435,7 @@ void client_convert_gravity_resize(ObClient *self, gint gravity,
 */
 void client_try_configure(ObClient *self, gint *x, gint *y, gint *w, gint *h,
                           gint *logicalw, gint *logicalh,
-                          gboolean user);
+                          bool user);
 
 /*! Move and/or resize the window.
   This also maintains things like the client's minsize, and size increments.
@@ -454,7 +454,7 @@ void client_try_configure(ObClient *self, gint *x, gint *y, gint *w, gint *h,
                      the position/size changed.
 */
 void client_configure(ObClient *self, gint x, gint y, gint w, gint h,
-                      gboolean user, gboolean final, gboolean force_reply);
+                      bool user, bool final, bool force_reply);
 
 /*! Finds coordinates to keep a client on the screen.
   @param self The client
@@ -467,8 +467,8 @@ void client_configure(ObClient *self, gint x, gint y, gint w, gint h,
               struts if possible.
   @return true if the client was moved to be on-screen; false if not.
 */
-gboolean client_find_onscreen(ObClient *self, gint *x, gint *y, gint w, gint h,
-                              gboolean rude);
+bool client_find_onscreen(ObClient *self, gint *x, gint *y, gint w, gint h,
+                              bool rude);
 
 /*! Moves a client so that it is on screen if it is entirely out of the
   viewable screen.
@@ -477,14 +477,14 @@ gboolean client_find_onscreen(ObClient *self, gint *x, gint *y, gint w, gint h,
               not visible. If true, then make sure the window is inside the
               struts if possible.
 */
-void client_move_onscreen(ObClient *self, gboolean rude);
+void client_move_onscreen(ObClient *self, bool rude);
 
 /*! dir is either North, South, East or West. It can't be, for example,
   Northwest */
 void client_find_edge_directional(ObClient *self, ObDirection dir,
                                   gint my_head, gint my_tail,
                                   gint my_edge_start, gint my_edge_size,
-                                  gint *dest, gboolean *near_edge);
+                                  gint *dest, bool *near_edge);
 void client_find_move_directional(ObClient *self, ObDirection dir,
                                   gint *x, gint *y);
 
@@ -504,12 +504,12 @@ void client_find_resize_directional(ObClient *self,
   @param fs true if the window should be made fullscreen; false if it should
             be returned to normal state.
 */
-void client_fullscreen(ObClient *self, gboolean fs);
+void client_fullscreen(ObClient *self, bool fs);
 
 /*! Determine if the window, using the given client-area, would be considered
   as an "oldschool fullscreen" window, that is, if it is filling a whole
   monitor. */
-gboolean client_is_oldfullscreen(const ObClient *self, const Rect *area);
+bool client_is_oldfullscreen(const ObClient *self, const Rect *area);
 
 /*! Iconifies or uniconifies the client window
   @param iconic true if the window should be iconified; false if it should be
@@ -518,27 +518,27 @@ gboolean client_is_oldfullscreen(const ObClient *self, const Rect *area);
                  be uniconified to the current viewable desktop (true) or to
                  its previous desktop (false)
 */
-void client_iconify(ObClient *self, gboolean iconic, gboolean curdesk,
-                    gboolean hide_animation);
+void client_iconify(ObClient *self, bool iconic, bool curdesk,
+                    bool hide_animation);
 
 /*! Maximize or unmaximize the client window
   @param max true if the window should be maximized; false if it should be
              returned to normal size.
   @param dir 0 to set both horz and vert, 1 to set horz, 2 to set vert.
 */
-void client_maximize(ObClient *self, gboolean max, gint dir);
+void client_maximize(ObClient *self, bool max, gint dir);
 
 /*! Shades or unshades the client window
   @param shade true if the window should be shaded; false if it should be
                unshaded.
 */
-void client_shade(ObClient *self, gboolean shade);
+void client_shade(ObClient *self, bool shade);
 
 /*! Set a client window to have decorations or not */
-void client_set_undecorated(ObClient *self, gboolean undecorated);
+void client_set_undecorated(ObClient *self, bool undecorated);
 
 /*! Hilite the window to make the user notice it */
-void client_hilite(ObClient *self, gboolean hilite);
+void client_hilite(ObClient *self, bool hilite);
 
 /*! Request the client to close its window */
 void client_close(ObClient *self);
@@ -552,14 +552,14 @@ void client_kill(ObClient *self);
   @param dontraise If TRUE, the window will not be raised. Generally this should
                    be FALSE.
 */
-void client_set_desktop(ObClient *self, guint target, gboolean donthide,
-                        gboolean dontraise);
+void client_set_desktop(ObClient *self, guint target, bool donthide,
+                        bool dontraise);
 
 /*! Show the client if it should be shown. Returns if the window is shown. */
-gboolean client_show(ObClient *self);
+bool client_show(ObClient *self);
 
 /*! Show the client if it should be shown. Returns if the window is hidden. */
-gboolean client_hide(ObClient *self);
+bool client_hide(ObClient *self);
 
 /*! Show the client if it should be shown, and hide it if it should be
   hidden. This is for example, when switching desktops.
@@ -571,7 +571,7 @@ void client_showhide(ObClient *self);
   @return true if the client is valid; false if the client has already
           been unmapped/destroyed, and so is invalid.
 */
-gboolean client_validate(ObClient *self);
+bool client_validate(ObClient *self);
 
 /*! Sets the wm_state to the specified value */
 void client_set_wm_state(ObClient *self, glong state);
@@ -591,10 +591,10 @@ ObClient *client_focus_target(ObClient *self);
 
 /*! Returns what client_focus would return if passed the same client, but
   without focusing it or modifying the focus order lists. */
-gboolean client_can_focus(ObClient *self);
+bool client_can_focus(ObClient *self);
 
 /*! Attempt to focus the client window */
-gboolean client_focus(ObClient *self);
+bool client_focus(ObClient *self);
 
 /*! Activates the client for use, focusing, uniconifying it, etc. To be used
   when the user deliberately selects a window for use.
@@ -608,8 +608,8 @@ gboolean client_focus(ObClient *self);
   @param user If true, then a user action is what requested the activation;
               otherwise, it means an application requested it on its own
 */
-void client_activate(ObClient *self, gboolean desktop, gboolean here,
-                     gboolean raise, gboolean unshade, gboolean user);
+void client_activate(ObClient *self, bool desktop, bool here,
+                     bool raise, bool unshade, bool user);
 
 /*! Bring all of its helper windows to its desktop. These are the utility and
   stuff windows. */
@@ -661,7 +661,7 @@ const gchar *client_type_to_string(ObClient *self);
   @param reconfig When TRUE, the window will be reconfigured to show the
          changes
 */
-void client_setup_decor_and_functions(ObClient *self, gboolean reconfig);
+void client_setup_decor_and_functions(ObClient *self, bool reconfig);
 
 /*! Sets the window's type and transient flag */
 void client_get_type_and_transientness(ObClient *self);
@@ -676,11 +676,11 @@ RrImage* client_icon(ObClient *self);
 /*! Return TRUE if the client is transient for some other window. Return
   FALSE if it's not transient or there is no window for it to be
   transient for */
-gboolean client_has_parent(ObClient *self);
+bool client_has_parent(ObClient *self);
 
 /*! Return TRUE if the client has some transient children, and FALSE otherwise.
 */
-gboolean client_has_children(ObClient *self);
+bool client_has_children(ObClient *self);
 
 /*! Searches a client's immediate parents for a focused window. The function
   does not check for the passed client, only for *ONE LEVEL* of its parents.
@@ -743,7 +743,7 @@ ObClient *client_search_top_direct_parent(ObClient *self);
 /*! Is one client a direct child of another (i.e. not through the group.)
   This checks more than one level, so there may be another direct child in
   between */
-gboolean client_is_direct_child(ObClient *parent, ObClient *child);
+bool client_is_direct_child(ObClient *parent, ObClient *child);
 
 /*! Search for a parent of a client. This only searches up *ONE LEVEL*, and
   returns the searched for parent if it is a parent, or NULL if not. */
@@ -764,14 +764,14 @@ guint client_monitor(ObClient *self);
 
 ObClient* client_under_pointer(void);
 
-gboolean client_has_group_siblings(ObClient *self);
+bool client_has_group_siblings(ObClient *self);
 
 /*! Returns TRUE if the client has a transient child, a parent, or a
   group member.  Returns FALSE otherwise.
 */
-gboolean client_has_relative(ObClient *self);
+bool client_has_relative(ObClient *self);
 
 /*! Returns TRUE if the client is running on the same machine as Openbox */
-gboolean client_on_localhost(ObClient *self);
+bool client_on_localhost(ObClient *self);
 
 #endif

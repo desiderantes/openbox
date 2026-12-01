@@ -48,31 +48,31 @@ typedef struct {
 
 typedef struct {
     QueryTarget target;
-    gboolean shaded_on;
-    gboolean shaded_off;
-    gboolean maxvert_on;
-    gboolean maxvert_off;
-    gboolean maxhorz_on;
-    gboolean maxhorz_off;
-    gboolean maxfull_on;
-    gboolean maxfull_off;
-    gboolean iconic_on;
-    gboolean iconic_off;
-    gboolean fullscreen_on;
-    gboolean fullscreen_off;
-    gboolean focused;
-    gboolean unfocused;
-    gboolean focusable;
-    gboolean nonfocusable;
-    gboolean urgent_on;
-    gboolean urgent_off;
-    gboolean decor_off;
-    gboolean decor_on;
-    gboolean omnipresent_on;
-    gboolean omnipresent_off;
-    gboolean desktop_current;
-    gboolean desktop_other;
-    gboolean desktop_last;
+    bool shaded_on;
+    bool shaded_off;
+    bool maxvert_on;
+    bool maxvert_off;
+    bool maxhorz_on;
+    bool maxhorz_off;
+    bool maxfull_on;
+    bool maxfull_off;
+    bool iconic_on;
+    bool iconic_off;
+    bool fullscreen_on;
+    bool fullscreen_off;
+    bool focused;
+    bool unfocused;
+    bool focusable;
+    bool nonfocusable;
+    bool urgent_on;
+    bool urgent_off;
+    bool decor_off;
+    bool decor_on;
+    bool omnipresent_on;
+    bool omnipresent_off;
+    bool desktop_current;
+    bool desktop_other;
+    bool desktop_last;
     guint    desktop_number;
     guint    screendesktop_number;
     guint    client_monitor;
@@ -92,34 +92,34 @@ typedef struct {
 
 static gpointer setup_func(xmlNodePtr node);
 static void     free_func(gpointer options);
-static gboolean run_func_if(ObActionsData *data, gpointer options);
-static gboolean run_func_if_internal(ObActionsData *data, gpointer options);
-static gboolean run_func_stop(ObActionsData *data, gpointer options);
-static gboolean run_func_foreach(ObActionsData *data, gpointer options);
+static bool run_func_if(ObActionsData *data, gpointer options);
+static bool run_func_if_internal(ObActionsData *data, gpointer options);
+static bool run_func_stop(ObActionsData *data, gpointer options);
+static bool run_func_foreach(ObActionsData *data, gpointer options);
 
-static gboolean foreach_stop;
+static bool foreach_stop;
 
 void action_if_startup(void)
 {
     actions_register("If", setup_func, free_func, run_func_if);
-    actions_register("Stop", NULL, NULL, run_func_stop);
+    actions_register("Stop", nullptr, nullptr, run_func_stop);
     actions_register("ForEach", setup_func, free_func, run_func_foreach);
 
-    actions_set_can_stop("Stop", TRUE);
+    actions_set_can_stop("Stop", true);
 }
 
 static inline void set_bool(xmlNodePtr node,
                             const char *name,
-                            gboolean *on,
-                            gboolean *off)
+                            bool *on,
+                            bool *off)
 {
     xmlNodePtr n;
 
     if ((n = obt_xml_find_node(node, name))) {
         if (obt_xml_node_bool(n))
-            *on = TRUE;
+            *on = true;
         else
-            *off = TRUE;
+            *off = true;
     }
 }
 
@@ -127,7 +127,7 @@ static void setup_typed_match(TypedMatch *tm, xmlNodePtr n)
 {
     gchar *s;
     if ((s = obt_xml_node_string(n))) {
-        gchar *type = NULL;
+        gchar *type = nullptr;
         if (!obt_xml_attr_string(n, "type", &type) ||
             !g_ascii_strcasecmp(type, "pattern"))
         {
@@ -135,7 +135,7 @@ static void setup_typed_match(TypedMatch *tm, xmlNodePtr n)
             tm->m.pattern = g_pattern_spec_new(s);
         } else if (type && !g_ascii_strcasecmp(type, "regex")) {
             tm->type = MATCH_TYPE_REGEX;
-            tm->m.regex = g_regex_new(s, 0, 0, NULL);
+            tm->m.regex = g_regex_new(s, 0, 0, nullptr);
         } else if (type && !g_ascii_strcasecmp(type, "exact")) {
             tm->type = MATCH_TYPE_EXACT;
             tm->m.exact = g_strdup(s);
@@ -162,17 +162,17 @@ static void free_typed_match(TypedMatch *tm)
     }
 }
 
-static gboolean check_typed_match(TypedMatch *tm, const gchar *s)
+static bool check_typed_match(TypedMatch *tm, const gchar *s)
 {
     switch (tm->type) {
     case MATCH_TYPE_PATTERN:
         return g_pattern_spec_match_string(tm->m.pattern, s);
     case MATCH_TYPE_REGEX:
-        return g_regex_match(tm->m.regex, s, 0, NULL);
+        return g_regex_match(tm->m.regex, s, 0, nullptr);
     case MATCH_TYPE_EXACT:
         return !strcmp(tm->m.exact, s);
     case MATCH_TYPE_NONE:
-        return TRUE;
+        return true;
     }
     g_assert_not_reached();
 }
@@ -200,11 +200,11 @@ static void setup_query(Options* o, xmlNodePtr node, QueryTarget target) {
         gchar *s;
         if ((s = obt_xml_node_string(n))) {
             if (!g_ascii_strcasecmp(s, "current"))
-                q->desktop_current = TRUE;
+                q->desktop_current = true;
             else if (!g_ascii_strcasecmp(s, "other"))
-                q->desktop_other = TRUE;
+                q->desktop_other = true;
             else if (!g_ascii_strcasecmp(s, "last"))
-                q->desktop_last = TRUE;
+                q->desktop_last = true;
             else
                 q->desktop_number = atoi(s);
             g_free(s);
@@ -237,8 +237,8 @@ static gpointer setup_func(xmlNodePtr node)
 {
     Options *o = g_new0(Options, 1);
 
-    gboolean zero_terminated = FALSE;
-    gboolean clear_to_zero_on_alloc = FALSE;
+    bool zero_terminated = false;
+    bool clear_to_zero_on_alloc = false;
     o->queries = g_array_new(zero_terminated,
                              clear_to_zero_on_alloc,
                              sizeof(Query*));
@@ -323,22 +323,22 @@ static void free_func(gpointer options)
 }
 
 /* Always return FALSE because its not interactive */
-static gboolean run_func_if(ObActionsData *data, gpointer options)
+static bool run_func_if(ObActionsData *data, gpointer options)
 {
     run_func_if_internal(data, options);
-    return FALSE;
+    return false;
 }
 
-static gboolean run_func_if_internal(ObActionsData *data, gpointer options)
+static bool run_func_if_internal(ObActionsData *data, gpointer options)
 {
     Options *o = options;
     ObClient *action_target = data->client;
-    gboolean is_true = TRUE;
+    bool is_true = true;
 
     guint i;
     for (i = 0; is_true && i < o->queries->len; ++i) {
         Query *q = g_array_index(o->queries, Query*, i);
-        ObClient *query_target = NULL;
+        ObClient *query_target = nullptr;
 
         switch (q->target) {
         case QUERY_TARGET_IS_ACTION_TARGET:
@@ -357,7 +357,7 @@ static gboolean run_func_if_internal(ObActionsData *data, gpointer options)
             /* if we checked the active desktop number, allow empty client */
             if (q->screendesktop_number)
                 continue;
-            is_true = FALSE;
+            is_true = false;
             break;            
         }
 
@@ -386,7 +386,7 @@ static gboolean run_func_if_internal(ObActionsData *data, gpointer options)
         if (q->maxvert_off)
             is_true &= !query_target->max_vert;
 
-        gboolean is_max_full =
+        bool is_max_full =
             query_target->max_vert && query_target->max_horz;
         if (q->maxfull_on)
             is_true &= is_max_full;
@@ -403,14 +403,14 @@ static gboolean run_func_if_internal(ObActionsData *data, gpointer options)
         if (q->nonfocusable)
             is_true &= !query_target->can_focus;
 
-        gboolean is_urgent =
+        bool is_urgent =
             query_target->urgent || query_target->demands_attention;
         if (q->urgent_on)
             is_true &= is_urgent;
         if (q->urgent_off)
             is_true &= !is_urgent;
 
-        gboolean has_visible_title_bar =
+        bool has_visible_title_bar =
             !query_target->undecorated &&
             (query_target->decorations & OB_FRAME_DECOR_TITLEBAR);
         if (q->decor_on)
@@ -423,7 +423,7 @@ static gboolean run_func_if_internal(ObActionsData *data, gpointer options)
         if (q->omnipresent_off)
             is_true &= query_target->desktop != DESKTOP_ALL;
 
-        gboolean is_on_current_desktop =
+        bool is_on_current_desktop =
             query_target->desktop == screen_desktop ||
             query_target->desktop == DESKTOP_ALL;
         if (q->desktop_current)
@@ -434,7 +434,7 @@ static gboolean run_func_if_internal(ObActionsData *data, gpointer options)
             is_true &= query_target->desktop == screen_last_desktop;
 
         if (q->desktop_number) {
-            gboolean is_on_desktop =
+            bool is_on_desktop =
                 query_target->desktop == q->desktop_number - 1 ||
                 query_target->desktop == DESKTOP_ALL;
             is_true &= is_on_desktop;
@@ -465,18 +465,18 @@ static gboolean run_func_if_internal(ObActionsData *data, gpointer options)
     return is_true;
 }
 
-static gboolean run_func_foreach(ObActionsData *data, gpointer options)
+static bool run_func_foreach(ObActionsData *data, gpointer options)
 {
     GList *it;
 
-    foreach_stop = FALSE;
-    gboolean was_true = FALSE;
+    foreach_stop = false;
+    bool was_true = false;
 
     for (it = client_list; it; it = g_list_next(it)) {
         data->client = it->data;
         was_true |= run_func_if_internal(data, options);
         if (foreach_stop) {
-            foreach_stop = FALSE;
+            foreach_stop = false;
             break;
         }
     }
@@ -488,16 +488,16 @@ static gboolean run_func_foreach(ObActionsData *data, gpointer options)
                          data->context, data->client);
     }
 
-    return FALSE;
+    return false;
 }
 
-static gboolean run_func_stop(ObActionsData *data, gpointer options)
+static bool run_func_stop(ObActionsData *data, gpointer options)
 {
     /* This stops the loop above so we don't invoke actions on any more
        clients */
-    foreach_stop = TRUE;
+    foreach_stop = true;
 
     /* TRUE causes actions_run_acts to not run further actions on the current
        client */
-    return TRUE;
+    return true;
 }

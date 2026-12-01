@@ -26,26 +26,26 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-Display* obt_display = NULL;
+Display* obt_display = nullptr;
 
-gboolean obt_display_error_occured = FALSE;
+bool obt_display_error_occured = false;
 
-gboolean obt_display_extension_xkb       = FALSE;
+bool obt_display_extension_xkb       = false;
 gint     obt_display_extension_xkb_basep;
-gboolean obt_display_extension_shape     = FALSE;
+bool obt_display_extension_shape     = false;
 gint     obt_display_extension_shape_basep;
-gboolean obt_display_extension_randr     = FALSE;
+bool obt_display_extension_randr     = false;
 gint     obt_display_extension_randr_basep;
-gboolean obt_display_extension_sync      = FALSE;
+bool obt_display_extension_sync      = false;
 gint     obt_display_extension_sync_basep;
 
 static gint xerror_handler(Display *d, XErrorEvent *e);
 
-static gboolean xerror_ignore = FALSE;
+static bool xerror_ignore = false;
 
-gboolean obt_display_open(const char *display_name)
+bool obt_display_open(const char *display_name)
 {
-    Display *d = NULL;
+    Display *d = nullptr;
 
     obt_display = d = XOpenDisplay(display_name);
     if (d) {
@@ -98,7 +98,7 @@ gboolean obt_display_open(const char *display_name)
     if (obt_display)
         obt_xqueue_init();
 
-    return obt_display != NULL;
+    return obt_display != nullptr;
 }
 
 void obt_display_close(void)
@@ -107,7 +107,7 @@ void obt_display_close(void)
     if (obt_display) {
         obt_xqueue_destroy();
         XCloseDisplay(obt_display);
-        obt_display = NULL;
+        obt_display = nullptr;
     }
 }
 
@@ -128,13 +128,13 @@ static gint xerror_handler(Display *d, XErrorEvent *e)
     (void)d; (void)e;
 #endif
 
-    obt_display_error_occured = TRUE;
+    obt_display_error_occured = true;
     return 0;
 }
 
-void obt_display_ignore_errors(gboolean ignore)
+void obt_display_ignore_errors(bool ignore)
 {
-    XSync(obt_display, FALSE);
+    XSync(obt_display, false);
     xerror_ignore = ignore;
-    if (ignore) obt_display_error_occured = FALSE;
+    if (ignore) obt_display_error_occured = false;
 }

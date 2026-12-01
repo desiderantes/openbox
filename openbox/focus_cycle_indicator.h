@@ -22,8 +22,8 @@
 
 struct _ObClient;
 
-void focus_cycle_indicator_startup(gboolean reconfig);
-void focus_cycle_indicator_shutdown(gboolean reconfig);
+void focus_cycle_indicator_startup(bool reconfig);
+void focus_cycle_indicator_shutdown(bool reconfig);
 
 void focus_cycle_update_indicator(struct _ObClient *c);
 void focus_cycle_draw_indicator(struct _ObClient *c);

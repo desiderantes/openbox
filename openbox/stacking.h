@@ -78,7 +78,7 @@ void stacking_below(struct _ObWindow *window, struct _ObWindow *below);
   See http://tronche.com/gui/x/xlib/window/configure.html for details on
   how each detail works with and without a sibling.
 */
-gboolean stacking_restack_request(struct _ObClient *client,
+bool stacking_restack_request(struct _ObClient *client,
                                   struct _ObWindow *sibling_win,
                                   gint detail);
 

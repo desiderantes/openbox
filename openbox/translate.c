@@ -61,20 +61,20 @@ static guint translate_modifier(gchar *str)
     return mask;
 }
 
-gboolean translate_button(const gchar *str, guint *state, guint *button)
+bool translate_button(const gchar *str, guint *state, guint *button)
 {
     gchar **parsed;
     gchar *l;
     gint i;
-    gboolean ret = FALSE;
+    bool ret = false;
 
     parsed = g_strsplit(str, "-", -1);
 
     /* first, find the button (last token) */
-    l = NULL;
-    for (i = 0; parsed[i] != NULL; ++i)
+    l = nullptr;
+    for (i = 0; parsed[i] != nullptr; ++i)
         l = parsed[i];
-    if (l == NULL)
+    if (l == nullptr)
         goto translation_fail;
 
     /* figure out the mod mask */
@@ -95,19 +95,19 @@ gboolean translate_button(const gchar *str, guint *state, guint *button)
     if (!*button)
         goto translation_fail;
 
-    ret = TRUE;
+    ret = true;
 
 translation_fail:
     g_strfreev(parsed);
     return ret;
 }
 
-gboolean translate_key(const gchar *str, guint *state, guint *keycode)
+bool translate_key(const gchar *str, guint *state, guint *keycode)
 {
     gchar **parsed;
     gchar *l;
     gint i;
-    gboolean ret = FALSE;
+    bool ret = false;
     KeySym sym;
 
     parsed = g_strsplit(str, "-", -1);
@@ -115,10 +115,10 @@ gboolean translate_key(const gchar *str, guint *state, guint *keycode)
     *state = *keycode = 0;
 
     /* first, find the key (last token) */
-    l = NULL;
-    for (i = 0; parsed[i] != NULL; ++i)
+    l = nullptr;
+    for (i = 0; parsed[i] != nullptr; ++i)
         l = parsed[i];
-    if (l == NULL)
+    if (l == nullptr)
         goto translation_fail;
 
     /* figure out the mod mask */
@@ -152,7 +152,7 @@ gboolean translate_key(const gchar *str, guint *state, guint *keycode)
         goto translation_fail;
     }
 
-    ret = TRUE;
+    ret = true;
 
 translation_fail:
     g_strfreev(parsed);

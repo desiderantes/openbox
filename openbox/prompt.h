@@ -30,7 +30,7 @@ typedef struct _ObPrompt       ObPrompt;
 typedef struct _ObPromptElement ObPromptElement;
 typedef struct _ObPromptAnswer ObPromptAnswer;
 
-typedef gboolean (*ObPromptCallback)(ObPrompt *p, gint result, gpointer data);
+typedef bool (*ObPromptCallback)(ObPrompt *p, gint result, gpointer data);
 typedef void (*ObPromptCleanup)(ObPrompt *p, gpointer data);
 
 struct _ObPromptElement {
@@ -38,8 +38,8 @@ struct _ObPromptElement {
     Window window;
 
     gint x, y, width, height;
-    gboolean pressed;
-    gboolean hover;
+    bool pressed;
+    bool hover;
     gint result;
 };
 
@@ -54,7 +54,7 @@ struct _ObPrompt
        (i.e. the buttons) */
     RrAppearance *a_bg;
 
-    gboolean mapped;
+    bool mapped;
     gint width, height;
     gint msg_wbound;
 
@@ -81,8 +81,8 @@ struct _ObPromptAnswer {
     gint result;
 };
 
-void prompt_startup(gboolean reconfig);
-void prompt_shutdown(gboolean reconfig);
+void prompt_startup(bool reconfig);
+void prompt_shutdown(bool reconfig);
 
 /*! Create a new prompt
   @param answers A number of ObPromptAnswers which define the buttons which
@@ -111,11 +111,11 @@ void prompt_ref(ObPrompt *self);
 void prompt_unref(ObPrompt *self);
 
 /*! Show the prompt.  It will be centered within the given area rectangle */
-void prompt_show(ObPrompt *self, struct _ObClient *parent, gboolean modal);
+void prompt_show(ObPrompt *self, struct _ObClient *parent, bool modal);
 void prompt_hide(ObPrompt *self);
 
-gboolean prompt_key_event(ObPrompt *self, XEvent *e);
-gboolean prompt_mouse_event(ObPrompt *self, XEvent *e);
+bool prompt_key_event(ObPrompt *self, XEvent *e);
+bool prompt_mouse_event(ObPrompt *self, XEvent *e);
 void prompt_cancel(ObPrompt *self);
 
 ObPrompt* prompt_show_message(const gchar *msg, const gchar *title,

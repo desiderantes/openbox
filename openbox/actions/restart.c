@@ -8,7 +8,7 @@ typedef struct {
 
 static gpointer setup_func(xmlNodePtr node);
 static void     free_func(gpointer options);
-static gboolean run_func(ObActionsData *data, gpointer options);
+static bool run_func(ObActionsData *data, gpointer options);
 
 void action_restart_startup(void)
 {
@@ -40,11 +40,11 @@ static void free_func(gpointer options)
 }
 
 /* Always return FALSE because its not interactive */
-static gboolean run_func(ObActionsData *data, gpointer options)
+static bool run_func(ObActionsData *data, gpointer options)
 {
     Options *o = options;
 
     ob_restart_other(o->cmd);
 
-    return FALSE;
+    return false;
 }

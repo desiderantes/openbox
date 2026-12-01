@@ -7,15 +7,15 @@
 
 typedef struct {
     ObDirection dir;
-    gboolean shrink;
-    gboolean fill;
+    bool shrink;
+    bool fill;
 } Options;
 
 static gpointer setup_grow_func(xmlNodePtr node);
 static gpointer setup_fill_func(xmlNodePtr node);
 static gpointer setup_shrink_func(xmlNodePtr node);
 static void free_func(gpointer o);
-static gboolean run_func(ObActionsData *data, gpointer options);
+static bool run_func(ObActionsData *data, gpointer options);
 /* 3.4-compatibility */
 static gpointer setup_north_func(xmlNodePtr node);
 static gpointer setup_south_func(xmlNodePtr node);
@@ -70,8 +70,8 @@ static gpointer setup_grow_func(xmlNodePtr node)
     Options *o;
 
     o = setup_func(node);
-    o->shrink = FALSE;
-    o->fill = FALSE;
+    o->shrink = false;
+    o->fill = false;
 
     return o;
 }
@@ -81,8 +81,8 @@ static gpointer setup_fill_func(xmlNodePtr node)
     Options *o;
 
     o = setup_func(node);
-    o->shrink = FALSE;
-    o->fill = TRUE;
+    o->shrink = false;
+    o->fill = true;
 
     return o;
 }
@@ -92,20 +92,20 @@ static gpointer setup_shrink_func(xmlNodePtr node)
     Options *o;
 
     o = setup_func(node);
-    o->shrink = TRUE;
-    o->fill = FALSE;
+    o->shrink = true;
+    o->fill = false;
 
     return o;
 }
 
-static gboolean do_grow(ObActionsData *data, gint x, gint y, gint w, gint h)
+static bool do_grow(ObActionsData *data, gint x, gint y, gint w, gint h)
 {
     gint realw, realh, lw, lh;
 
     realw = w;
     realh = h;
     client_try_configure(data->client, &x, &y, &realw, &realh,
-                         &lw, &lh, TRUE);
+                         &lw, &lh, true);
     /* if it's going to be resized smaller than it intended, don't
        move the window over */
     if (x != data->client->area.x) x += w - realw;
@@ -115,15 +115,15 @@ static gboolean do_grow(ObActionsData *data, gint x, gint y, gint w, gint h)
         realw != data->client->area.width ||
         realh != data->client->area.height)
     {
-        actions_client_move(data, TRUE);
+        actions_client_move(data, true);
         client_move_resize(data->client, x, y, realw, realh);
-        actions_client_move(data, FALSE);
-        return TRUE;
+        actions_client_move(data, false);
+        return true;
     }
-    return FALSE;
+    return false;
 }
 
-static gboolean do_grow_all_edges(ObActionsData* data,
+static bool do_grow_all_edges(ObActionsData* data,
                                   ObClientDirectionalResizeType resize_type)
 {
     gint x, y, w, h;
@@ -159,20 +159,20 @@ static gboolean do_grow_all_edges(ObActionsData* data,
     /* When filling, we allow the window to move to an arbitrary x/y
        position, since we'll be growing the other edge as well. */
     int lw, lh;
-    client_try_configure(data->client, &x, &y, &w, &h, &lw, &lh, TRUE);
+    client_try_configure(data->client, &x, &y, &w, &h, &lw, &lh, true);
 
     if (x == data->client->area.x &&
         y == data->client->area.y &&
         w == data->client->area.width &&
         h == data->client->area.height)
     {
-        return FALSE;
+        return false;
     }
 
-    actions_client_move(data, TRUE);
+    actions_client_move(data, true);
     client_move_resize(data->client, x, y, w, h);
-    actions_client_move(data, FALSE);
-    return TRUE;
+    actions_client_move(data, false);
+    return true;
 }
 
 static void free_func(gpointer o)
@@ -181,34 +181,34 @@ static void free_func(gpointer o)
 }
 
 /* Always return FALSE because its not interactive */
-static gboolean run_func(ObActionsData *data, gpointer options)
+static bool run_func(ObActionsData *data, gpointer options)
 {
     Options *o = options;
 
     if (!data->client)
-        return FALSE;
+        return false;
 
-    gboolean doing_vertical_resize =
+    bool doing_vertical_resize =
         o->dir == OB_DIRECTION_NORTH ||
         o->dir == OB_DIRECTION_SOUTH ||
         o->fill;
     if (data->client->shaded && doing_vertical_resize)
-            return FALSE;
+            return false;
 
     if (o->fill) {
         if (o->shrink) {
             /* We don't have any implementation of shrinking for the FillToGrow
                action. */
-            return FALSE;
+            return false;
         }
 
         if (do_grow_all_edges(data, CLIENT_RESIZE_GROW_IF_NOT_ON_EDGE))
-            return FALSE;
+            return false;
 
         /* If all the edges are blocked, then allow them to jump past their
            current block points. */
         do_grow_all_edges(data, CLIENT_RESIZE_GROW);
-        return FALSE;
+        return false;
     }
 
     if (!o->shrink) {
@@ -221,7 +221,7 @@ static gboolean run_func(ObActionsData *data, gpointer options)
                                        &x, &y, &w, &h);
 
         if (do_grow(data, x, y, w, h))
-            return FALSE;
+            return false;
     }
 
     /* We couldn't grow, so try shrink! */
@@ -267,16 +267,16 @@ static gboolean run_func(ObActionsData *data, gpointer options)
     default: g_assert_not_reached();
     }
     if (do_grow(data, x, y, w, h))
-        return FALSE;
+        return false;
 
-    return FALSE;
+    return false;
 }
 
 /* 3.4-compatibility */
 static gpointer setup_north_func(xmlNodePtr node)
 {
     Options *o = g_new0(Options, 1);
-    o->shrink = FALSE;
+    o->shrink = false;
     o->dir = OB_DIRECTION_NORTH;
     return o;
 }
@@ -284,7 +284,7 @@ static gpointer setup_north_func(xmlNodePtr node)
 static gpointer setup_south_func(xmlNodePtr node)
 {
     Options *o = g_new0(Options, 1);
-    o->shrink = FALSE;
+    o->shrink = false;
     o->dir = OB_DIRECTION_SOUTH;
     return o;
 }
@@ -292,7 +292,7 @@ static gpointer setup_south_func(xmlNodePtr node)
 static gpointer setup_east_func(xmlNodePtr node)
 {
     Options *o = g_new0(Options, 1);
-    o->shrink = FALSE;
+    o->shrink = false;
     o->dir = OB_DIRECTION_EAST;
     return o;
 }
@@ -300,7 +300,7 @@ static gpointer setup_east_func(xmlNodePtr node)
 static gpointer setup_west_func(xmlNodePtr node)
 {
     Options *o = g_new0(Options, 1);
-    o->shrink = FALSE;
+    o->shrink = false;
     o->dir = OB_DIRECTION_WEST;
     return o;
 }

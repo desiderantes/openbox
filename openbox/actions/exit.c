@@ -5,12 +5,12 @@
 #include <glib/gi18n.h>
 
 typedef struct {
-    gboolean prompt;
+    bool prompt;
 } Options;
 
 static gpointer setup_func(xmlNodePtr node);
 static void free_func(gpointer o);
-static gboolean run_func(ObActionsData *data, gpointer options);
+static bool run_func(ObActionsData *data, gpointer options);
 
 void action_exit_startup(void)
 {
@@ -24,7 +24,7 @@ static gpointer setup_func(xmlNodePtr node)
     Options *o;
 
     o = g_new0(Options, 1);
-    o->prompt = TRUE;
+    o->prompt = true;
 
     if ((n = obt_xml_find_node(node, "prompt")))
         o->prompt = obt_xml_node_bool(n);
@@ -40,16 +40,16 @@ static void free_func(gpointer o)
 static void do_exit(void)
 {
     if (session_connected())
-        session_request_logout(FALSE);
+        session_request_logout(false);
     else
         ob_exit(0);
 }
 
-static gboolean prompt_cb(ObPrompt *p, gint result, gpointer data)
+static bool prompt_cb(ObPrompt *p, gint result, gpointer data)
 {
     if (result)
         do_exit();
-    return TRUE; /* call the cleanup func */
+    return true; /* call the cleanup func */
 }
 
 static void prompt_cleanup(ObPrompt *p, gpointer data)
@@ -59,7 +59,7 @@ static void prompt_cleanup(ObPrompt *p, gpointer data)
 
 
 /* Always return FALSE because its not interactive */
-static gboolean run_func(ObActionsData *data, gpointer options)
+static bool run_func(ObActionsData *data, gpointer options)
 {
     Options *o = options;
 
@@ -73,16 +73,16 @@ static gboolean run_func(ObActionsData *data, gpointer options)
         if (session_connected())
             p = prompt_new(_("Are you sure you want to log out?"),
                            _("Log Out"),
-                           answers, 2, 0, 0, prompt_cb, prompt_cleanup, NULL);
+                           answers, 2, 0, 0, prompt_cb, prompt_cleanup, nullptr);
         else
             p = prompt_new(_("Are you sure you want to exit Openbox?"),
                            _("Exit Openbox"),
-                           answers, 2, 0, 0, prompt_cb, prompt_cleanup, NULL);
+                           answers, 2, 0, 0, prompt_cb, prompt_cleanup, nullptr);
 
-        prompt_show(p, NULL, FALSE);
+        prompt_show(p, nullptr, false);
     }
     else
         do_exit();
 
-    return FALSE;
+    return false;
 }

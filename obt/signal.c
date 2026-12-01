@@ -66,15 +66,15 @@ static guint pipe_source_id = 0;
 static volatile sig_atomic_t signals_fired[NUM_SIGNALS];
 static GSList *callbacks[NUM_SIGNALS];
 
-static gboolean is_core_signal(gint sig)
+static bool is_core_signal(gint sig)
 {
     for (gint i = 0; i < NUM_CORE_SIGNALS; ++i)
         if (sig == core_signals[i])
-            return TRUE;
-    return FALSE;
+            return true;
+    return false;
 }
 
-static gboolean is_glib_unix_signal(gint sig)
+static bool is_glib_unix_signal(gint sig)
 {
     switch (sig) {
     case SIGHUP:
@@ -85,9 +85,9 @@ static gboolean is_glib_unix_signal(gint sig)
 #ifdef SIGWINCH
     case SIGWINCH:
 #endif
-        return TRUE;
+        return true;
     default:
-        return FALSE;
+        return false;
     }
 }
 
@@ -167,14 +167,14 @@ void obt_signal_listen(void)
             }
         }
 
-        if (g_unix_open_pipe(pipe_fds, O_CLOEXEC, NULL)) {
-            g_unix_set_fd_nonblocking(pipe_fds[0], TRUE, NULL);
-            g_unix_set_fd_nonblocking(pipe_fds[1], TRUE, NULL);
+        if (g_unix_open_pipe(pipe_fds, O_CLOEXEC, nullptr)) {
+            g_unix_set_fd_nonblocking(pipe_fds[0], true, nullptr);
+            g_unix_set_fd_nonblocking(pipe_fds[1], true, nullptr);
             pipe_source_id = g_unix_fd_add_full(G_PRIORITY_HIGH,
                                                 pipe_fds[0],
                                                 G_IO_IN,
                                                 pipe_signal_dispatch,
-                                                NULL, NULL);
+                                                nullptr, nullptr);
         }
     }
 
@@ -213,7 +213,7 @@ void obt_signal_stop(void)
         for (gint i = 0; i < NUM_CORE_SIGNALS; ++i) {
             if (all_signals[core_signals[i]].installed) {
                 sigaction(core_signals[i],
-                          &all_signals[core_signals[i]].oldact, NULL);
+                          &all_signals[core_signals[i]].oldact, nullptr);
                 all_signals[core_signals[i]].installed--;
             }
         }
@@ -229,7 +229,7 @@ void obt_signal_add_callback(gint sig, ObtSignalHandler func, gpointer data)
 {
     ObtSignalCallback *cb;
 
-    g_return_if_fail(func != NULL);
+    g_return_if_fail(func != nullptr);
     g_return_if_fail(sig >= 0 && sig < NUM_SIGNALS);
     g_return_if_fail(!is_core_signal(sig));
 
@@ -244,7 +244,7 @@ void obt_signal_add_callback(gint sig, ObtSignalHandler func, gpointer data)
             all_signals[sig].glib_source_id =
                 g_unix_signal_add_full(G_PRIORITY_HIGH, sig,
                                        glib_signal_dispatch,
-                                       GINT_TO_POINTER(sig), NULL);
+                                       GINT_TO_POINTER(sig), nullptr);
         }
         else {
             struct sigaction action;
@@ -262,7 +262,7 @@ void obt_signal_add_callback(gint sig, ObtSignalHandler func, gpointer data)
 
 void obt_signal_remove_callback(gint sig, ObtSignalHandler func)
 {
-    g_return_if_fail(func != NULL);
+    g_return_if_fail(func != nullptr);
     g_return_if_fail(sig >= 0 && sig < NUM_SIGNALS);
     g_return_if_fail(!is_core_signal(sig));
 
@@ -281,7 +281,7 @@ void obt_signal_remove_callback(gint sig, ObtSignalHandler func)
                     g_clear_handle_id(&all_signals[sig].glib_source_id,
                                       g_source_remove);
                 else
-                    sigaction(sig, &all_signals[sig].oldact, NULL);
+                    sigaction(sig, &all_signals[sig].oldact, nullptr);
             }
             break;
         }

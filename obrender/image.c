@@ -86,11 +86,11 @@ pic_equal (gconstpointer a, gconstpointer b)
     const RrImagePic *p2 = b;
 
     if (p1 == p2) {
-        return TRUE;
+        return true;
     }
     if (p1->width != p2->width || p1->height != p2->height ||
         p1->hash != p2->hash) {
-        return FALSE;
+        return false;
     }
 
     cairo_surface_flush (p1->surface);
@@ -107,10 +107,10 @@ pic_equal (gconstpointer a, gconstpointer b)
     for (gint y = 0; y < p1->height; ++y) {
         if (memcmp (d1 + (gsize)y * (gsize)s1, d2 + (gsize)y * (gsize)s2,
                     row_bytes) != 0) {
-            return FALSE;
+            return false;
         }
     }
-    return TRUE;
+    return true;
 }
 
 /* RrImageCache */
@@ -140,7 +140,7 @@ rr_image_cache_new (gint max_resized_saved)
 void
 rr_image_cache_ref (RrImageCache *self)
 {
-    g_return_if_fail (self != NULL);
+    g_return_if_fail (self != nullptr);
     g_rc_box_acquire (self);
 }
 
@@ -161,13 +161,13 @@ surface_from_argb_data (const guint32 *data, gint w, gint h)
     gsize npix;
 
     if (w <= 0 || h <= 0 || !g_size_checked_mul (&npix, (gsize)w, (gsize)h)) {
-        return NULL;
+        return nullptr;
     }
 
     cairo_surface_t *surf = cairo_image_surface_create (CAIRO_FORMAT_ARGB32, w, h);
     if (cairo_surface_status (surf) != CAIRO_STATUS_SUCCESS) {
         cairo_surface_destroy (surf);
-        return NULL;
+        return nullptr;
     }
 
     guchar *dst = cairo_image_surface_get_data (surf);
@@ -208,13 +208,13 @@ surface_from_pixbuf (GdkPixbuf *pixbuf)
 
     if (w <= 0 || h <= 0 || (n_channels != 3 && n_channels != 4) ||
         gdk_pixbuf_get_bits_per_sample (pixbuf) != 8) {
-        return NULL;
+        return nullptr;
     }
 
     cairo_surface_t *surf = cairo_image_surface_create (CAIRO_FORMAT_ARGB32, w, h);
     if (cairo_surface_status (surf) != CAIRO_STATUS_SUCCESS) {
         cairo_surface_destroy (surf);
-        return NULL;
+        return nullptr;
     }
 
     guchar *dst = cairo_image_surface_get_data (surf);
@@ -247,7 +247,7 @@ surface_from_pixbuf (GdkPixbuf *pixbuf)
 static RrImagePic *
 pic_new_from_surface (cairo_surface_t *surf)
 {
-    g_return_val_if_fail (surf != NULL, NULL);
+    g_return_val_if_fail (surf != nullptr, nullptr);
 
     RrImagePic *pic = g_new (RrImagePic, 1);
     pic->surface = surf; /* takes ownership */
@@ -283,14 +283,14 @@ resize_surface (cairo_surface_t *src, gint srcW, gint srcH, gint dstW, gint dstH
     dstH = aspectH > 0 ? aspectH : 1;
 
     if (srcW == dstW && srcH == dstH) {
-        return NULL;
+        return nullptr;
     }
 
     cairo_surface_t *dst =
         cairo_image_surface_create (CAIRO_FORMAT_ARGB32, dstW, dstH);
     if (cairo_surface_status (dst) != CAIRO_STATUS_SUCCESS) {
         cairo_surface_destroy (dst);
-        return NULL;
+        return nullptr;
     }
 
     cairo_t *cr = cairo_create (dst);
@@ -313,7 +313,7 @@ image_set_free (RrImageSet *self)
         return;
     }
 
-    g_assert (self->images == NULL);
+    g_assert (self->images == nullptr);
 
     for (GSList *it = self->names; it; it = g_slist_next (it)) {
         g_hash_table_remove (self->cache->name_table, it->data);
@@ -337,7 +337,7 @@ image_set_free (RrImageSet *self)
 }
 
 static void
-image_set_remove_picture_at (RrImageSet *self, guint idx, gboolean original)
+image_set_remove_picture_at (RrImageSet *self, guint idx, bool original)
 {
     GPtrArray *list = original ? self->original : self->resized;
     g_assert (idx < list->len);
@@ -348,17 +348,17 @@ image_set_remove_picture_at (RrImageSet *self, guint idx, gboolean original)
 }
 
 static void
-image_set_add_picture (RrImageSet *self, RrImagePic *pic, gboolean original)
+image_set_add_picture (RrImageSet *self, RrImagePic *pic, bool original)
 {
     g_assert (pic->width > 0 && pic->height > 0);
-    g_assert (g_hash_table_lookup (self->cache->pic_table, pic) == NULL);
+    g_assert (g_hash_table_lookup (self->cache->pic_table, pic) == nullptr);
 
     GPtrArray *list;
     if (original) {
         for (guint i = 0; i < self->resized->len; ++i) {
             RrImagePic *r = g_ptr_array_index (self->resized, i);
             if (r->width == pic->width || r->height == pic->height) {
-                image_set_remove_picture_at (self, i, FALSE);
+                image_set_remove_picture_at (self, i, false);
                 break;
             }
         }
@@ -438,9 +438,9 @@ image_set_merge (RrImageSet *b, RrImageSet *a)
     }
 
     a->images = g_slist_concat (a->images, b->images);
-    b->images = NULL;
+    b->images = nullptr;
     a->names = g_slist_concat (a->names, b->names);
-    b->names = NULL;
+    b->names = nullptr;
 
     /* Stolen slots are NULL so unref only frees excess un-stolen resized pics */
     g_ptr_array_unref (a->original);
@@ -460,7 +460,7 @@ image_set_add_name (RrImageSet *set, const gchar *name)
 {
     gchar *n = g_strdup (name);
     set->names = g_slist_prepend (set->names, n);
-    g_assert (g_hash_table_lookup (set->cache->name_table, n) == NULL);
+    g_assert (g_hash_table_lookup (set->cache->name_table, n) == nullptr);
     g_hash_table_insert (set->cache->name_table, n, set);
 }
 
@@ -479,7 +479,7 @@ rr_image_free (RrImage *self)
 void
 rr_image_ref (RrImage *self)
 {
-    g_return_if_fail (self != NULL);
+    g_return_if_fail (self != nullptr);
     g_rc_box_acquire (self);
 }
 
@@ -505,21 +505,21 @@ image_new_from_pic (RrImageCache *cache, RrImagePic *pic)
     RrImage *self = g_rc_box_new0 (RrImage);
     self->set = g_new0 (RrImageSet, 1);
     self->set->cache = cache;
-    self->set->images = g_slist_append (NULL, self);
+    self->set->images = g_slist_append (nullptr, self);
     self->set->original =
         g_ptr_array_new_with_free_func ((GDestroyNotify)pic_free);
     self->set->resized =
         g_ptr_array_new_with_free_func ((GDestroyNotify)pic_free);
 
-    image_set_add_picture (self->set, pic, TRUE);
+    image_set_add_picture (self->set, pic, true);
     return self;
 }
 
 void
 rr_image_add_from_surface (RrImage *self, cairo_surface_t *surface)
 {
-    g_return_if_fail (self != NULL);
-    g_return_if_fail (surface != NULL);
+    g_return_if_fail (self != nullptr);
+    g_return_if_fail (surface != nullptr);
     g_return_if_fail (
         cairo_surface_status (surface) == CAIRO_STATUS_SUCCESS);
 
@@ -529,17 +529,17 @@ rr_image_add_from_surface (RrImage *self, cairo_surface_t *surface)
         pic_free (pic);
         self->set = image_set_merge (self->set, set);
     } else {
-        image_set_add_picture (self->set, pic, TRUE);
+        image_set_add_picture (self->set, pic, true);
     }
 }
 
 RrImage *
 rr_image_new_from_surface (RrImageCache *cache, cairo_surface_t *surface)
 {
-    g_return_val_if_fail (cache != NULL, NULL);
-    g_return_val_if_fail (surface != NULL, NULL);
+    g_return_val_if_fail (cache != nullptr, nullptr);
+    g_return_val_if_fail (surface != nullptr, nullptr);
     g_return_val_if_fail (
-        cairo_surface_status (surface) == CAIRO_STATUS_SUCCESS, NULL);
+        cairo_surface_status (surface) == CAIRO_STATUS_SUCCESS, nullptr);
 
     return image_new_from_pic (
         cache, pic_new_from_surface (cairo_surface_reference (surface)));
@@ -548,8 +548,8 @@ rr_image_new_from_surface (RrImageCache *cache, cairo_surface_t *surface)
 void
 rr_image_add_from_data (RrImage *self, const guint32 *data, gint w, gint h)
 {
-    g_return_if_fail (self != NULL);
-    g_return_if_fail (data != NULL);
+    g_return_if_fail (self != nullptr);
+    g_return_if_fail (data != nullptr);
     g_return_if_fail (w > 0 && h > 0);
 
     cairo_surface_t *surf = surface_from_argb_data (data, w, h);
@@ -565,13 +565,13 @@ RrImage *
 rr_image_new_from_data (RrImageCache *cache, const guint32 *data,
                         gint w, gint h)
 {
-    g_return_val_if_fail (cache != NULL, NULL);
-    g_return_val_if_fail (data != NULL, NULL);
-    g_return_val_if_fail (w > 0 && h > 0, NULL);
+    g_return_val_if_fail (cache != nullptr, nullptr);
+    g_return_val_if_fail (data != nullptr, nullptr);
+    g_return_val_if_fail (w > 0 && h > 0, nullptr);
 
     cairo_surface_t *surf = surface_from_argb_data (data, w, h);
     if (!surf) {
-        return NULL;
+        return nullptr;
     }
 
     RrImage *img = rr_image_new_from_surface (cache, surf);
@@ -582,8 +582,8 @@ rr_image_new_from_data (RrImageCache *cache, const guint32 *data,
 RrImage *
 rr_image_new_from_name (RrImageCache *cache, const gchar *name)
 {
-    g_return_val_if_fail (cache != NULL, NULL);
-    g_return_val_if_fail (name != NULL, NULL);
+    g_return_val_if_fail (cache != nullptr, nullptr);
+    g_return_val_if_fail (name != nullptr, nullptr);
 
     RrImageSet *set = g_hash_table_lookup (cache->name_table, name);
     if (set) {
@@ -592,16 +592,16 @@ rr_image_new_from_name (RrImageCache *cache, const gchar *name)
         return self;
     }
 
-    g_autoptr (GdkPixbuf) pixbuf = gdk_pixbuf_new_from_file (name, NULL);
+    g_autoptr (GdkPixbuf) pixbuf = gdk_pixbuf_new_from_file (name, nullptr);
     if (!pixbuf) {
         g_message ("Cannot load image \"%s\"", name);
-        return NULL;
+        return nullptr;
     }
 
     cairo_surface_t *surf = surface_from_pixbuf (pixbuf);
     if (!surf) {
         g_message ("Cannot convert image \"%s\"", name);
-        return NULL;
+        return nullptr;
     }
 
     RrImage *self = image_new_from_pic (cache, pic_new_from_surface (surf));
@@ -635,8 +635,8 @@ rr_image_draw_image (cairo_t *cr, RrTextureImage *img, RrRect *area)
 {
     RrImage *self = img->image;
     RrImageSet *set = self->set;
-    RrImagePic *pic = NULL;
-    gboolean free_pic = FALSE;
+    RrImagePic *pic = nullptr;
+    bool free_pic = false;
 
     if (area->width <= 0 || area->height <= 0) {
         return;
@@ -711,15 +711,15 @@ rr_image_draw_image (cairo_t *cr, RrTextureImage *img, RrRect *area)
                 g_hash_table_lookup (set->cache->pic_table, pic);
             if (cache_set) {
                 set = image_set_merge (set, cache_set);
-                free_pic = TRUE;
+                free_pic = true;
             } else if (set->cache->max_resized_saved > 0) {
                 if (set->resized->len >= (guint)set->cache->max_resized_saved) {
                     image_set_remove_picture_at (set, set->resized->len - 1,
-                                                 FALSE);
+                                                 false);
                 }
-                image_set_add_picture (set, pic, FALSE);
+                image_set_add_picture (set, pic, false);
             } else {
-                free_pic = TRUE;
+                free_pic = true;
             }
         }
     }

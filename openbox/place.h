@@ -45,8 +45,8 @@ typedef enum
 
 /*! Return TRUE if openbox chose the position for the window, and FALSE if
   the application chose it */
-gboolean place_client(struct _ObClient *client,
-                      gboolean client_to_be_foregrounded,
+bool place_client(struct _ObClient *client,
+                      bool client_to_be_foregrounded,
                       Rect* client_area, struct _ObAppSettings *settings);
 
 #endif

@@ -1,21 +1,21 @@
 #include "openbox/actions.h"
 #include "openbox/stacking.h"
 
-static gboolean run_func(ObActionsData *data, gpointer options);
+static bool run_func(ObActionsData *data, gpointer options);
 
 void action_raiselower_startup(void)
 {
-    actions_register("RaiseLower", NULL, NULL, run_func);
+    actions_register("RaiseLower", nullptr, nullptr, run_func);
 }
 
 /* Always return FALSE because its not interactive */
-static gboolean run_func(ObActionsData *data, gpointer options)
+static bool run_func(ObActionsData *data, gpointer options)
 {
     if (data->client) {
-        actions_client_move(data, TRUE);
-        stacking_restack_request(data->client, NULL, Opposite);
-        actions_client_move(data, FALSE);
+        actions_client_move(data, true);
+        stacking_restack_request(data->client, nullptr, Opposite);
+        actions_client_move(data, false);
     }
 
-    return FALSE;
+    return false;
 }

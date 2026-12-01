@@ -3,36 +3,36 @@
 #include "openbox/window.h"
 #include "openbox/dock.h"
 
-static gboolean raise_func(ObActionsData *data, gpointer options);
-static gboolean lower_func(ObActionsData *data, gpointer options);
+static bool raise_func(ObActionsData *data, gpointer options);
+static bool lower_func(ObActionsData *data, gpointer options);
 
 void action_dock_startup(void)
 {
     actions_register("RaiseDock",
-                     NULL, NULL,
+                     nullptr, nullptr,
                      raise_func);
     actions_register("LowerDock",
-                     NULL, NULL,
+                     nullptr, nullptr,
                      lower_func);
 }
 
 /* Always return FALSE because its not interactive */
-static gboolean raise_func(ObActionsData *data, gpointer options)
+static bool raise_func(ObActionsData *data, gpointer options)
 {
-    actions_client_move(data, TRUE);
+    actions_client_move(data, true);
     dock_raise_dock();
-    actions_client_move(data, FALSE);
+    actions_client_move(data, false);
 
-    return FALSE;
+    return false;
 }
 
 /* Always return FALSE because its not interactive */
-static gboolean lower_func(ObActionsData *data, gpointer options)
+static bool lower_func(ObActionsData *data, gpointer options)
 {
-    actions_client_move(data, TRUE);
+    actions_client_move(data, true);
     dock_lower_dock();
-    actions_client_move(data, FALSE);
+    actions_client_move(data, false);
 
-    return FALSE;
+    return false;
 }
 

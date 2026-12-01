@@ -5,13 +5,13 @@
 #include "openbox/screen.h"
 
 typedef struct {
-    gboolean here;
-    gboolean stop_int;
+    bool here;
+    bool stop_int;
 } Options;
 
 static gpointer setup_func(xmlNodePtr node);
 static void free_func(gpointer o);
-static gboolean run_func(ObActionsData *data, gpointer options);
+static bool run_func(ObActionsData *data, gpointer options);
 
 void action_focus_startup(void)
 {
@@ -24,7 +24,7 @@ static gpointer setup_func(xmlNodePtr node)
     Options *o;
 
     o = g_new0(Options, 1);
-    o->stop_int = TRUE;
+    o->stop_int = true;
 
     if ((n = obt_xml_find_node(node, "here")))
         o->here = obt_xml_node_bool(n);
@@ -39,7 +39,7 @@ static void free_func(gpointer o)
 }
 
 /* Always return FALSE because its not interactive */
-static gboolean run_func(ObActionsData *data, gpointer options)
+static bool run_func(ObActionsData *data, gpointer options)
 {
     Options *o = options;
 
@@ -57,9 +57,9 @@ static gboolean run_func(ObActionsData *data, gpointer options)
             if (o->stop_int)
                 actions_interactive_cancel_act();
 
-            actions_client_move(data, TRUE);
-            client_activate(data->client, TRUE, o->here, FALSE, FALSE, TRUE);
-            actions_client_move(data, FALSE);
+            actions_client_move(data, true);
+            client_activate(data->client, true, o->here, false, false, true);
+            actions_client_move(data, false);
         }
     } else if (data->context == OB_FRAME_CONTEXT_DESKTOP) {
         if (o->stop_int)
@@ -70,5 +70,5 @@ static gboolean run_func(ObActionsData *data, gpointer options)
         focus_nothing();
     }
 
-    return FALSE;
+    return false;
 }

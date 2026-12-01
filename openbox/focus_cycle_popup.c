@@ -90,7 +90,7 @@ struct _ObFocusCyclePopup
     RrAppearance *a_icon;
     RrAppearance *a_arrow;
 
-    gboolean mapped;
+    bool mapped;
     ObFocusCyclePopupMode mode;
 };
 
@@ -100,10 +100,10 @@ static ObFocusCyclePopup popup;
 static ObIconPopup *single_popup;
 
 static gchar   *popup_get_name (ObClient *c);
-static gboolean popup_setup    (ObFocusCyclePopup *p,
-                                gboolean create_targets,
-                                gboolean refresh_targets,
-                                gboolean linear);
+static bool popup_setup    (ObFocusCyclePopup *p,
+                                bool create_targets,
+                                bool refresh_targets,
+                                bool linear);
 static void     popup_render   (ObFocusCyclePopup *p,
                                 const ObClient *c);
 
@@ -115,7 +115,7 @@ static Window create_window(Window parent, guint bwidth, gulong mask,
                          rr_visual(ob_rr_inst), mask, attr);
 }
 
-void focus_cycle_popup_startup(gboolean reconfig)
+void focus_cycle_popup_startup(bool reconfig)
 {
     XSetWindowAttributes attrib;
 
@@ -153,15 +153,15 @@ void focus_cycle_popup_startup(gboolean reconfig)
                              CWOverrideRedirect | CWBorderPixel, &attrib);
 
     /* create the text window used for the icon-mode popup */
-    popup.icon_mode_text = create_window(popup.bg, 0, 0, NULL);
+    popup.icon_mode_text = create_window(popup.bg, 0, 0, nullptr);
 
     /* create the windows for the up and down arrows */
-    popup.list_mode_up = create_window(popup.bg, 0, 0, NULL);
-    popup.list_mode_down = create_window(popup.bg, 0, 0, NULL);
+    popup.list_mode_up = create_window(popup.bg, 0, 0, nullptr);
+    popup.list_mode_down = create_window(popup.bg, 0, 0, nullptr);
 
-    popup.targets = NULL;
+    popup.targets = nullptr;
     popup.n_targets = 0;
-    popup.last_target = NULL;
+    popup.last_target = nullptr;
 
     /* set up the hilite texture for the icon */
     {
@@ -201,7 +201,7 @@ static void popup_target_free(ObFocusCyclePopupTarget *t)
     g_free(t);
 }
 
-void focus_cycle_popup_shutdown(gboolean reconfig)
+void focus_cycle_popup_shutdown(bool reconfig)
 {
     icon_popup_free(single_popup);
 
@@ -224,28 +224,28 @@ void focus_cycle_popup_shutdown(gboolean reconfig)
     rr_appearance_free(popup.a_bg);
 }
 
-static gboolean popup_setup(ObFocusCyclePopup *p, gboolean create_targets,
-                            gboolean refresh_targets, gboolean linear)
+static bool popup_setup(ObFocusCyclePopup *p, bool create_targets,
+                            bool refresh_targets, bool linear)
 {
     gint maxwidth, n;
     GList *it;
     GList *rtargets; /* old targets for refresh */
     GList *rtlast;
-    gboolean change;
+    bool change;
 
     if (refresh_targets) {
         rtargets = p->targets;
         rtlast = g_list_last(rtargets);
-        p->targets = NULL;
+        p->targets = nullptr;
         p->n_targets = 0;
-        change = FALSE;
+        change = false;
     }
     else {
-        rtargets = rtlast = NULL;
-        change = TRUE;
+        rtargets = rtlast = nullptr;
+        change = true;
     }
 
-    g_assert(p->targets == NULL);
+    g_assert(p->targets == nullptr);
     g_assert(p->n_targets == 0);
 
     /* make its width to be the width of all the possible titles */
@@ -275,7 +275,7 @@ static gboolean popup_setup(ObFocusCyclePopup *p, gboolean create_targets,
                     ++n;
 
                     if (rit != rtlast)
-                        change = TRUE; /* order changed */
+                        change = true; /* order changed */
                     break;
                 }
             }
@@ -297,20 +297,20 @@ static gboolean popup_setup(ObFocusCyclePopup *p, gboolean create_targets,
                     t->text = text;
                     t->icon = client_icon(t->client);
                     rr_image_ref(t->icon); /* own the icon so it won't go away */
-                    t->iconwin = create_window(p->bg, 0, 0, NULL);
-                    t->textwin = create_window(p->bg, 0, 0, NULL);
+                    t->iconwin = create_window(p->bg, 0, 0, nullptr);
+                    t->textwin = create_window(p->bg, 0, 0, nullptr);
 
                     p->targets = g_list_prepend(p->targets, t);
                     ++n;
 
-                    change = TRUE; /* added a window */
+                    change = true; /* added a window */
                 }
             }
         }
     }
 
     if (rtargets) {
-        change = TRUE; /* removed a window */
+        change = true; /* removed a window */
 
         g_list_free_full(rtargets, (GDestroyNotify)popup_target_free);
     }
@@ -329,14 +329,14 @@ static void popup_cleanup(void)
 {
     g_clear_list(&popup.targets, (GDestroyNotify)popup_target_free);
     popup.n_targets = 0;
-    popup.last_target = NULL;
+    popup.last_target = nullptr;
 }
 
 static gchar *popup_get_name(ObClient *c)
 {
     ObClient *p;
     gchar *title;
-    const gchar *desk = NULL;
+    const gchar *desk = nullptr;
     gchar *ret;
 
     /* find our highest direct parent */
@@ -364,7 +364,7 @@ static void popup_render(ObFocusCyclePopup *p, const ObClient *c)
     gint ml, mt, mr, mb;
     gint l, t, r, b;
     gint x, y, w, h;
-    const Rect *screen_area = NULL;
+    const Rect *screen_area = nullptr;
     gint i;
     GList *it;
     const ObFocusCyclePopupTarget *newtarget;
@@ -384,12 +384,12 @@ static void popup_render(ObFocusCyclePopup *p, const ObClient *c)
     gint list_mode_icon_column_w = HILITE_SIZE + OUTSIDE_BORDER;
     gint up_arrow_x, down_arrow_x;
     gint up_arrow_y, down_arrow_y;
-    gboolean showing_arrows = FALSE;
+    bool showing_arrows = false;
 
     g_assert(mode == OB_FOCUS_CYCLE_POPUP_MODE_ICONS ||
              mode == OB_FOCUS_CYCLE_POPUP_MODE_LIST);
 
-    screen_area = screen_physical_area_primary(FALSE);
+    screen_area = screen_physical_area_primary(false);
 
     /* get the outside margins */
     rr_margins(p->a_bg, &ml, &mt, &mr, &mb);
@@ -452,7 +452,7 @@ static void popup_render(ObFocusCyclePopup *p, const ObClient *c)
         h += OUTSIDE_BORDER + texth;
 
     /* find the focused target */
-    newtarget = NULL;
+    newtarget = nullptr;
     for (i = 0, it = p->targets; it; ++i, it = g_list_next(it)) {
         const ObFocusCyclePopupTarget *target = it->data;
         if (target->client == c) {
@@ -462,7 +462,7 @@ static void popup_render(ObFocusCyclePopup *p, const ObClient *c)
         }
     }
     selected_pos = i;
-    g_assert(newtarget != NULL);
+    g_assert(newtarget != nullptr);
 
     /* scroll the list if needed */
     last_scroll = p->scroll;
@@ -484,7 +484,7 @@ static void popup_render(ObFocusCyclePopup *p, const ObClient *c)
     /* show the scroll arrows when appropriate */
     if (p->scroll && mode == OB_FOCUS_CYCLE_POPUP_MODE_LIST) {
         XMapWindow(obt_display, p->list_mode_up);
-        showing_arrows = TRUE;
+        showing_arrows = true;
     } else
         XUnmapWindow(obt_display, p->list_mode_up);
 
@@ -492,7 +492,7 @@ static void popup_render(ObFocusCyclePopup *p, const ObClient *c)
         mode == OB_FOCUS_CYCLE_POPUP_MODE_LIST)
     {
         XMapWindow(obt_display, p->list_mode_down);
-        showing_arrows = TRUE;
+        showing_arrows = true;
     } else
         XUnmapWindow(obt_display, p->list_mode_down);
 
@@ -673,9 +673,9 @@ static void popup_render(ObFocusCyclePopup *p, const ObClient *c)
 }
 
 void focus_cycle_popup_show(ObClient *c, ObFocusCyclePopupMode mode,
-                            gboolean linear)
+                            bool linear)
 {
-    g_assert(c != NULL);
+    g_assert(c != nullptr);
 
     if (mode == OB_FOCUS_CYCLE_POPUP_MODE_NONE) {
         focus_cycle_popup_hide();
@@ -684,11 +684,11 @@ void focus_cycle_popup_show(ObClient *c, ObFocusCyclePopupMode mode,
 
     /* do this stuff only when the dialog is first showing */
     if (!popup.mapped) {
-        popup_setup(&popup, TRUE, FALSE, linear);
+        popup_setup(&popup, true, false, linear);
         /* this is fixed once the dialog is shown */
         popup.mode = mode;
     }
-    g_assert(popup.targets != NULL);
+    g_assert(popup.targets != nullptr);
 
     popup_render(&popup, c);
 
@@ -696,7 +696,7 @@ void focus_cycle_popup_show(ObClient *c, ObFocusCyclePopupMode mode,
         /* show the dialog */
         XMapWindow(obt_display, popup.bg);
         XFlush(obt_display);
-        popup.mapped = TRUE;
+        popup.mapped = true;
         screen_hide_desktop_popup();
     }
 }
@@ -712,7 +712,7 @@ void focus_cycle_popup_hide(void)
 
     event_end_ignore_all_enters(ignore_start);
 
-    popup.mapped = FALSE;
+    popup.mapped = false;
 
     popup_cleanup();
 }
@@ -721,14 +721,14 @@ void focus_cycle_popup_single_show(struct _ObClient *c)
 {
     gchar *text;
 
-    g_assert(c != NULL);
+    g_assert(c != nullptr);
 
     /* do this stuff only when the dialog is first showing */
     if (!single_popup->popup->mapped) {
         const Rect *a;
 
         /* position the popup */
-        a = screen_physical_area_primary(FALSE);
+        a = screen_physical_area_primary(false);
         icon_popup_position(single_popup, CenterGravity,
                             a->x + a->width / 2, a->y + a->height / 2);
         icon_popup_height(single_popup, POPUP_HEIGHT);
@@ -748,7 +748,7 @@ void focus_cycle_popup_single_hide(void)
     icon_popup_hide(single_popup);
 }
 
-gboolean focus_cycle_popup_is_showing(ObClient *c)
+bool focus_cycle_popup_is_showing(ObClient *c)
 {
     if (popup.mapped) {
         GList *it;
@@ -756,10 +756,10 @@ gboolean focus_cycle_popup_is_showing(ObClient *c)
         for (it = popup.targets; it; it = g_list_next(it)) {
             ObFocusCyclePopupTarget *t = it->data;
             if (t->client == c)
-                return TRUE;
+                return true;
         }
     }
-    return FALSE;
+    return false;
 }
 
 static ObClient* popup_revert(ObClient *target)
@@ -784,31 +784,31 @@ static ObClient* popup_revert(ObClient *target)
             }
 
             /* otherwise, we can't go anywhere there is nowhere valid to go */
-            return NULL;
+            return nullptr;
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 ObClient* focus_cycle_popup_refresh(ObClient *target,
-                                    gboolean redraw,
-                                    gboolean linear)
+                                    bool redraw,
+                                    bool linear)
 {
-    if (!popup.mapped) return NULL;
+    if (!popup.mapped) return nullptr;
 
     if (!focus_cycle_valid(target))
         target = popup_revert(target);
 
-    redraw = popup_setup(&popup, TRUE, TRUE, linear) && redraw;
+    redraw = popup_setup(&popup, true, true, linear) && redraw;
 
     if (!target && popup.targets)
         target = ((ObFocusCyclePopupTarget*)popup.targets->data)->client;
 
     if (target && redraw) {
-        popup.mapped = FALSE;
+        popup.mapped = false;
         popup_render(&popup, target);
         XFlush(obt_display);
-        popup.mapped = TRUE;
+        popup.mapped = true;
     }
 
     return target;

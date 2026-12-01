@@ -72,25 +72,25 @@ RrImageCache *ob_rr_icons;
 RrTheme      *ob_rr_theme;
 GMainLoop    *ob_main_loop;
 gint          ob_screen;
-gboolean      ob_replace_wm = FALSE;
-gboolean      ob_sm_use = TRUE;
-gchar        *ob_sm_id = NULL;
-gchar        *ob_sm_save_file = NULL;
-gboolean      ob_sm_restore = TRUE;
-gboolean      ob_debug_multimonitor = FALSE;
-const gchar  *ob_locale_msg = NULL;
+bool      ob_replace_wm = false;
+bool      ob_sm_use = true;
+gchar        *ob_sm_id = nullptr;
+gchar        *ob_sm_save_file = nullptr;
+bool      ob_sm_restore = true;
+bool      ob_debug_multimonitor = false;
+const gchar  *ob_locale_msg = nullptr;
 
 static ObState   state;
-static gboolean  xsync = FALSE;
-static gboolean  reconfigure = FALSE;
-static gboolean  restart = FALSE;
-static gchar    *restart_path = NULL;
+static bool  xsync = false;
+static bool  reconfigure = false;
+static bool  restart = false;
+static gchar    *restart_path = nullptr;
 static Cursor    cursors[OB_NUM_CURSORS];
 static gint      exitcode = 0;
 static guint     remote_control = 0;
-static gboolean  being_replaced = FALSE;
-static gchar    *config_file = NULL;
-static gchar    *startup_cmd = NULL;
+static bool  being_replaced = false;
+static gchar    *config_file = nullptr;
+static gchar    *startup_cmd = nullptr;
 
 static void signal_handler(gint signal, gpointer data);
 static void remove_args(gint *argc, gchar **argv, gint index, gint num);
@@ -135,7 +135,7 @@ gint main(gint argc, gchar **argv)
     if (!remote_control)
         session_startup(argc, argv);
 
-    if (!obt_display_open(NULL))
+    if (!obt_display_open(nullptr))
         ob_exit_with_error(_("Failed to open the display from the DISPLAY environment variable."));
 
     if (remote_control) {
@@ -148,24 +148,24 @@ gint main(gint argc, gchar **argv)
         exit(EXIT_SUCCESS);
     }
 
-    ob_main_loop = g_main_loop_new(NULL, FALSE);
+    ob_main_loop = g_main_loop_new(nullptr, false);
 
     /* set up signal handlers, they are called from the mainloop
        in the main program's thread */
-    obt_signal_add_callback(SIGUSR1, signal_handler, NULL);
-    obt_signal_add_callback(SIGUSR2, signal_handler, NULL);
-    obt_signal_add_callback(SIGTERM, signal_handler, NULL);
-    obt_signal_add_callback(SIGINT,  signal_handler, NULL);
-    obt_signal_add_callback(SIGHUP,  signal_handler, NULL);
-    obt_signal_add_callback(SIGPIPE, signal_handler, NULL);
-    obt_signal_add_callback(SIGCHLD, signal_handler, NULL);
-    obt_signal_add_callback(SIGTTIN, signal_handler, NULL);
-    obt_signal_add_callback(SIGTTOU, signal_handler, NULL);
+    obt_signal_add_callback(SIGUSR1, signal_handler, nullptr);
+    obt_signal_add_callback(SIGUSR2, signal_handler, nullptr);
+    obt_signal_add_callback(SIGTERM, signal_handler, nullptr);
+    obt_signal_add_callback(SIGINT,  signal_handler, nullptr);
+    obt_signal_add_callback(SIGHUP,  signal_handler, nullptr);
+    obt_signal_add_callback(SIGPIPE, signal_handler, nullptr);
+    obt_signal_add_callback(SIGCHLD, signal_handler, nullptr);
+    obt_signal_add_callback(SIGTTIN, signal_handler, nullptr);
+    obt_signal_add_callback(SIGTTOU, signal_handler, nullptr);
 
     ob_screen = DefaultScreen(obt_display);
 
     ob_rr_inst = rr_instance_new(obt_display, ob_screen);
-    if (ob_rr_inst == NULL)
+    if (ob_rr_inst == nullptr)
         ob_exit_with_error(_("Failed to initialize the obrender library."));
     /* Saving 3 resizes of an RrImage makes a lot of sense for icons, as there
        are generally 3 icon sizes needed: the titlebar icon, the menu icon,
@@ -183,7 +183,7 @@ gint main(gint argc, gchar **argv)
 
     /* set the DISPLAY environment variable for any lauched children, to the
        display we're using, so they open in the right place. */
-    g_setenv("DISPLAY", DisplayString(obt_display), TRUE);
+    g_setenv("DISPLAY", DisplayString(obt_display), true);
 
     /* create available cursors */
     cursors[OB_CURSOR_NONE] = None;
@@ -211,8 +211,8 @@ gint main(gint argc, gchar **argv)
         event_reset_time();
 
         do {
-            gchar *xml_error_string = NULL;
-            ObPrompt *xmlprompt = NULL;
+            gchar *xml_error_string = nullptr;
+            ObPrompt *xmlprompt = nullptr;
 
             if (reconfigure) obt_keyboard_reload();
 
@@ -237,12 +237,12 @@ gint main(gint argc, gchar **argv)
                 }
                 else {
                     g_message(_("Unable to find a valid config file, using some simple defaults"));
-                    config_file = NULL;
+                    config_file = nullptr;
                 }
 
                 if (config_file) {
                     g_autofree gchar *p = g_filename_to_utf8(config_file, -1,
-                                                             NULL, NULL, NULL);
+                                                             nullptr, nullptr, nullptr);
                     if (p)
                         OBT_PROP_SETS(obt_root(ob_screen), OB_CONFIG_FILE, p);
                 }
@@ -261,7 +261,7 @@ gint main(gint argc, gchar **argv)
             /* load the theme specified in the rc file */
             {
                 RrTheme *theme;
-                if ((theme = rr_theme_new(ob_rr_inst, config_theme, TRUE,
+                if ((theme = rr_theme_new(ob_rr_inst, config_theme, true,
                                         config_font_activewindow,
                                         config_font_inactivewindow,
                                         config_font_menutitle,
@@ -272,7 +272,7 @@ gint main(gint argc, gchar **argv)
                     rr_theme_free(ob_rr_theme);
                     ob_rr_theme = theme;
                 }
-                if (ob_rr_theme == NULL)
+                if (ob_rr_theme == nullptr)
                     ob_exit_with_error(_("Unable to load a theme."));
 
                 OBT_PROP_SETS(obt_root(ob_screen), OB_THEME,
@@ -336,12 +336,12 @@ gint main(gint argc, gchar **argv)
                     ObClient *c = it->data;
 
                     /* the new config can change the window's decorations */
-                    client_setup_decor_and_functions(c, FALSE);
+                    client_setup_decor_and_functions(c, false);
                     /* redraw the frames */
-                    frame_adjust_area(c->frame, TRUE, TRUE, FALSE);
+                    frame_adjust_area(c->frame, true, true, false);
                     /* the decor sizes may have changed, so the windows may
                        end up in new positions */
-                    client_reconfigure(c, FALSE);
+                    client_reconfigure(c, false);
                 }
             }
 
@@ -349,7 +349,7 @@ gint main(gint argc, gchar **argv)
 
             if (!reconfigure && startup_cmd) run_startup_cmd();
 
-            reconfigure = FALSE;
+            reconfigure = false;
 
             /* look for parsing errors */
             if (xml_error_string) {
@@ -392,7 +392,7 @@ gint main(gint argc, gchar **argv)
         } while (reconfigure);
     }
 
-    XSync(obt_display, FALSE);
+    XSync(obt_display, false);
 
     rr_theme_free(ob_rr_theme);
     rr_image_cache_unref(ob_rr_icons);
@@ -405,10 +405,10 @@ gint main(gint argc, gchar **argv)
     if (restart) {
         ob_debug_shutdown();
         obt_signal_stop();
-        if (restart_path != NULL) {
+        if (restart_path != nullptr) {
             gint argcp;
             gchar **argvp;
-            GError *err = NULL;
+            GError *err = nullptr;
 
             /* run other window manager */
             if (g_shell_parse_argv(restart_path, &argcp, &argvp, &err)) {
@@ -424,22 +424,22 @@ gint main(gint argc, gchar **argv)
 
         /* we remove the session arguments from argv, so put them back,
            also don't restore the session on restart */
-        if (ob_sm_save_file != NULL || ob_sm_id != NULL) {
+        if (ob_sm_save_file != nullptr || ob_sm_id != nullptr) {
             gchar **nargv;
             gint i, l;
 
             l = argc + 1 +
-                (ob_sm_save_file != NULL ? 2 : 0) +
-                (ob_sm_id != NULL ? 2 : 0);
+                (ob_sm_save_file != nullptr ? 2 : 0) +
+                (ob_sm_id != nullptr ? 2 : 0);
             nargv = g_new0(gchar*, l+1);
             for (i = 0; i < argc; ++i)
                 nargv[i] = argv[i];
 
-            if (ob_sm_save_file != NULL) {
+            if (ob_sm_save_file != nullptr) {
                 nargv[i++] = g_strdup("--sm-save-file");
                 nargv[i++] = ob_sm_save_file;
             }
-            if (ob_sm_id != NULL) {
+            if (ob_sm_id != nullptr) {
                 nargv[i++] = g_strdup("--sm-client-id");
                 nargv[i++] = ob_sm_id;
             }
@@ -450,7 +450,7 @@ gint main(gint argc, gchar **argv)
 
         /* re-run me */
         execvp(argv[0], argv); /* try how we were run */
-        execlp(argv[0], program_name, (gchar*)NULL); /* last resort */
+        execlp(argv[0], program_name, (gchar*)nullptr); /* last resort */
     }
 
     /* free stuff passed in from the command line or environment */
@@ -479,7 +479,7 @@ static void signal_handler(gint signal, gpointer data)
         break;
     case SIGCHLD:
         /* reap children */
-        while (waitpid(-1, NULL, WNOHANG) > 0);
+        while (waitpid(-1, nullptr, WNOHANG) > 0);
         break;
     case SIGTTIN:
     case SIGTTOU:
@@ -537,31 +537,31 @@ static void remove_args(gint *argc, gchar **argv, gint index, gint num)
     for (i = index; i < *argc - num; ++i)
         argv[i] = argv[i+num];
     for (; i < *argc; ++i)
-        argv[i] = NULL;
+        argv[i] = nullptr;
     *argc -= num;
 }
 
 static void run_startup_cmd(void)
 {
-    gchar **argv = NULL;
-    GError *e = NULL;
-    gboolean ok;
+    gchar **argv = nullptr;
+    GError *e = nullptr;
+    bool ok;
 
-    if (!g_shell_parse_argv(startup_cmd, NULL, &argv, &e)) {
+    if (!g_shell_parse_argv(startup_cmd, nullptr, &argv, &e)) {
         g_message("Error parsing startup command: %s",
                   e->message);
         g_error_free(e);
-        e = NULL;
+        e = nullptr;
     }
-    ok = g_spawn_async(NULL, argv, NULL,
+    ok = g_spawn_async(nullptr, argv, nullptr,
                        G_SPAWN_SEARCH_PATH |
                        G_SPAWN_DO_NOT_REAP_CHILD,
-                       NULL, NULL, NULL, &e);
+                       nullptr, nullptr, nullptr, &e);
     if (!ok) {
         g_message("Error launching startup command: %s",
                   e->message);
         g_error_free(e);
-        e = NULL;
+        e = nullptr;
     }
 }
 
@@ -600,12 +600,12 @@ static void parse_args(gint *argc, gchar **argv)
             g_log_set_always_fatal(G_LOG_LEVEL_CRITICAL);
         }
         else if (!strcmp(argv[i], "--replace")) {
-            ob_replace_wm = TRUE;
+            ob_replace_wm = true;
             remove_args(argc, argv, i, 1);
             --i; /* this arg was removed so go back */
         }
         else if (!strcmp(argv[i], "--sync")) {
-            xsync = TRUE;
+            xsync = true;
         }
         else if (!strcmp(argv[i], "--startup")) {
             if (i == *argc - 1) /* no args left */
@@ -620,17 +620,17 @@ static void parse_args(gint *argc, gchar **argv)
             }
         }
         else if (!strcmp(argv[i], "--debug")) {
-            ob_debug_enable(OB_DEBUG_NORMAL, TRUE);
-            ob_debug_enable(OB_DEBUG_APP_BUGS, TRUE);
+            ob_debug_enable(OB_DEBUG_NORMAL, true);
+            ob_debug_enable(OB_DEBUG_APP_BUGS, true);
         }
         else if (!strcmp(argv[i], "--debug-focus")) {
-            ob_debug_enable(OB_DEBUG_FOCUS, TRUE);
+            ob_debug_enable(OB_DEBUG_FOCUS, true);
         }
         else if (!strcmp(argv[i], "--debug-session")) {
-            ob_debug_enable(OB_DEBUG_SM, TRUE);
+            ob_debug_enable(OB_DEBUG_SM, true);
         }
         else if (!strcmp(argv[i], "--debug-multimonitor")) {
-            ob_debug_multimonitor = TRUE;
+            ob_debug_multimonitor = true;
         }
         else if (!strcmp(argv[i], "--reconfigure")) {
             remote_control = 1;
@@ -676,10 +676,10 @@ static void parse_args(gint *argc, gchar **argv)
             }
         }
         else if (!strcmp(argv[i], "--sm-disable")) {
-            ob_sm_use = FALSE;
+            ob_sm_use = false;
         }
         else if (!strcmp(argv[i], "--sm-no-load")) {
-            ob_sm_restore = FALSE;
+            ob_sm_restore = false;
             remove_args(argc, argv, i, 1);
             --i; /* this arg was removed so go back */
         }
@@ -707,7 +707,7 @@ static Cursor load_cursor(const gchar *name, guint fontval)
 void ob_exit_with_error(const gchar *msg)
 {
     g_message("%s", msg);
-    session_shutdown(TRUE);
+    session_shutdown(true);
     exit(EXIT_FAILURE);
 }
 
@@ -719,13 +719,13 @@ void ob_restart_other(const gchar *path)
 
 void ob_restart(void)
 {
-    restart = TRUE;
+    restart = true;
     ob_exit(0);
 }
 
 void ob_reconfigure(void)
 {
-    reconfigure = TRUE;
+    reconfigure = true;
     ob_exit(0);
 }
 
@@ -738,7 +738,7 @@ void ob_exit(gint code)
 void ob_exit_replace(void)
 {
     exitcode = 0;
-    being_replaced = TRUE;
+    being_replaced = true;
     g_main_loop_quit(ob_main_loop);
 }
 

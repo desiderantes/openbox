@@ -60,7 +60,7 @@ struct _ObMenuFrame
     guint show_from;
 
     /* If the submenus are being drawn to the right or the left */
-    gboolean direction_right;
+    bool direction_right;
 
     /* On-screen area (including borders!) */
     Rect area;
@@ -78,12 +78,12 @@ struct _ObMenuFrame
     */
     RrAppearance *a_items;
 
-    gboolean got_press; /* don't allow a KeyRelease event to run things in the
+    bool got_press; /* don't allow a KeyRelease event to run things in the
                            menu until it has seen a KeyPress.  this is to
                            avoid having the keybinding used to show the menu
                            end up running something inside the menu */
     guint press_keycode; /* the KeyCode that was used in the last KeyPress */
-    gboolean press_doexec; /* if the upcoming KeyRelease should be used to
+    bool press_doexec; /* if the upcoming KeyRelease should be used to
                               execute the menu item that was selected by the
                               KeyPress */
 };
@@ -106,8 +106,8 @@ struct _ObMenuEntryFrame
 
 extern GHashTable *menu_frame_map;
 
-void menu_frame_startup(gboolean reconfig);
-void menu_frame_shutdown(gboolean reconfig);
+void menu_frame_startup(bool reconfig);
+void menu_frame_shutdown(bool reconfig);
 
 ObMenuFrame* menu_frame_new(struct _ObMenu *menu,
                             guint show_from,
@@ -120,10 +120,10 @@ void menu_frame_move(ObMenuFrame *self, gint x, gint y);
 void menu_frame_move_on_screen(ObMenuFrame *self, gint x, gint y,
                                gint *dx, gint *dy);
 
-gboolean menu_frame_show_topmenu(ObMenuFrame *self, const GravityPoint *pos,
-                                 gint monitor, gboolean mouse,
-                                 gboolean user_positioned);
-gboolean menu_frame_show_submenu(ObMenuFrame *self, ObMenuFrame *parent,
+bool menu_frame_show_topmenu(ObMenuFrame *self, const GravityPoint *pos,
+                                 gint monitor, bool mouse,
+                                 bool user_positioned);
+bool menu_frame_show_submenu(ObMenuFrame *self, ObMenuFrame *parent,
                                  ObMenuEntryFrame *parent_entry);
 
 void menu_frame_hide_all(void);
@@ -132,7 +132,7 @@ void menu_frame_hide_all_client(struct _ObClient *client);
 void menu_frame_render(ObMenuFrame *self);
 
 void menu_frame_select(ObMenuFrame *self, ObMenuEntryFrame *entry,
-                       gboolean immediate);
+                       bool immediate);
 void menu_frame_select_previous(ObMenuFrame *self);
 void menu_frame_select_next(ObMenuFrame *self);
 void menu_frame_select_first(ObMenuFrame *self);

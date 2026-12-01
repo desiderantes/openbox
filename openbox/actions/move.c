@@ -2,17 +2,17 @@
 #include "openbox/moveresize.h"
 #include "obt/prop.h"
 
-static gboolean run_func(ObActionsData *data, gpointer options);
+static bool run_func(ObActionsData *data, gpointer options);
 
 void action_move_startup(void)
 {
     actions_register("Move",
-                     NULL, NULL,
+                     nullptr, nullptr,
                      run_func);
 }
 
 /* Always return FALSE because its not interactive */
-static gboolean run_func(ObActionsData *data, gpointer options)
+static bool run_func(ObActionsData *data, gpointer options)
 {
     if (data->client) {
         guint32 corner;
@@ -24,5 +24,5 @@ static gboolean run_func(ObActionsData *data, gpointer options)
         moveresize_start(data->client, data->x, data->y, data->button, corner);
     }
 
-    return FALSE;
+    return false;
 }

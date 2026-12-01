@@ -39,7 +39,7 @@ static struct
 } focus_indicator;
 
 static RrAppearance *a_focus_indicator;
-static gboolean      visible;
+static bool      visible;
 
 static Window create_window(Window parent, gulong mask,
                             XSetWindowAttributes *attrib)
@@ -50,11 +50,11 @@ static Window create_window(Window parent, gulong mask,
 
 }
 
-void focus_cycle_indicator_startup(gboolean reconfig)
+void focus_cycle_indicator_startup(bool reconfig)
 {
     XSetWindowAttributes attr;
 
-    visible = FALSE;
+    visible = false;
 
     a_focus_indicator = rr_appearance_new(ob_rr_inst, 4);
     a_focus_indicator->surface.grad = RR_SURFACE_SOLID;
@@ -110,7 +110,7 @@ void focus_cycle_indicator_startup(gboolean reconfig)
                INTERNAL_AS_WINDOW(&focus_indicator.bottom));
 }
 
-void focus_cycle_indicator_shutdown(gboolean reconfig)
+void focus_cycle_indicator_shutdown(bool reconfig)
 {
     rr_appearance_free(a_focus_indicator);
 
@@ -153,7 +153,7 @@ void focus_cycle_draw_indicator(ObClient *c)
 
         event_end_ignore_all_enters(ignore_start);
 
-        visible = FALSE;
+        visible = false;
     }
     else if (c) {
         /*
@@ -282,6 +282,6 @@ void focus_cycle_draw_indicator(ObClient *c)
 
         event_end_ignore_all_enters(ignore_start);
 
-        visible = TRUE;
+        visible = true;
     }
 }

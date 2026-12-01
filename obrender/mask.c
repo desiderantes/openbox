@@ -25,13 +25,13 @@ RrPixmapMask *
 rr_pixmap_mask_new_from_surface (const RrInstance *inst,
                                  cairo_surface_t *surface)
 {
-    g_return_val_if_fail (surface != NULL, NULL);
+    g_return_val_if_fail (surface != nullptr, nullptr);
     g_return_val_if_fail (
-        cairo_surface_status (surface) == CAIRO_STATUS_SUCCESS, NULL);
+        cairo_surface_status (surface) == CAIRO_STATUS_SUCCESS, nullptr);
 
     gint w = cairo_image_surface_get_width (surface);
     gint h = cairo_image_surface_get_height (surface);
-    g_return_val_if_fail (w > 0 && h > 0, NULL);
+    g_return_val_if_fail (w > 0 && h > 0, nullptr);
 
     RrPixmapMask *m = g_new (RrPixmapMask, 1);
     m->inst = inst;
@@ -47,17 +47,17 @@ rr_pixmap_mask_new (const RrInstance *inst,
 {
     gsize byte_size;
 
-    g_return_val_if_fail (w > 0 && h > 0, NULL);
-    g_return_val_if_fail (data != NULL, NULL);
+    g_return_val_if_fail (w > 0 && h > 0, nullptr);
+    g_return_val_if_fail (data != nullptr, nullptr);
     /* round up to nearest byte */
     if (!g_size_checked_mul (&byte_size, ((gsize)w + 7) / 8, (gsize)h)) {
-        return NULL;
+        return nullptr;
     }
 
     cairo_surface_t *surf = cairo_image_surface_create (CAIRO_FORMAT_A8, w, h);
     if (cairo_surface_status (surf) != CAIRO_STATUS_SUCCESS) {
         cairo_surface_destroy (surf);
-        return NULL;
+        return nullptr;
     }
 
     gint row_bytes = (w + 7) / 8;
@@ -90,7 +90,7 @@ rr_pixmap_mask_free (RrPixmapMask *m)
 void
 rr_mask_draw (cairo_t *cr, const RrTextureMask *m, const RrRect *area)
 {
-    if (m->mask == NULL || m->mask->surface == NULL) {
+    if (m->mask == nullptr || m->mask->surface == nullptr) {
         return;
     }
 
@@ -113,7 +113,7 @@ rr_mask_draw (cairo_t *cr, const RrTextureMask *m, const RrRect *area)
 RrPixmapMask *
 rr_pixmap_mask_copy (const RrPixmapMask *src)
 {
-    g_return_val_if_fail (src != NULL, NULL);
-    g_return_val_if_fail (src->surface != NULL, NULL);
+    g_return_val_if_fail (src != nullptr, nullptr);
+    g_return_val_if_fail (src->surface != nullptr, nullptr);
     return rr_pixmap_mask_new_from_surface (src->inst, src->surface);
 }

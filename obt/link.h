@@ -51,7 +51,7 @@ typedef struct _ObtLink     ObtLink;
 
 /*! Loads a .desktop file. If @name is absolute or @paths is NULL, loads @name
     directly; otherwise searches @paths in order for @name. */
-OBT_API ObtLink* obt_link_from_ddfile(const gchar *name, GSList *paths);
+[[nodiscard]] OBT_API ObtLink* obt_link_from_ddfile(const gchar *name, GSList *paths);
 
 OBT_API void obt_link_ref(ObtLink *e);
 OBT_API void obt_link_unref(ObtLink *e);
@@ -59,7 +59,7 @@ OBT_API void obt_link_unref(ObtLink *e);
 /*! Returns TRUE if the file exists but says it should be ignored, with
     the Hidden flag.  No other functions can be used for the ObtLink
     in this case. */
-OBT_API gboolean obt_link_deleted(ObtLink *e);
+OBT_API bool obt_link_deleted(ObtLink *e);
 
 /*! Returns the type of object referred to by the .desktop file. */
 OBT_API ObtLinkType obt_link_type(ObtLink *e);
@@ -69,7 +69,7 @@ OBT_API ObtLinkType obt_link_type(ObtLink *e);
     This also uses the TryExec option if it is present.
     @env A semicolon- or colon-delimited list of desktop environments (e.g.
          $XDG_CURRENT_DESKTOP), or NULL if none are specified. */
-OBT_API gboolean obt_link_display(ObtLink *e, const gchar *env);
+OBT_API bool obt_link_display(ObtLink *e, const gchar *env);
 
 OBT_API const gchar* obt_link_name        (ObtLink *e);
 OBT_API const gchar* obt_link_generic_name(ObtLink *e);
@@ -84,7 +84,7 @@ OBT_API const gchar* obt_link_url_path(ObtLink *e);
 OBT_API const gchar*       obt_link_app_executable     (ObtLink *e);
 /*! Returns the path in which the application should be run */
 OBT_API const gchar*       obt_link_app_path           (ObtLink *e);
-OBT_API gboolean           obt_link_app_run_in_terminal(ObtLink *e);
+OBT_API bool           obt_link_app_run_in_terminal(ObtLink *e);
 OBT_API const gchar*const* obt_link_app_mime_types     (ObtLink *e);
 OBT_API const GQuark*      obt_link_app_categories     (ObtLink *e, gulong *n);
 /*! Returns a combination of values in the ObtLinkAppOpen enum,

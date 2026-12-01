@@ -50,8 +50,8 @@
                         SubstructureRedirectMask | FocusChangeMask | \
                         ButtonPressMask | ButtonReleaseMask)
 
-static gboolean screen_validate_layout(ObDesktopLayout *l);
-static gboolean replace_wm(void);
+static bool screen_validate_layout(ObDesktopLayout *l);
+static bool replace_wm(void);
 static void     screen_fallback_focus(void);
 
 guint                  screen_num_desktops;
@@ -66,27 +66,27 @@ Time                   screen_desktop_user_time = CurrentTime;
 
 static Size     screen_physical_size;
 static guint    screen_old_desktop;
-static gboolean screen_desktop_timeout = TRUE;
+static bool screen_desktop_timeout = true;
 static guint    screen_desktop_timer = 0;
 /*! An array of desktops, holding an array of areas per monitor */
-static Rect  *monitor_area = NULL;
+static Rect  *monitor_area = nullptr;
 /*! An array of desktops, holding an array of struts */
-static GSList *struts_top = NULL;
-static GSList *struts_left = NULL;
-static GSList *struts_right = NULL;
-static GSList *struts_bottom = NULL;
+static GSList *struts_top = nullptr;
+static GSList *struts_left = nullptr;
+static GSList *struts_right = nullptr;
+static GSList *struts_bottom = nullptr;
 
 /*! There is an ObPagerPopup for each monitor, so this is an array of size
   `screen_num_monitors`. */
 static ObPagerPopup **desktop_popups;
 static guint          desktop_popups_timer = 0;
-static gboolean       desktop_popups_permanent;
+static bool       desktop_popups_permanent;
 
 /*! The number of microseconds that you need to be on a desktop before it will
   replace the remembered "last desktop" */
 #define REMEMBER_LAST_DESKTOP_TIME 750
 
-static gboolean replace_wm(void)
+static bool replace_wm(void)
 {
     gchar *wm_sn;
     Atom wm_sn_atom;
@@ -94,7 +94,7 @@ static gboolean replace_wm(void)
     Time timestamp;
 
     wm_sn = g_strdup_printf("WM_S%d", ob_screen);
-    wm_sn_atom = XInternAtom(obt_display, wm_sn, FALSE);
+    wm_sn_atom = XInternAtom(obt_display, wm_sn, false);
     g_free(wm_sn);
 
     current_wm_sn_owner = XGetSelectionOwner(obt_display, wm_sn_atom);
@@ -104,15 +104,15 @@ static gboolean replace_wm(void)
         if (!ob_replace_wm) {
             g_message(_("A window manager is already running on screen %d"),
                       ob_screen);
-            return FALSE;
+            return false;
         }
-        obt_display_ignore_errors(TRUE);
+        obt_display_ignore_errors(true);
 
         /* We want to find out when the current selection owner dies */
         XSelectInput(obt_display, current_wm_sn_owner, StructureNotifyMask);
-        XSync(obt_display, FALSE);
+        XSync(obt_display, false);
 
-        obt_display_ignore_errors(FALSE);
+        obt_display_ignore_errors(false);
         if (obt_display_error_occured)
             current_wm_sn_owner = None;
     }
@@ -125,7 +125,7 @@ static gboolean replace_wm(void)
     if (XGetSelectionOwner(obt_display, wm_sn_atom) != screen_support_win) {
         g_message(_("Could not acquire window manager selection on screen %d"),
                   ob_screen);
-        return FALSE;
+        return false;
     }
 
     /* Wait for old window manager to go away */
@@ -147,7 +147,7 @@ static gboolean replace_wm(void)
 
       if (wait >= timeout) {
           g_message(_("The WM on screen %d is not exiting"), ob_screen);
-          return FALSE;
+          return false;
       }
     }
 
@@ -156,10 +156,10 @@ static gboolean replace_wm(void)
                      timestamp, wm_sn_atom, screen_support_win, 0, 0,
                      SubstructureNotifyMask);
 
-    return TRUE;
+    return true;
 }
 
-gboolean screen_annex(void)
+bool screen_annex(void)
 {
     XSetWindowAttributes attrib;
     pid_t pid;
@@ -167,7 +167,7 @@ gboolean screen_annex(void)
     gulong *supported;
 
     /* create the netwm support window */
-    attrib.override_redirect = TRUE;
+    attrib.override_redirect = true;
     attrib.event_mask = PropertyChangeMask;
     screen_support_win = XCreateWindow(obt_display, obt_root(ob_screen),
                                        -100, -100, 1, 1, 0,
@@ -180,18 +180,18 @@ gboolean screen_annex(void)
 
     if (!replace_wm()) {
         XDestroyWindow(obt_display, screen_support_win);
-        return FALSE;
+        return false;
     }
 
-    obt_display_ignore_errors(TRUE);
+    obt_display_ignore_errors(true);
     XSelectInput(obt_display, obt_root(ob_screen), ROOT_EVENTMASK);
-    obt_display_ignore_errors(FALSE);
+    obt_display_ignore_errors(false);
     if (obt_display_error_occured) {
         g_message(_("A window manager is already running on screen %d"),
                   ob_screen);
 
         XDestroyWindow(obt_display, screen_support_win);
-        return FALSE;
+        return false;
     }
 
     if (obt_display_extension_randr)
@@ -322,7 +322,7 @@ gboolean screen_annex(void)
     OBT_PROP_SETS(RootWindow(obt_display, ob_screen), OB_VERSION,
                   OPENBOX_VERSION);
 
-    return TRUE;
+    return true;
 }
 
 static void desktop_popups_new()
@@ -336,12 +336,12 @@ static void desktop_popups_new()
     }
 }
 
-void screen_startup(gboolean reconfig)
+void screen_startup(bool reconfig)
 {
-    gchar **names = NULL;
+    gchar **names = nullptr;
     guint i;
     guint32 d;
-    gboolean namesexist = FALSE;
+    bool namesexist = false;
 
     desktop_popups_new();
 
@@ -364,21 +364,21 @@ void screen_startup(gboolean reconfig)
     /* have names already been set for the desktops? */
     if (OBT_PROP_GETSS_UTF8(obt_root(ob_screen), NET_DESKTOP_NAMES, &names)) {
         g_strfreev(names);
-        namesexist = TRUE;
+        namesexist = true;
     }
 
     /* if names don't exist and we have session names, set those.
        do this stuff BEFORE setting the number of desktops, because that
        will create default names for them
     */
-    if (!namesexist && session_desktop_names != NULL) {
+    if (!namesexist && session_desktop_names != nullptr) {
         guint i, numnames;
         GSList *it;
 
         /* get the desktop names */
         numnames = g_slist_length(session_desktop_names);
         names = g_new(gchar*, numnames + 1);
-        names[numnames] = NULL;
+        names[numnames] = nullptr;
         for (i = 0, it = session_desktop_names; it; ++i, it = g_slist_next(it))
             names[i] = g_strdup(it->data);
 
@@ -419,15 +419,15 @@ void screen_startup(gboolean reconfig)
                        NET_CURRENT_DESKTOP, CARDINAL, &d) &&
         d < screen_num_desktops)
     {
-        screen_set_desktop(d, FALSE);
+        screen_set_desktop(d, false);
     } else if (session_desktop >= 0)
         screen_set_desktop(MIN((guint)session_desktop,
-                               screen_num_desktops), FALSE);
+                               screen_num_desktops), false);
     else
         screen_set_desktop(MIN(config_screen_firstdesk,
-                               screen_num_desktops) - 1, FALSE);
+                               screen_num_desktops) - 1, false);
     OBT_PROP_GET32(obt_root(ob_screen), OB_LAST_DESKTOP, CARDINAL, &screen_last_desktop);
-    if (screen_last_desktop < 0 || screen_last_desktop >= screen_num_desktops) {
+    if (screen_last_desktop >= screen_num_desktops) {
         screen_last_desktop = screen_desktop;
         OBT_PROP_SET32(obt_root(ob_screen), OB_LAST_DESKTOP, CARDINAL, screen_last_desktop);
     }
@@ -455,7 +455,7 @@ static void desktop_popups_free()
     g_clear_pointer(&desktop_popups, g_free);
 }
 
-void screen_shutdown(gboolean reconfig)
+void screen_shutdown(bool reconfig)
 {
     screen_hide_desktop_popup();
     desktop_popups_free();
@@ -477,7 +477,7 @@ void screen_shutdown(gboolean reconfig)
     XDestroyWindow(obt_display, screen_support_win);
 
     g_strfreev(screen_desktop_names);
-    screen_desktop_names = NULL;
+    screen_desktop_names = nullptr;
 }
 
 void screen_resize(void)
@@ -502,8 +502,8 @@ void screen_resize(void)
     dock_configure();
 
     for (it = client_list; it; it = g_list_next(it)) {
-        client_move_onscreen(it->data, FALSE);
-        client_reconfigure(it->data, FALSE);
+        client_move_onscreen(it->data, false);
+        client_reconfigure(it->data, false);
     }
 }
 
@@ -535,7 +535,7 @@ void screen_set_num_desktops(guint num)
         if (WINDOW_IS_CLIENT(it->data)) {
             ObClient *c = it->data;
             if (c->desktop != DESKTOP_ALL && c->desktop >= num)
-                client_set_desktop(c, num - 1, FALSE, TRUE);
+                client_set_desktop(c, num - 1, false, true);
             /* raise all the windows that are on the current desktop which
                is being merged */
             else if (screen_desktop == num - 1 &&
@@ -555,13 +555,13 @@ void screen_set_num_desktops(guint num)
 
     /* change our desktop if we're on one that no longer exists! */
     if (screen_desktop >= screen_num_desktops)
-        screen_set_desktop(num - 1, TRUE);
+        screen_set_desktop(num - 1, true);
 }
 
 static void screen_fallback_focus(void)
 {
     ObClient *c;
-    gboolean allow_omni;
+    bool allow_omni;
 
     /* only allow omnipresent windows to get focus on desktop change if
        an omnipresent window is already focused (it'll keep focus probably, but
@@ -582,7 +582,7 @@ static void screen_fallback_focus(void)
        do this before hiding the windows so if helper windows are coming
        with us, they don't get hidden
     */
-    if ((c = focus_fallback(TRUE, !config_focus_last, allow_omni,
+    if ((c = focus_fallback(true, !config_focus_last, allow_omni,
                             !allow_omni)))
     {
         /* only do the flicker reducing stuff ahead of time if we are going
@@ -591,7 +591,7 @@ static void screen_fallback_focus(void)
         if (c->can_focus) {
             /* reduce flicker by hiliting now rather than waiting for the
                server FocusIn event */
-            frame_adjust_focus(c->frame, TRUE);
+            frame_adjust_focus(c->frame, true);
             /* do this here so that if you switch desktops to a window with
                helper windows then the helper windows won't flash */
             client_bring_helper_windows(c);
@@ -601,13 +601,13 @@ static void screen_fallback_focus(void)
 
 static gboolean last_desktop_func(gpointer data)
 {
-    screen_desktop_timeout = TRUE;
+    screen_desktop_timeout = true;
     OBT_PROP_SET32(obt_root(ob_screen), OB_LAST_DESKTOP, CARDINAL, screen_last_desktop);
     screen_desktop_timer = 0;
-    return FALSE; /* don't repeat */
+    return false; /* don't repeat */
 }
 
-void screen_set_desktop(guint num, gboolean dofocus)
+void screen_set_desktop(guint num, bool dofocus)
 {
     GList *it;
     guint previous;
@@ -619,7 +619,7 @@ void screen_set_desktop(guint num, gboolean dofocus)
     screen_desktop = num;
 
     if (ob_state() == OB_STATE_RUNNING)
-        screen_show_desktop_popup(screen_desktop, FALSE);
+        screen_show_desktop_popup(screen_desktop, false);
 
     if (previous == num) return;
 
@@ -688,10 +688,10 @@ void screen_set_desktop(guint num, gboolean dofocus)
             }
         }
     }
-    screen_desktop_timeout = FALSE;
+    screen_desktop_timeout = false;
     g_clear_handle_id(&screen_desktop_timer, g_source_remove);
     screen_desktop_timer = g_timeout_add(REMEMBER_LAST_DESKTOP_TIME,
-                                         last_desktop_func, NULL);
+                                         last_desktop_func, nullptr);
 
     ob_debug("Moving to desktop %d", num+1);
 
@@ -699,7 +699,7 @@ void screen_set_desktop(guint num, gboolean dofocus)
     ignore_start = event_start_ignore_all_enters();
 
     if (moveresize_client)
-        client_set_desktop(moveresize_client, num, TRUE, FALSE);
+        client_set_desktop(moveresize_client, num, true, false);
 
     /* show windows before hiding the rest to lessen the enter/leave events */
 
@@ -727,13 +727,13 @@ void screen_set_desktop(guint num, gboolean dofocus)
                        window, which has now disappeared.
                        only do this if the client was actually hidden,
                        otherwise it can keep focus. */
-                    focus_set_client(NULL);
+                    focus_set_client(nullptr);
                 }
             }
         }
     }
 
-    focus_cycle_addremove(NULL, TRUE);
+    focus_cycle_addremove(nullptr, true);
 
     event_end_ignore_all_enters(ignore_start);
 
@@ -741,7 +741,7 @@ void screen_set_desktop(guint num, gboolean dofocus)
         screen_desktop_user_time = event_source_time();
 }
 
-void screen_add_desktop(gboolean current)
+void screen_add_desktop(bool current)
 {
     gulong ignore_start;
 
@@ -762,7 +762,7 @@ void screen_add_desktop(gboolean current)
                 !client_direct_parent(c))
             {
                 ob_debug("moving window %s", c->title);
-                client_set_desktop(c, c->desktop+1, FALSE, TRUE);
+                client_set_desktop(c, c->desktop+1, false, true);
             }
         }
     }
@@ -770,7 +770,7 @@ void screen_add_desktop(gboolean current)
     event_end_ignore_all_enters(ignore_start);
 }
 
-void screen_remove_desktop(gboolean current)
+void screen_remove_desktop(bool current)
 {
     guint rmdesktop, movedesktop;
     GList *it, *stacking_copy;
@@ -803,7 +803,7 @@ void screen_remove_desktop(gboolean current)
                 !client_direct_parent(c))
             {
                 ob_debug("moving window %s", c->title);
-                client_set_desktop(c, c->desktop - 1, TRUE, TRUE);
+                client_set_desktop(c, c->desktop - 1, true, true);
             }
             /* raise all the windows that are on the current desktop which
                is being merged */
@@ -909,6 +909,7 @@ static guint translate_row_col(guint r, guint c)
                 (screen_desktop_layout.columns - 1 -
                  c % screen_desktop_layout.columns);
         }
+        g_assert_not_reached();
     case OB_ORIENTATION_VERT:
         switch (screen_desktop_layout.start_corner) {
         case OB_CORNER_TOPLEFT:
@@ -946,10 +947,10 @@ static gboolean hide_desktop_popups_func(gpointer data)
     for (i = 0; i < screen_num_monitors; i++) {
         pager_popup_hide(desktop_popups[i]);
     }
-    return FALSE; /* don't repeat */
+    return false; /* don't repeat */
 }
 
-void screen_show_desktop_popup(guint d, gboolean perm)
+void screen_show_desktop_popup(guint d, bool perm)
 {
     const Rect *a;
     guint i;
@@ -978,7 +979,7 @@ void screen_show_desktop_popup(guint d, gboolean perm)
                                              desktop_popups);
     }
     if (perm)
-        desktop_popups_permanent = TRUE;
+        desktop_popups_permanent = true;
 }
 
 void screen_hide_desktop_popup(void)
@@ -986,7 +987,7 @@ void screen_hide_desktop_popup(void)
     guint i;
 
     g_clear_handle_id(&desktop_popups_timer, g_source_remove);
-    desktop_popups_permanent = FALSE;
+    desktop_popups_permanent = false;
 
     for (i = 0; i < screen_num_monitors; i++) {
         pager_popup_hide(desktop_popups[i]);
@@ -994,7 +995,7 @@ void screen_hide_desktop_popup(void)
 }
 
 guint screen_find_desktop(guint from, ObDirection dir,
-                          gboolean wrap, gboolean linear)
+                          bool wrap, bool linear)
 {
     guint r, c;
     guint d;
@@ -1099,10 +1100,10 @@ guint screen_find_desktop(guint from, ObDirection dir,
     return d;
 }
 
-static gboolean screen_validate_layout(ObDesktopLayout *l)
+static bool screen_validate_layout(ObDesktopLayout *l)
 {
     if (l->columns == 0 && l->rows == 0) /* both 0's is bad data.. */
-        return FALSE;
+        return false;
 
     /* fill in a zero rows/columns */
     if (l->columns == 0) {
@@ -1133,7 +1134,7 @@ static gboolean screen_validate_layout(ObDesktopLayout *l)
         l->rows = screen_num_desktops / l->columns +
             !!(screen_num_desktops % l->columns);
     }
-    return TRUE;
+    return true;
 }
 
 void screen_update_layout(void)
@@ -1241,9 +1242,9 @@ void screen_show_desktop(ObScreenShowDestopMode show_mode, ObClient *show_only)
 
     ObScreenShowDestopMode before_mode = screen_show_desktop_mode;
 
-    gboolean showing_before = screen_showing_desktop();
+    bool showing_before = screen_showing_desktop();
     screen_show_desktop_mode = show_mode;
-    gboolean showing_after = screen_showing_desktop();
+    bool showing_after = screen_showing_desktop();
 
     if (showing_before == showing_after) {
         /* No change. */
@@ -1252,7 +1253,7 @@ void screen_show_desktop(ObScreenShowDestopMode show_mode, ObClient *show_only)
     }
 
     if (screen_show_desktop_mode == SCREEN_SHOW_DESKTOP_UNTIL_TOGGLE &&
-        show_only != NULL)
+        show_only != nullptr)
     {
         /* If we're showing the desktop until the show-mode is toggled, we
            don't allow breaking out of showing-desktop mode unless we're
@@ -1279,7 +1280,7 @@ void screen_show_desktop(ObScreenShowDestopMode show_mode, ObClient *show_only)
                     if (!show_only || client == show_only)
                         client_show(client);
                     else
-                        client_iconify(client, TRUE, FALSE, TRUE);
+                        client_iconify(client, true, false, true);
                 }
             }
         }
@@ -1298,14 +1299,14 @@ void screen_show_desktop(ObScreenShowDestopMode show_mode, ObClient *show_only)
     else if (!show_only) {
         ObClient *c;
 
-        if ((c = focus_fallback(TRUE, FALSE, TRUE, FALSE))) {
+        if ((c = focus_fallback(true, false, true, false))) {
             /* only do the flicker reducing stuff ahead of time if we are going
                to call xsetinputfocus on the window ourselves. otherwise there
                is no guarantee the window will actually take focus.. */
             if (c->can_focus) {
                 /* reduce flicker by hiliting now rather than waiting for the
                    server FocusIn event */
-                frame_adjust_focus(c->frame, TRUE);
+                frame_adjust_focus(c->frame, true);
             }
         }
     }
@@ -1316,33 +1317,33 @@ void screen_show_desktop(ObScreenShowDestopMode show_mode, ObClient *show_only)
                    !!showing_after);
 }
 
-gboolean screen_showing_desktop()
+bool screen_showing_desktop()
 {
     switch (screen_show_desktop_mode) {
     case SCREEN_SHOW_DESKTOP_NO:
-        return FALSE;
+        return false;
     case SCREEN_SHOW_DESKTOP_UNTIL_WINDOW:
     case SCREEN_SHOW_DESKTOP_UNTIL_TOGGLE:
-        return TRUE;
+        return true;
     }
     g_assert_not_reached();
-    return FALSE;
+    return false;
 }
 
-void screen_install_colormap(ObClient *client, gboolean install)
+void screen_install_colormap(ObClient *client, bool install)
 {
-    if (client == NULL || client->colormap == None) {
+    if (client == nullptr || client->colormap == None) {
         if (install)
             XInstallColormap(obt_display, rr_colormap(ob_rr_inst));
         else
             XUninstallColormap(obt_display, rr_colormap(ob_rr_inst));
     } else {
-        obt_display_ignore_errors(TRUE);
+        obt_display_ignore_errors(true);
         if (install)
             XInstallColormap(obt_display, client->colormap);
         else
             XUninstallColormap(obt_display, client->colormap);
-        obt_display_ignore_errors(FALSE);
+        obt_display_ignore_errors(false);
     }
 }
 
@@ -1374,7 +1375,7 @@ static void get_monitors(Rect **mon_areas, guint *nmon)
 {
     guint i;
     gint l, r, t, b;
-    gboolean got_monitors = FALSE;
+    bool got_monitors = false;
 
     if (ob_debug_multimonitor) {
         gint w = WidthOfScreen(ScreenOfDisplay(obt_display, ob_screen));
@@ -1383,13 +1384,13 @@ static void get_monitors(Rect **mon_areas, guint *nmon)
         *mon_areas = g_new(Rect, *nmon + 1);
         RECT_SET((*mon_areas)[0], 0, 0, w/2, h);
         RECT_SET((*mon_areas)[1], w/2, 0, w-(w/2), h);
-        got_monitors = TRUE;
+        got_monitors = true;
     }
     else if (obt_display_extension_randr) {
         gint n = 0;
         XRRMonitorInfo *info =
             XRRGetMonitors(obt_display, obt_root(ob_screen), True, &n);
-        if (info != NULL) {
+        if (info != nullptr) {
             if (n > 0) {
                 gint primary_idx = -1;
                 guint dst = 0;
@@ -1412,7 +1413,7 @@ static void get_monitors(Rect **mon_areas, guint *nmon)
                              info[i].width, info[i].height);
                     ++dst;
                 }
-                got_monitors = TRUE;
+                got_monitors = true;
             }
             XRRFreeMonitors(info);
         }
@@ -1454,7 +1455,7 @@ void screen_update_areas(void)
     GList *it, *onscreen;
 
     /* collect the clients that are on screen */
-    onscreen = NULL;
+    onscreen = nullptr;
     for (it = client_list; it; it = g_list_next(it)) {
         if (client_monitor(it->data) != screen_num_monitors)
             onscreen = g_list_prepend(onscreen, it->data);
@@ -1528,7 +1529,7 @@ void screen_update_areas(void)
 
     dims = g_new(gulong, 4 * screen_num_desktops);
     for (i = 0; i < screen_num_desktops; ++i) {
-        Rect *area = screen_area(i, SCREEN_AREA_ALL_MONITORS, NULL);
+        Rect *area = screen_area(i, SCREEN_AREA_ALL_MONITORS, nullptr);
         dims[i*4+0] = area->x;
         dims[i*4+1] = area->y;
         dims[i*4+2] = area->width;
@@ -1542,7 +1543,7 @@ void screen_update_areas(void)
 
     /* the area has changed, adjust all the windows if they need it */
     for (it = onscreen; it; it = g_list_next(it))
-        client_reconfigure(it->data, FALSE);
+        client_reconfigure(it->data, false);
 
     g_list_free(onscreen);
     g_free(dims);
@@ -1607,12 +1608,12 @@ Rect* screen_area(guint desktop, guint head, Rect *search)
     GSList *it;
     gint l, r, t, b;
     guint i, d;
-    gboolean us = search != NULL; /* user provided search */
+    bool us = search != nullptr; /* user provided search */
 
     g_assert(desktop < screen_num_desktops || desktop == DESKTOP_ALL);
     g_assert(head < screen_num_monitors || head == SCREEN_AREA_ONE_MONITOR ||
              head == SCREEN_AREA_ALL_MONITORS);
-    g_assert(!(head == SCREEN_AREA_ONE_MONITOR && search == NULL));
+    g_assert(!(head == SCREEN_AREA_ONE_MONITOR && search == nullptr));
 
     /* find any struts for this monitor
        which will be affecting the search area.
@@ -1716,7 +1717,7 @@ Rect* screen_area(guint desktop, guint head, Rect *search)
 
 typedef struct {
     Rect r;
-    gboolean subtract;
+    bool subtract;
 } RectArithmetic;
 
 guint screen_find_monitor(const Rect *search)
@@ -1726,7 +1727,7 @@ guint screen_find_monitor(const Rect *search)
     glong mostpx = 0;
     guint closest_distance_index = screen_num_monitors;
     guint closest_distance = G_MAXUINT;
-    GSList *counted = NULL;
+    GSList *counted = nullptr;
 
     /* we want to count the number of pixels search has on each monitor, but not
        double count.  so if a pixel is counted on monitor A then we should not
@@ -1775,7 +1776,7 @@ guint screen_find_monitor(const Rect *search)
             {
                 RectArithmetic *ra = g_new(RectArithmetic, 1);
                 ra->r = on_current_monitor;
-                ra->subtract = TRUE;
+                ra->subtract = true;
                 counted = g_slist_prepend(counted, ra);
             }
         }
@@ -1846,7 +1847,7 @@ guint screen_find_monitor(const Rect *search)
         {
             RectArithmetic *ra = g_new(RectArithmetic, 1);
             ra->r = on_current_monitor;
-            ra->subtract = TRUE;
+            ra->subtract = true;
             counted = g_slist_prepend(counted, ra);
         }
     }
@@ -1872,7 +1873,7 @@ const Rect* screen_physical_area_monitor(guint head)
     return &monitor_area[head];
 }
 
-gboolean screen_physical_area_monitor_contains(guint head, Rect *search)
+bool screen_physical_area_monitor_contains(guint head, Rect *search)
 {
     g_assert(head <= screen_num_monitors);
     g_assert(search);
@@ -1894,7 +1895,7 @@ const Rect* screen_physical_area_active(void)
     return screen_physical_area_monitor(screen_monitor_active());
 }
 
-guint screen_monitor_primary(gboolean fixed)
+guint screen_monitor_primary(bool fixed)
 {
     if (config_primary_monitor_index > 0) {
         if (config_primary_monitor_index-1 < screen_num_monitors)
@@ -1910,7 +1911,7 @@ guint screen_monitor_primary(gboolean fixed)
         return screen_monitor_pointer();
 }
 
-const Rect* screen_physical_area_primary(gboolean fixed)
+const Rect* screen_physical_area_primary(bool fixed)
 {
     return screen_physical_area_monitor(screen_monitor_primary(fixed));
 }
@@ -1940,10 +1941,10 @@ guint screen_monitor_pointer()
     return screen_find_monitor_point(x, y);
 }
 
-gboolean screen_pointer_pos(gint *x, gint *y)
+bool screen_pointer_pos(gint *x, gint *y)
 {
     gint i;
-    gboolean ret;
+    bool ret;
 
     /* we don't care about any of these return values, but we can't pass NULL */
     Window w;
@@ -1962,7 +1963,7 @@ gboolean screen_pointer_pos(gint *x, gint *y)
     return ret;
 }
 
-gboolean screen_compare_desktops(guint a, guint b)
+bool screen_compare_desktops(guint a, guint b)
 {
     if (a == DESKTOP_ALL)
         a = screen_desktop;

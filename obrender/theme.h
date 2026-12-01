@@ -180,8 +180,8 @@ struct _RrTheme {
 
 /*! The font values are all optional. If a NULL is used for any of them, then
   the default font will be used. */
-RR_API RrTheme* rr_theme_new(const RrInstance *inst, const gchar *theme,
-                           gboolean allow_fallback,
+[[nodiscard]] RR_API RrTheme* rr_theme_new(const RrInstance *inst, const gchar *theme,
+                           bool allow_fallback,
                            RrFont *active_window_font, RrFont *inactive_window_font,
                            RrFont *menu_title_font, RrFont *menu_item_font,
                            RrFont *active_osd_font, RrFont *inactive_osd_font);

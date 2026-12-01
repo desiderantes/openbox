@@ -40,7 +40,7 @@ void framerender_frame(ObFrame *self)
         return;
     if (!self->visible)
         return;
-    self->need_render = FALSE;
+    self->need_render = false;
 
     {
         gulong px;

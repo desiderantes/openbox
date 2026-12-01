@@ -44,24 +44,24 @@
 #define KEY_DIST 8
 #define SYNC_TIMEOUTS 4
 
-gboolean moveresize_in_progress = FALSE;
-ObClient *moveresize_client = NULL;
+bool moveresize_in_progress = false;
+ObClient *moveresize_client = nullptr;
 #ifdef SYNC
 XSyncAlarm moveresize_alarm = None;
 #endif
 
-static gboolean moving = FALSE; /* TRUE - moving, FALSE - resizing */
+static bool moving = false; /* TRUE - moving, FALSE - resizing */
 
 /* starting geometry for the window being moved/resized, so it can be
    restored */
 static gint start_x, start_y, start_cx, start_cy, start_cw, start_ch;
-static gboolean was_max_horz, was_max_vert;
+static bool was_max_horz, was_max_vert;
 static Rect pre_max_area;
 static gint cur_x, cur_y, cur_w, cur_h;
 static guint button;
 static guint32 corner;
 static ObDirection edge_warp_dir = -1;
-static gboolean edge_warp_odd = FALSE;
+static bool edge_warp_odd = false;
 static guint edge_warp_timer = 0;
 static ObDirection key_resize_edge = -1;
 static guint waiting_for_sync;
@@ -69,9 +69,9 @@ static guint waiting_for_sync;
 static guint sync_timer = 0;
 #endif
 
-static ObPopup *popup = NULL;
+static ObPopup *popup = nullptr;
 
-static void do_move(gboolean keyboard, gint keydist);
+static void do_move(bool keyboard, gint keydist);
 static void do_resize(void);
 static void do_edge_warp(gint x, gint y);
 static void cancel_edge_warp();
@@ -82,30 +82,30 @@ static gboolean sync_timeout_func(gpointer data);
 static void client_dest(ObClient *client, gpointer data)
 {
     if (moveresize_client == client)
-        moveresize_end(TRUE);
+        moveresize_end(true);
     if (popup && client == popup->client)
-        popup->client = NULL;
+        popup->client = nullptr;
 }
 
-void moveresize_startup(gboolean reconfig)
+void moveresize_startup(bool reconfig)
 {
     popup = popup_new();
     popup_set_text_align(popup, RR_JUSTIFY_CENTER);
 
     if (!reconfig)
-        client_add_destroy_notify(client_dest, NULL);
+        client_add_destroy_notify(client_dest, nullptr);
 }
 
-void moveresize_shutdown(gboolean reconfig)
+void moveresize_shutdown(bool reconfig)
 {
     if (!reconfig) {
         if (moveresize_in_progress)
-            moveresize_end(FALSE);
+            moveresize_end(false);
         client_remove_destroy_notify(client_dest);
     }
 
     popup_free(popup);
-    popup = NULL;
+    popup = nullptr;
 }
 
 static void popup_coords(ObClient *c, const gchar *format, gint a, gint b)
@@ -177,7 +177,7 @@ static void popup_coords(ObClient *c, const gchar *format, gint a, gint b)
 void moveresize_start(ObClient *c, gint x, gint y, guint b, guint32 cnr)
 {
     ObCursor cur;
-    gboolean mv = (cnr == OBT_PROP_ATOM(NET_WM_MOVERESIZE_MOVE) ||
+    bool mv = (cnr == OBT_PROP_ATOM(NET_WM_MOVERESIZE_MOVE) ||
                    cnr == OBT_PROP_ATOM(NET_WM_MOVERESIZE_MOVE_KEYBOARD));
     gint up = 1;
     gint left = 1;
@@ -224,7 +224,7 @@ void moveresize_start(ObClient *c, gint x, gint y, guint b, guint32 cnr)
         g_assert_not_reached();
 
     /* keep the pointer bounded to the screen for move/resize */
-    if (!grab_pointer(FALSE, TRUE, cur))
+    if (!grab_pointer(false, true, cur))
         return;
     if (!grab_keyboard()) {
         ungrab_pointer();
@@ -250,7 +250,7 @@ void moveresize_start(ObClient *c, gint x, gint y, guint b, guint32 cnr)
     key_resize_edge = -1;
 
     /* default to not putting max back on cancel */
-    was_max_horz = was_max_vert = FALSE;
+    was_max_horz = was_max_vert = false;
 
     /*
       have to change start_cx and start_cy if going to do this..
@@ -265,7 +265,7 @@ void moveresize_start(ObClient *c, gint x, gint y, guint b, guint32 cnr)
     cur_w = start_cw;
     cur_h = start_ch;
 
-    moveresize_in_progress = TRUE;
+    moveresize_in_progress = true;
     waiting_for_sync = 0;
 
 #ifdef SYNC
@@ -309,13 +309,13 @@ void moveresize_start(ObClient *c, gint x, gint y, guint b, guint32 cnr)
 #endif
 }
 
-void moveresize_end(gboolean cancel)
+void moveresize_end(bool cancel)
 {
     ungrab_keyboard();
     ungrab_pointer();
 
     popup_hide(popup);
-    popup->client = NULL;
+    popup->client = nullptr;
 
     if (!moving) {
 #ifdef SYNC
@@ -338,15 +338,15 @@ void moveresize_end(gboolean cancel)
                      (cancel ? start_cy : cur_y),
                      (cancel ? start_cw : cur_w),
                      (cancel ? start_ch : cur_h),
-                     TRUE, TRUE, FALSE);
+                     true, true, false);
 
     /* restore the client's maximized state. do this after putting the window
        back in its original spot to minimize visible flicker */
     if (cancel && (was_max_horz || was_max_vert)) {
-        const gboolean h = moveresize_client->max_horz;
-        const gboolean v = moveresize_client->max_vert;
+        const bool h = moveresize_client->max_horz;
+        const bool v = moveresize_client->max_vert;
 
-        client_maximize(moveresize_client, TRUE,
+        client_maximize(moveresize_client, true,
                         was_max_horz && was_max_vert ? 0 :
                         (was_max_horz ? 1 : 2));
 
@@ -365,11 +365,11 @@ void moveresize_end(gboolean cancel)
     /* dont edge warp after its ended */
     cancel_edge_warp();
 
-    moveresize_in_progress = FALSE;
-    moveresize_client = NULL;
+    moveresize_in_progress = false;
+    moveresize_client = nullptr;
 }
 
-static void do_move(gboolean keyboard, gint keydist)
+static void do_move(bool keyboard, gint keydist)
 {
     gint resist;
 
@@ -380,7 +380,7 @@ static void do_move(gboolean keyboard, gint keydist)
     resist_move_monitors(moveresize_client, resist, &cur_x, &cur_y);
 
     client_configure(moveresize_client, cur_x, cur_y, cur_w, cur_h,
-                     TRUE, FALSE, FALSE);
+                     true, false, false);
     if (config_resize_popup_show == 2) /* == "Always" */
         popup_coords(moveresize_client, "%d x %d",
                      moveresize_client->frame->area.x,
@@ -400,7 +400,7 @@ static void do_resize(void)
     w = cur_w;
     h = cur_h;
     client_try_configure(moveresize_client, &x, &y, &w, &h,
-                         &lw, &lh, TRUE);
+                         &lw, &lh, true);
     if (!(w == moveresize_client->area.width &&
           h == moveresize_client->area.height) &&
         /* if waiting_for_sync == 0, then we aren't waiting.
@@ -434,20 +434,20 @@ static void do_resize(void)
             ce.xclient.data.l[2] = XSyncValueLow32(val);
             ce.xclient.data.l[3] = XSyncValueHigh32(val);
             ce.xclient.data.l[4] = 0l;
-            XSendEvent(obt_display, moveresize_client->window, FALSE,
+            XSendEvent(obt_display, moveresize_client->window, false,
                        NoEventMask, &ce);
 
             waiting_for_sync = 1;
 
             g_clear_handle_id(&sync_timer, g_source_remove);
-            sync_timer = g_timeout_add(2000, sync_timeout_func, NULL);
+            sync_timer = g_timeout_add(2000, sync_timeout_func, nullptr);
         }
 #endif
 
         /* force a ConfigureNotify, it is part of the spec for SYNC resizing
            and MUST follow the sync counter notification */
         client_configure(moveresize_client, cur_x, cur_y, cur_w, cur_h,
-                         TRUE, FALSE, TRUE);
+                         true, false, true);
     }
 
     /* this would be better with a fixed width font ... XXX can do it better
@@ -467,14 +467,14 @@ static gboolean sync_timeout_func(gpointer data)
 
     if (waiting_for_sync > SYNC_TIMEOUTS) {
         sync_timer = 0;
-        return FALSE; /* don't repeat */
+        return false; /* don't repeat */
     }
     else
-        return TRUE; /* keep waiting */
+        return true; /* keep waiting */
 }
 #endif
 
-static void calc_resize(gboolean keyboard, gint keydist, gint *dw, gint *dh,
+static void calc_resize(bool keyboard, gint keydist, gint *dw, gint *dh,
                         ObDirection dir)
 {
     gint resist, x = 0, y = 0, lw, lh, ow, oh, nw, nh;
@@ -516,7 +516,7 @@ static void calc_resize(gboolean keyboard, gint keydist, gint *dw, gint *dh,
 
         /* see its actual size (apply aspect ratios) */
         client_try_configure(moveresize_client, &x, &y, &nw, &nh, &lw, &lh,
-                             TRUE);
+                             true);
         trydw = nw - ow;
         trydh = nh - oh;
     }
@@ -570,7 +570,7 @@ static void calc_resize(gboolean keyboard, gint keydist, gint *dw, gint *dh,
     }
 
     /* make sure it's all valid */
-    client_try_configure(moveresize_client, &x, &y, &nw, &nh, &lw, &lh, TRUE);
+    client_try_configure(moveresize_client, &x, &y, &nw, &nh, &lw, &lh, true);
 
     *dw = nw - ow;
     *dh = nh - oh;
@@ -611,15 +611,15 @@ static gboolean edge_warp_delay_func(gpointer data)
     /* only fire every second time. so it's fast the first time, but slower
        after that */
     if (edge_warp_odd) {
-        d = screen_find_desktop(screen_desktop, edge_warp_dir, TRUE, FALSE);
+        d = screen_find_desktop(screen_desktop, edge_warp_dir, true, false);
         if (d != screen_desktop) {
             if (config_mouse_screenedgewarp) edge_warp_move_ptr();
-            screen_set_desktop(d, TRUE);
+            screen_set_desktop(d, true);
         }
     }
     edge_warp_odd = !edge_warp_odd;
 
-    return TRUE; /* do repeat ! */
+    return true; /* do repeat ! */
 }
 
 static void do_edge_warp(gint x, gint y)
@@ -658,9 +658,9 @@ static void do_edge_warp(gint x, gint y)
     if (dir != edge_warp_dir) {
         cancel_edge_warp();
         if (dir != (ObDirection)-1) {
-            edge_warp_odd = TRUE; /* switch on the first timeout */
+            edge_warp_odd = true; /* switch on the first timeout */
             edge_warp_timer = g_timeout_add(config_mouse_screenedgetime,
-                                            edge_warp_delay_func, NULL);
+                                            edge_warp_delay_func, nullptr);
         }
         edge_warp_dir = dir;
     }
@@ -718,7 +718,7 @@ static void move_with_keys(KeySym sym, guint state)
     screen_pointer_pos(&opx, &opy);
     XWarpPointer(obt_display, None, None, 0, 0, 0, 0, dx, dy);
     /* steal the motion events this causes */
-    XSync(obt_display, FALSE);
+    XSync(obt_display, false);
     {
         XEvent ce;
         while (obt_xqueue_remove_local(&ce, obt_xqueue_match_type,
@@ -728,7 +728,7 @@ static void move_with_keys(KeySym sym, guint state)
 
     cur_x += dx;
     cur_y += dy;
-    do_move(TRUE, dist);
+    do_move(true, dist);
 
     /* because the cursor moves even though the window does
        not nessesarily (resistance), this adjusts where the curor
@@ -867,29 +867,29 @@ static void resize_with_keys(KeySym sym, guint state)
          key_resize_edge == OB_DIRECTION_EAST))
     {
         /* unmax horz */
-        was_max_horz = TRUE;
+        was_max_horz = true;
         pre_max_area.x = moveresize_client->pre_max_area.x;
         pre_max_area.width = moveresize_client->pre_max_area.width;
 
         moveresize_client->pre_max_area.x = cur_x;
         moveresize_client->pre_max_area.width = cur_w;
-        client_maximize(moveresize_client, FALSE, 1);
+        client_maximize(moveresize_client, false, 1);
     }
     else if (moveresize_client->max_vert &&
              (key_resize_edge == OB_DIRECTION_NORTH ||
               key_resize_edge == OB_DIRECTION_SOUTH))
     {
         /* unmax vert */
-        was_max_vert = TRUE;
+        was_max_vert = true;
         pre_max_area.y = moveresize_client->pre_max_area.y;
         pre_max_area.height = moveresize_client->pre_max_area.height;
 
         moveresize_client->pre_max_area.y = cur_y;
         moveresize_client->pre_max_area.height = cur_h;
-        client_maximize(moveresize_client, FALSE, 2);
+        client_maximize(moveresize_client, false, 2);
     }
 
-    calc_resize(TRUE, resist, &dw, &dh, dir);
+    calc_resize(true, resist, &dw, &dh, dir);
     if (key_resize_edge == OB_DIRECTION_WEST)
         cur_x -= dw;
     else if (key_resize_edge == OB_DIRECTION_NORTH)
@@ -910,7 +910,7 @@ static void resize_with_keys(KeySym sym, guint state)
     screen_pointer_pos(&opx, &opy);
     XWarpPointer(obt_display, None, None, 0, 0, 0, 0, pdx, pdy);
     /* steal the motion events this causes */
-    XSync(obt_display, FALSE);
+    XSync(obt_display, false);
     {
         XEvent ce;
         while (obt_xqueue_remove_local(&ce, obt_xqueue_match_type,
@@ -929,11 +929,11 @@ static void resize_with_keys(KeySym sym, guint state)
 
 }
 
-gboolean moveresize_event(XEvent *e)
+bool moveresize_event(XEvent *e)
 {
-    gboolean used = FALSE;
+    bool used = false;
 
-    if (!moveresize_in_progress) return FALSE;
+    if (!moveresize_in_progress) return false;
 
     if (e->type == ButtonPress) {
         if (!button) {
@@ -944,14 +944,14 @@ gboolean moveresize_event(XEvent *e)
         used = e->xbutton.button == button;
     } else if (e->type == ButtonRelease) {
         if (!button || e->xbutton.button == button) {
-            moveresize_end(FALSE);
-            used = TRUE;
+            moveresize_end(false);
+            used = true;
         }
     } else if (e->type == MotionNotify) {
         if (moving) {
             cur_x = start_cx + e->xmotion.x_root - start_x;
             cur_y = start_cy + e->xmotion.y_root - start_y;
-            do_move(FALSE, 0);
+            do_move(false, 0);
             do_edge_warp(e->xmotion.x_root, e->xmotion.y_root);
         } else {
             gint dw, dh;
@@ -1005,18 +1005,18 @@ gboolean moveresize_event(XEvent *e)
             if (ABS(dw) >= config_resist_edge) {
                 if (moveresize_client->max_horz) {
                     /* unmax horz */
-                    was_max_horz = TRUE;
+                    was_max_horz = true;
                     pre_max_area.x = moveresize_client->pre_max_area.x;
                     pre_max_area.width = moveresize_client->pre_max_area.width;
 
                     moveresize_client->pre_max_area.x = cur_x;
                     moveresize_client->pre_max_area.width = cur_w;
-                    client_maximize(moveresize_client, FALSE, 1);
+                    client_maximize(moveresize_client, false, 1);
                 }
             }
             else if (was_max_horz && !moveresize_client->max_horz) {
                 /* remax horz and put the premax back */
-                client_maximize(moveresize_client, TRUE, 1);
+                client_maximize(moveresize_client, true, 1);
                 moveresize_client->pre_max_area.x = pre_max_area.x;
                 moveresize_client->pre_max_area.width = pre_max_area.width;
             }
@@ -1024,19 +1024,19 @@ gboolean moveresize_event(XEvent *e)
             if (ABS(dh) >= config_resist_edge) {
                 if (moveresize_client->max_vert) {
                     /* unmax vert */
-                    was_max_vert = TRUE;
+                    was_max_vert = true;
                     pre_max_area.y = moveresize_client->pre_max_area.y;
                     pre_max_area.height =
                         moveresize_client->pre_max_area.height;
 
                     moveresize_client->pre_max_area.y = cur_y;
                     moveresize_client->pre_max_area.height = cur_h;
-                    client_maximize(moveresize_client, FALSE, 2);
+                    client_maximize(moveresize_client, false, 2);
                 }
             }
             else if (was_max_vert && !moveresize_client->max_vert) {
                 /* remax vert and put the premax back */
-                client_maximize(moveresize_client, TRUE, 2);
+                client_maximize(moveresize_client, true, 2);
                 moveresize_client->pre_max_area.y = pre_max_area.y;
                 moveresize_client->pre_max_area.height = pre_max_area.height;
             }
@@ -1044,7 +1044,7 @@ gboolean moveresize_event(XEvent *e)
             dw -= cur_w - start_cw;
             dh -= cur_h - start_ch;
 
-            calc_resize(FALSE, 0, &dw, &dh, dir);
+            calc_resize(false, 0, &dw, &dh, dir);
             cur_w += dw;
             cur_h += dh;
 
@@ -1063,27 +1063,27 @@ gboolean moveresize_event(XEvent *e)
 
             do_resize();
         }
-        used = TRUE;
+        used = true;
     } else if (e->type == KeyPress) {
         KeySym sym = obt_keyboard_keypress_to_keysym(e);
 
         if (sym == XK_Escape) {
-            moveresize_end(TRUE);
-            used = TRUE;
+            moveresize_end(true);
+            used = true;
         } else if (sym == XK_Return || sym == XK_KP_Enter) {
-            moveresize_end(FALSE);
-            used = TRUE;
+            moveresize_end(false);
+            used = true;
         } else if (sym == XK_Right || sym == XK_Left ||
                    sym == XK_Up || sym == XK_Down)
         {
             if (corner == OBT_PROP_ATOM(NET_WM_MOVERESIZE_SIZE_KEYBOARD)) {
                 resize_with_keys(sym, e->xkey.state);
-                used = TRUE;
+                used = true;
             } else if (corner ==
                        OBT_PROP_ATOM(NET_WM_MOVERESIZE_MOVE_KEYBOARD))
             {
                 move_with_keys(sym, e->xkey.state);
-                used = TRUE;
+                used = true;
             }
         }
     }
@@ -1092,7 +1092,7 @@ gboolean moveresize_event(XEvent *e)
     {
         waiting_for_sync = 0; /* we got our sync... */
         do_resize(); /* ...so try resize if there is more change pending */
-        used = TRUE;
+        used = true;
     }
 #endif
 

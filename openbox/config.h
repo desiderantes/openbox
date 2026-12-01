@@ -44,8 +44,8 @@ struct _ObAppSettings
     ObClientType  type;
 
     GravityPoint position;
-    gboolean pos_given;
-    gboolean pos_force;
+    bool pos_given;
+    bool pos_force;
 
     gint width_num;
     gint width_denom;
@@ -69,22 +69,22 @@ struct _ObAppSettings
 };
 
 /*! Should new windows be focused */
-extern gboolean config_focus_new;
+extern bool config_focus_new;
 /*! Focus windows when the mouse enters them */
-extern gboolean config_focus_follow;
+extern bool config_focus_follow;
 /*! Timeout for focusing windows on focus follows mouse, in milliseconds */
 extern guint    config_focus_delay;
 /*! If windows should automatically be raised when they are focused in
  focus follows mouse */
-extern gboolean config_focus_raise;
+extern bool config_focus_raise;
 /*! Focus the last focused window, not under the mouse, in follow mouse mode */
-extern gboolean config_focus_last;
+extern bool config_focus_last;
 /*! Try keep focus on the window under the mouse when the mouse is not moving
  */
-extern gboolean config_focus_under_mouse;
+extern bool config_focus_under_mouse;
 /*! Remove focus from windows when the mouse leaves them
  */
-extern gboolean config_unfocus_leave;
+extern bool config_unfocus_leave;
 /*! Weight of distance part of score for directional switching */
 extern guint config_directional_distance_weight;
 /*! Weight of angle part of score for directional switching */
@@ -93,7 +93,7 @@ extern guint config_directional_angle_weight;
 /*! The algorithm to use for placing new windows */
 extern ObPlacePolicy config_place_policy;
 /*! Place windows in the center of the free area */
-extern gboolean config_place_center;
+extern bool config_place_center;
 /*! Place windows on the active monitor (unless they are part of an application
   already on another monitor) */
 extern ObPlaceMonitor config_place_monitor;
@@ -109,7 +109,7 @@ extern StrutPartial config_margins;
 
 /*! When true windows' contents are refreshed while they are resized; otherwise
   they are not updated until the resize is complete */
-extern gboolean config_resize_redraw;
+extern bool config_resize_redraw;
 /*! show move/resize popups? 0 = no, 1 = always, 2 = only
   resizing !1 increments */
 extern gint config_resize_popup_show;
@@ -121,9 +121,9 @@ extern GravityPoint config_resize_popup_fixed;
 /*! The stacking layer the dock will reside in */
 extern ObStackingLayer config_dock_layer;
 /*! Is the dock floating */
-extern gboolean config_dock_floating;
+extern bool config_dock_floating;
 /*! Don't use a strut for the dock */
-extern gboolean config_dock_nostrut;
+extern bool config_dock_nostrut;
 /*! Where to place the dock if not floating */
 extern ObDirection config_dock_pos;
 /*! If config_dock_floating, this is the top-left corner's
@@ -135,7 +135,7 @@ extern gint config_dock_y;
 /*! Whether the dock places the dockapps in it horizontally or vertically */
 extern ObOrientation config_dock_orient;
 /*! Whether to auto-hide the dock when the pointer is not over it */
-extern gboolean config_dock_hide;
+extern bool config_dock_hide;
 /*! The number of milliseconds to wait before hiding the dock */
 extern guint config_dock_hide_delay;
 /*! The number of milliseconds to wait before showing the dock */
@@ -149,11 +149,11 @@ extern guint config_dock_app_move_modifiers;
 extern gchar *config_theme;
 
 /*! Show the one-pixel border after toggleDecor */
-extern gboolean config_theme_keepborder;
+extern bool config_theme_keepborder;
 /*! Titlebar button layout */
 extern gchar *config_title_layout;
 /*! Animate windows iconifying and restoring */
-extern gboolean config_animate_iconify;
+extern bool config_animate_iconify;
 /*! Size of icons in focus switching dialogs */
 extern guint config_theme_window_list_icon_size;
 
@@ -184,7 +184,7 @@ extern guint config_keyboard_reset_keycode;
 /*! The modifiers of the key combo which resets the keybaord chains */
 extern guint config_keyboard_reset_state;
 /*! Reload the keyboard bindings when the mapping changes */
-extern gboolean config_keyboard_rebind_on_mapping_notify;
+extern bool config_keyboard_rebind_on_mapping_notify;
 
 /*! Number of pixels a drag must go before being considered a drag */
 extern gint config_mouse_threshold;
@@ -196,7 +196,7 @@ extern gint config_mouse_dclicktime;
 extern gint config_mouse_screenedgetime;
 /*! When TRUE, the mouse is warped to the other side of the desktop after
   switching desktops from bumping the screen edge */
-extern gboolean config_mouse_screenedgewarp;
+extern bool config_mouse_screenedgewarp;
 
 /*! Number of pixels to resist while crossing another window's edge */
 extern gint config_resist_win;
@@ -206,17 +206,17 @@ extern gint config_resist_edge;
 /*! Delay for hiding menu when opening in milliseconds */
 extern guint    config_menu_hide_delay;
 /*! Center menus vertically about the parent entry */
-extern gboolean config_menu_middle;
+extern bool config_menu_middle;
 /*! Delay before opening a submenu in milliseconds */
 extern guint    config_submenu_show_delay;
 /*! Delay before closing a submenu in milliseconds */
 extern guint    config_submenu_hide_delay;
 /*! Show manage desktops in client_list_menu */
-extern gboolean config_menu_manage_desktops;
+extern bool config_menu_manage_desktops;
 /*! Load & show icons in user-defined menus */
-extern gboolean config_menu_show_icons;
+extern bool config_menu_show_icons;
 /*! Separate iconic windows instead of bracketing */
-extern gboolean config_menu_separate_iconic;
+extern bool config_menu_separate_iconic;
 /*! User-specified menu files */
 extern GSList *config_menu_files;
 /*! Per app settings */

@@ -67,17 +67,17 @@ Window find_client(Display *d, Window win)
     return win; // found it!
 }
 
-static gboolean get_all(Display *d, Window win, Atom prop,
+static bool get_all(Display *d, Window win, Atom prop,
                         Atom *type, gint *size,
                         guchar **data, guint *num)
 {
-    gboolean ret = FALSE;
+    bool ret = false;
     gint res;
-    guchar *xdata = NULL;
+    guchar *xdata = nullptr;
     gulong ret_items, bytes_left;
 
     res = XGetWindowProperty(d, win, prop, 0l, G_MAXLONG,
-                             FALSE, AnyPropertyType, type, size,
+                             false, AnyPropertyType, type, size,
                              &ret_items, &bytes_left, &xdata);
     if (res == Success) {
         if (ret_items > 0) {
@@ -100,19 +100,19 @@ static gboolean get_all(Display *d, Window win, Atom prop,
                 }
         }
         *num = ret_items;
-        ret = TRUE;
+        ret = true;
         XFree(xdata);
     }
     return ret;
 }
 
-GString *append_string(GString *before, gchar *after, gboolean quote)
+GString *append_string(GString *before, gchar *after, bool quote)
 {
     const gchar *q = quote ? "\"" : "";
     if (before)
         g_string_append_printf(before, ", %s%s%s", q, after, q);
     else
-        g_string_append_printf(before = g_string_new(NULL), "%s%s%s", q, after, q);
+        g_string_append_printf(before = g_string_new(nullptr), "%s%s%s", q, after, q);
     return before;
 }
 
@@ -121,13 +121,13 @@ GString *append_int(GString *before, guint after)
     if (before)
         g_string_append_printf(before, ", %u", after);
     else
-        g_string_append_printf(before = g_string_new(NULL), "%u", after);
+        g_string_append_printf(before = g_string_new(nullptr), "%u", after);
     return before;
 }
 
-gchar* read_strings(gchar *val, guint n, gboolean utf8)
+gchar* read_strings(gchar *val, guint n, bool utf8)
 {
-    GSList *strs = NULL, *it;
+    GSList *strs = nullptr, *it;
     GString *ret;
     gchar *p;
 
@@ -137,27 +137,27 @@ gchar* read_strings(gchar *val, guint n, gboolean utf8)
         p += strlen(p) + 1; /* next string */
     }
 
-    ret = NULL;
+    ret = nullptr;
     for (it = strs; it; it = g_slist_next(it)) {
         char *data;
 
         if (utf8) {
-            if (g_utf8_validate(it->data, -1, NULL))
+            if (g_utf8_validate(it->data, -1, nullptr))
                 data = g_strdup(it->data);
             else
                 data = g_strdup("");
         }
         else
-            data = g_locale_to_utf8(it->data, -1, NULL, NULL, NULL);
+            data = g_locale_to_utf8(it->data, -1, nullptr, nullptr, nullptr);
 
-        ret = append_string(ret, data, TRUE);
+        ret = append_string(ret, data, true);
         g_free(data);
     }
 
     g_slist_free_full(strs, g_free);
     if (ret)
         return g_string_free_and_steal(ret);
-    return NULL;
+    return nullptr;
 }
 
 gchar* read_atoms(Display *d, guchar *val, guint n)
@@ -165,12 +165,12 @@ gchar* read_atoms(Display *d, guchar *val, guint n)
     GString *ret;
     guint i;
 
-    ret = NULL;
+    ret = nullptr;
     for (i = 0; i < n; ++i)
-        ret = append_string(ret, XGetAtomName(d, ((guint32*)val)[i]), FALSE);
+        ret = append_string(ret, XGetAtomName(d, ((guint32*)val)[i]), false);
     if (ret)
         return g_string_free_and_steal(ret);
-    return NULL;
+    return nullptr;
 }
 
 gchar* read_numbers(guchar *val, guint n, guint size)
@@ -178,7 +178,7 @@ gchar* read_numbers(guchar *val, guint n, guint size)
     GString *ret;
     guint i;
 
-    ret = NULL;
+    ret = nullptr;
     for (i = 0; i < n; ++i)
         switch (size) {
         case 8:
@@ -196,24 +196,24 @@ gchar* read_numbers(guchar *val, guint n, guint size)
 
     if (ret)
         return g_string_free_and_steal(ret);
-    return NULL;
+    return nullptr;
 }
 
-gboolean read_prop(Display *d, Window w, Atom prop, const gchar **type, gchar **val)
+bool read_prop(Display *d, Window w, Atom prop, const gchar **type, gchar **val)
 {
     guchar *ret;
     guint nret;
     gint size;
     Atom ret_type;
 
-    ret = NULL;
+    ret = nullptr;
     if (get_all(d, w, prop, &ret_type, &size, &ret, &nret)) {
         *type = XGetAtomName(d, ret_type);
 
         if (strcmp(*type, "STRING") == 0)
-            *val = read_strings((gchar*)ret, nret, FALSE);
+            *val = read_strings((gchar*)ret, nret, false);
         else if (strcmp(*type, "UTF8_STRING") == 0)
-            *val = read_strings((gchar*)ret, nret, TRUE);
+            *val = read_strings((gchar*)ret, nret, true);
         else if (strcmp(*type, "ATOM") == 0) {
             g_assert(size == 32);
             *val = read_atoms(d, ret, nret);
@@ -222,9 +222,9 @@ gboolean read_prop(Display *d, Window w, Atom prop, const gchar **type, gchar **
             *val = read_numbers(ret, nret, size);
 
         g_free(ret);
-        return TRUE;
+        return true;
     }
-    return FALSE;
+    return false;
 }
 
 void show_properties(Display *d, Window w, int argc, char **argv)
@@ -268,18 +268,18 @@ int main(int argc, char **argv)
     Display *d;
     Window id, userid = None;
     int i;
-    char *dname = NULL;
-    gboolean root = FALSE;
+    char *dname = nullptr;
+    bool root = false;
 
     for (i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "--help")) {
-            return fail(NULL);
+            return fail(nullptr);
         }
         else if (!strcmp(argv[i], "--root"))
-            root = TRUE;
+            root = true;
         else if (!strcmp(argv[i], "--id")) {
             if (++i == argc)
-                return fail(NULL);
+                return fail(nullptr);
             if (argv[i][0] == '0' && argv[i][1] == 'x') {
                 /* hex */
                 userid = parse_hex(argv[i]+2);
@@ -293,7 +293,7 @@ int main(int argc, char **argv)
         }
         else if (!strcmp(argv[i], "--display")) {
             if (++i == argc)
-                return fail(NULL);
+                return fail(nullptr);
             dname = argv[i];
         }
         else if (*argv[i] != '-')
@@ -303,7 +303,7 @@ int main(int argc, char **argv)
             break;
         }
         else
-            return fail(NULL);
+            return fail(nullptr);
     }
 
     d = XOpenDisplay(dname);

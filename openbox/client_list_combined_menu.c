@@ -42,7 +42,7 @@ static void self_cleanup(ObMenu *menu, gpointer data)
     menu_clear_entries(menu);
 }
 
-static gboolean self_update(ObMenuFrame *frame, gpointer data)
+static bool self_update(ObMenuFrame *frame, gpointer data)
 {
     ObMenu *menu = frame->menu;
     ObMenuEntry *e;
@@ -52,34 +52,34 @@ static gboolean self_update(ObMenuFrame *frame, gpointer data)
     menu_clear_entries(menu);
 
     for (desktop = 0; desktop < screen_num_desktops; desktop++) {
-        gboolean empty = TRUE;
-        gboolean onlyiconic = TRUE;
-        gboolean noicons = TRUE;
+        bool empty = true;
+        bool onlyiconic = true;
+        bool noicons = true;
 
         menu_add_separator(menu, SEPARATOR, screen_desktop_names[desktop]);
         for (it = focus_order; it; it = g_list_next(it)) {
             ObClient *c = it->data;
             if (focus_valid_target(c, desktop,
-                                   TRUE, TRUE,
-                                   FALSE, TRUE, FALSE, FALSE, FALSE))
+                                   true, true,
+                                   false, true, false, false, false))
             {
-                empty = FALSE;
+                empty = false;
 
                 if (c->iconic) {
                     if (config_menu_separate_iconic) {
                         if (noicons) {
-                            menu_add_separator(menu, -1, NULL);
-                            noicons = FALSE;
+                            menu_add_separator(menu, -1, nullptr);
+                            noicons = false;
                         }
-                        e = menu_add_normal(menu, desktop, c->icon_title, NULL, FALSE);
+                        e = menu_add_normal(menu, desktop, c->icon_title, nullptr, false);
                     } else {
                         gchar *title = g_strdup_printf("(%s)", c->icon_title);
-                        e = menu_add_normal(menu, desktop, title, NULL, FALSE);
+                        e = menu_add_normal(menu, desktop, title, nullptr, false);
                         g_free(title);
                     }
                 } else {
-                    onlyiconic = FALSE;
-                    e = menu_add_normal(menu, desktop, c->title, NULL, FALSE);
+                    onlyiconic = false;
+                    e = menu_add_normal(menu, desktop, c->title, nullptr, false);
                 }
 
                 if (config_menu_show_icons) {
@@ -97,48 +97,48 @@ static gboolean self_update(ObMenuFrame *frame, gpointer data)
             /* no entries or only iconified windows, so add a
              * way to go to this desktop without uniconifying a window */
             if (!empty)
-                menu_add_separator(menu, SEPARATOR, NULL);
+                menu_add_separator(menu, SEPARATOR, nullptr);
 
-            e = menu_add_normal(menu, desktop, _("Go there..."), NULL, TRUE);
+            e = menu_add_normal(menu, desktop, _("Go there..."), nullptr, true);
             if (desktop == screen_desktop)
-                e->data.normal.enabled = FALSE;
+                e->data.normal.enabled = false;
         }
     }
 
     if (config_menu_manage_desktops) {
         menu_add_separator(menu, SEPARATOR, _("Manage desktops"));
-        menu_add_normal(menu, ADD_DESKTOP, _("_Add new desktop"), NULL, TRUE);
+        menu_add_normal(menu, ADD_DESKTOP, _("_Add new desktop"), nullptr, true);
         menu_add_normal(menu, REMOVE_DESKTOP, _("_Remove last desktop"),
-                        NULL, TRUE);
+                        nullptr, true);
     }
 
-    return TRUE; /* always show the menu */
+    return true; /* always show the menu */
 }
 
 static void menu_execute(ObMenuEntry *self, ObMenuFrame *f,
                          ObClient *c, guint state, gpointer data)
 {
     if (self->id == ADD_DESKTOP) {
-        screen_add_desktop(FALSE);
+        screen_add_desktop(false);
         menu_frame_hide_all();
     }
     else if (self->id == REMOVE_DESKTOP) {
-        screen_remove_desktop(FALSE);
+        screen_remove_desktop(false);
         menu_frame_hide_all();
     }
     else {
         ObClient *t = self->data.normal.data;
         if (t) { /* it's set to NULL if its destroyed */
-            gboolean here = state & ShiftMask;
+            bool here = state & ShiftMask;
 
-            client_activate(t, TRUE, here, TRUE, TRUE, TRUE);
+            client_activate(t, true, here, true, true, true);
             /* if the window is omnipresent then we need to go to its
                desktop */
             if (!here && t->desktop == DESKTOP_ALL)
-                screen_set_desktop(self->id, FALSE);
+                screen_set_desktop(self->id, false);
         }
         else
-            screen_set_desktop(self->id, TRUE);
+            screen_set_desktop(self->id, true);
     }
 }
 
@@ -153,23 +153,23 @@ static void client_dest(ObClient *client, gpointer data)
         if (meit->type == OB_MENU_ENTRY_TYPE_NORMAL &&
             meit->data.normal.data == client)
         {
-            meit->data.normal.data = NULL;
+            meit->data.normal.data = nullptr;
         }
     }
 }
 
-void client_list_combined_menu_startup(gboolean reconfig)
+void client_list_combined_menu_startup(bool reconfig)
 {
     if (!reconfig)
-        client_add_destroy_notify(client_dest, NULL);
+        client_add_destroy_notify(client_dest, nullptr);
 
-    combined_menu = menu_new(MENU_NAME, _("Windows"), TRUE, NULL);
+    combined_menu = menu_new(MENU_NAME, _("Windows"), true, nullptr);
     menu_set_update_func(combined_menu, self_update);
     menu_set_cleanup_func(combined_menu, self_cleanup);
     menu_set_execute_func(combined_menu, menu_execute);
 }
 
-void client_list_combined_menu_shutdown(gboolean reconfig)
+void client_list_combined_menu_shutdown(bool reconfig)
 {
     if (!reconfig)
         client_remove_destroy_notify(client_dest);

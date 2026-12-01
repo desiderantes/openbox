@@ -33,7 +33,7 @@ typedef struct _ObPingTarget
     gint waiting;
 } ObPingTarget;
 
-static GHashTable *ping_ids     = NULL;
+static GHashTable *ping_ids     = nullptr;
 static guint32     ping_next_id = 1;
 
 #define PING_TIMEOUT 3000 /* in MS */
@@ -45,22 +45,22 @@ static void     ping_end(ObClient *client, gpointer data);
 static gboolean ping_timeout(gpointer data);
 static gboolean find_client(gpointer key, gpointer value, gpointer client);
 
-void ping_startup(gboolean reconfigure)
+void ping_startup(bool reconfigure)
 {
     if (reconfigure) return;
 
     ping_ids = g_hash_table_new(g_int_hash, g_int_equal);
 
     /* listen for clients to disappear */
-    client_add_destroy_notify(ping_end, NULL);
+    client_add_destroy_notify(ping_end, nullptr);
 }
 
-void ping_shutdown(gboolean reconfigure)
+void ping_shutdown(bool reconfigure)
 {
     if (reconfigure) return;
 
     g_hash_table_unref(ping_ids);
-    ping_ids = NULL;
+    ping_ids = nullptr;
 
     client_remove_destroy_notify(ping_end);
 }
@@ -70,24 +70,24 @@ void ping_start(struct _ObClient *client, ObPingEventHandler h)
     ObPingTarget *t;
 
     /* make sure the client supports ping! */
-    g_assert(client->ping == TRUE);
+    g_assert(client->ping == true);
 
     /* make sure we're not already pinging the client */
-    if (g_hash_table_find(ping_ids, find_client, client) != NULL) return;
+    if (g_hash_table_find(ping_ids, find_client, client) != nullptr) return;
 
     t = g_new0(ObPingTarget, 1);
     t->client = client;
     t->h = h;
 
     t->loopid = g_timeout_add_full(G_PRIORITY_DEFAULT, PING_TIMEOUT,
-                                   ping_timeout, t, NULL);
+                                   ping_timeout, t, nullptr);
     /* act like we just timed out immediately, to start the pinging process
        now instead of after the first delay.  this makes sure the client
        ends up in the ping_ids hash table now. */
     ping_timeout(t);
 
     /* make sure we can remove the client later */
-    g_assert(g_hash_table_find(ping_ids, find_client, client) != NULL);
+    g_assert(g_hash_table_find(ping_ids, find_client, client) != nullptr);
 }
 
 void ping_got_pong(guint32 id)
@@ -99,12 +99,12 @@ void ping_got_pong(guint32 id)
         if (t->waiting > PING_TIMEOUT_WARN) {
             /* we had notified that they weren't responding, so now we
                need to notify that they are again */
-            t->h(t->client, FALSE);
+            t->h(t->client, false);
         }
         t->waiting = 0; /* not waiting for a reply anymore */
 
         /* we got a pong so we're happy now */
-        ping_end(t->client, NULL);
+        ping_end(t->client, nullptr);
     }
     else
         ob_debug("Got PONG with id %u but not waiting for one", id);
@@ -144,11 +144,11 @@ static gboolean ping_timeout(gpointer data)
 
     /* if the client hasn't been responding then do something about it */
     if (t->waiting == PING_TIMEOUT_WARN)
-        t->h(t->client, TRUE); /* notify that the client isn't responding */
+        t->h(t->client, true); /* notify that the client isn't responding */
 
     ++t->waiting;
 
-    return TRUE; /* repeat */
+    return true; /* repeat */
 }
 
 static void ping_end(ObClient *client, gpointer data)

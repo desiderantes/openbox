@@ -38,13 +38,13 @@
 
 #include <glib.h>
 
-KeyBindingTree *keyboard_firstnode = NULL;
-static ObPopup *popup = NULL;
+KeyBindingTree *keyboard_firstnode = nullptr;
+static ObPopup *popup = nullptr;
 static KeyBindingTree *curpos;
 static guint chain_timer = 0;
 static guint repeat_key = 0;
 
-static void grab_keys(gboolean grab)
+static void grab_keys(bool grab)
 {
     KeyBindingTree *p;
 
@@ -68,7 +68,7 @@ static void grab_keys(gboolean grab)
 static gboolean chain_timeout(gpointer data)
 {
     keyboard_reset_chains(0);
-    return FALSE; /* don't repeat */
+    return false; /* don't repeat */
 }
 
 static void chain_done(gpointer data)
@@ -80,25 +80,25 @@ static void set_curpos(KeyBindingTree *newpos)
 {
     if (curpos == newpos) return;
 
-    grab_keys(FALSE);
+    grab_keys(false);
     curpos = newpos;
-    grab_keys(TRUE);
+    grab_keys(true);
 
-    if (curpos != NULL) {
-        gchar *text = NULL;
+    if (curpos != nullptr) {
+        gchar *text = nullptr;
         GList *it;
         const Rect *a;
 
         for (it = curpos->keylist; it; it = g_list_next(it)) {
             gchar *oldtext = text;
-            if (text == NULL)
+            if (text == nullptr)
                 text = g_strdup(it->data);
             else
-                text = g_strconcat(text, " - ", it->data, NULL);
+                text = g_strconcat(text, " - ", it->data, nullptr);
             g_free(oldtext);
         }
 
-        a = screen_physical_area_primary(FALSE);
+        a = screen_physical_area_primary(false);
         popup_position(popup, NorthWestGravity, a->x + 10, a->y + 10);
         /* 1 second delay for the popup to show */
         popup_delay_show(popup, 1000, text);
@@ -125,7 +125,7 @@ void keyboard_reset_chains(gint break_chroots)
 void keyboard_unbind_all(void)
 {
     tree_destroy(keyboard_firstnode);
-    keyboard_firstnode = NULL;
+    keyboard_firstnode = nullptr;
 }
 
 void keyboard_chroot(GList *keylist)
@@ -134,35 +134,35 @@ void keyboard_chroot(GList *keylist)
        chroot binding. so add it to the tree then. */
     if (!tree_chroot(keyboard_firstnode, keylist)) {
         KeyBindingTree *tree;
-        if (!(tree = tree_build(keylist, TRUE, TRUE)))
+        if (!(tree = tree_build(keylist, true, true)))
             return;
         tree_chroot(tree, keylist);
         tree_assimilate(tree);
     }
 }
 
-gboolean keyboard_bind(GList *keylist, ObActionsAct *action, gboolean grab, gboolean no_repeat)
+bool keyboard_bind(GList *keylist, ObActionsAct *action, bool grab, bool no_repeat)
 {
     KeyBindingTree *tree, *t;
-    gboolean conflict;
+    bool conflict;
 
-    g_assert(keylist != NULL);
-    g_assert(action != NULL);
+    g_assert(keylist != nullptr);
+    g_assert(action != nullptr);
 
     if (!(tree = tree_build(keylist, grab, no_repeat)))
-        return FALSE;
+        return false;
 
-    if ((t = tree_find(tree, &conflict)) != NULL) {
+    if ((t = tree_find(tree, &conflict)) != nullptr) {
         /* already bound to something, use the existing tree */
         tree_destroy(tree);
-        tree = NULL;
+        tree = nullptr;
     } else
         t = tree;
 
     if (conflict) {
         g_message(_("Conflict with key binding in config file"));
         tree_destroy(tree);
-        return FALSE;
+        return false;
     }
 
     /* find the bottom node */
@@ -174,38 +174,38 @@ gboolean keyboard_bind(GList *keylist, ObActionsAct *action, gboolean grab, gboo
        destroys/uses the tree */
     if (tree) tree_assimilate(tree);
 
-    return TRUE;
+    return true;
 }
 
 #if 0
-gboolean keyboard_process_interactive_grab(const XEvent *e, ObClient **client)
+bool keyboard_process_interactive_grab(const XEvent *e, ObClient **client)
 {
-    gboolean handled = FALSE;
-    gboolean done = FALSE;
-    gboolean cancel = FALSE;
+    bool handled = false;
+    bool done = false;
+    bool cancel = false;
     guint mods;
 
     mods = obt_keyboard_only_modmasks(ev->xkey.state);
 
     if (istate.active) {
         if ((e->type == KeyRelease && !(istate.state & mods))) {
-            done = TRUE;
-            handled = TRUE;
+            done = true;
+            handled = true;
         } else if (e->type == KeyPress) {
             /*if (e->xkey.keycode == ob_keycode(OB_KEY_RETURN))
               done = TRUE;
               else */if (e->xkey.keycode == ob_keycode(OB_KEY_ESCAPE)) {
-                  cancel = done = TRUE;
-                  handled = TRUE;
+                  cancel = done = true;
+                  handled = true;
               }
         } else if (e->type == ButtonPress) {
-            cancel = TRUE;
-            done = TRUE;
-            handled = FALSE;
+            cancel = true;
+            done = true;
+            handled = false;
         }
 
         if (done)
-            keyboard_interactive_end(e->xkey.state, cancel, e->xkey.time,TRUE);
+            keyboard_interactive_end(e->xkey.state, cancel, e->xkey.time,true);
 
         if (handled)
             *client = istate.client;
@@ -215,26 +215,26 @@ gboolean keyboard_process_interactive_grab(const XEvent *e, ObClient **client)
 }
 #endif
 
-gboolean keyboard_event(ObClient *client, const XEvent *e)
+bool keyboard_event(ObClient *client, const XEvent *e)
 {
     KeyBindingTree *p;
-    gboolean used;
+    bool used;
     guint mods;
-    gboolean repeating = FALSE;
+    bool repeating = false;
 
     ob_debug("Saved key: %d, %sed key: %d", repeat_key, e->type == KeyPress ? "press" : "releas", e->xkey.keycode);
 
     if (e->type == KeyRelease) {
         grab_key_passive_count(-1);
         repeat_key = 0;
-        return FALSE;
+        return false;
     }
 
     g_assert(e->type == KeyPress);
     grab_key_passive_count(1);
 
     if (repeat_key == e->xkey.keycode)
-        repeating = TRUE;
+        repeating = true;
     else
         repeat_key = e->xkey.keycode;
 
@@ -245,11 +245,11 @@ gboolean keyboard_event(ObClient *client, const XEvent *e)
     {
         g_clear_handle_id(&chain_timer, g_source_remove);
         keyboard_reset_chains(-1);
-        return TRUE;
+        return true;
     }
 
-    used = FALSE;
-    if (curpos == NULL)
+    used = false;
+    if (curpos == nullptr)
         p = keyboard_firstnode;
     else
         p = curpos->first_child;
@@ -259,12 +259,12 @@ gboolean keyboard_event(ObClient *client, const XEvent *e)
             if (menu_frame_visible)
                 menu_frame_hide_all();
 
-            if (p->first_child != NULL) { /* part of a chain */
+            if (p->first_child != nullptr) { /* part of a chain */
                 g_clear_handle_id(&chain_timer, g_source_remove);
                 /* 3 second timeout for chains */
                 chain_timer =
                     g_timeout_add_full(G_PRIORITY_DEFAULT,
-                                       3000, chain_timeout, NULL,
+                                       3000, chain_timeout, nullptr,
                                        chain_done);
                 set_curpos(p);
             } else if (p->chroot)         /* an empty chroot */
@@ -274,7 +274,7 @@ gboolean keyboard_event(ObClient *client, const XEvent *e)
 
                 for (it = p->actions; it; it = g_slist_next(it))
                     if (actions_act_is_interactive(it->data)) break;
-                if (it == NULL) /* reset if the actions are not interactive */
+                if (it == nullptr) /* reset if the actions are not interactive */
                     keyboard_reset_chains(0);
 
                 actions_run_acts(p->actions,
@@ -283,7 +283,7 @@ gboolean keyboard_event(ObClient *client, const XEvent *e)
                                  e->xkey.state, e->xkey.x_root, e->xkey.y_root,
                                  0, OB_FRAME_CONTEXT_NONE, client);
             }
-            used = TRUE;
+            used = true;
             break;
         }
         p = p->next_sibling;
@@ -325,30 +325,30 @@ void keyboard_rebind(void)
     KeyBindingTree *old;
 
     old = keyboard_firstnode;
-    keyboard_firstnode = NULL;
+    keyboard_firstnode = nullptr;
     if (old)
         node_rebind(old);
 
     tree_destroy(old);
-    set_curpos(NULL);
-    grab_keys(TRUE);
+    set_curpos(nullptr);
+    grab_keys(true);
 }
 
-void keyboard_startup(gboolean reconfig)
+void keyboard_startup(bool reconfig)
 {
-    grab_keys(TRUE);
+    grab_keys(true);
     popup = popup_new();
     popup_set_text_align(popup, RR_JUSTIFY_CENTER);
     repeat_key = 0;
 }
 
-void keyboard_shutdown(gboolean reconfig)
+void keyboard_shutdown(bool reconfig)
 {
     g_clear_handle_id(&chain_timer, g_source_remove);
 
     keyboard_unbind_all();
-    set_curpos(NULL);
+    set_curpos(nullptr);
 
     popup_free(popup);
-    popup = NULL;
+    popup = nullptr;
 }

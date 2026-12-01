@@ -40,7 +40,7 @@ static guint pgrabs = 0;
 /*! The time at which the last grab was made */
 static Time  grab_time = CurrentTime;
 static gint passive_count = 0;
-static ObtIC *ic = NULL;
+static ObtIC *ic = nullptr;
 
 static Time ungrab_time(void)
 {
@@ -64,12 +64,12 @@ static Window grab_window(void)
     return screen_support_win;
 }
 
-gboolean grab_on_keyboard(void)
+bool grab_on_keyboard(void)
 {
     return kgrabs > 0;
 }
 
-gboolean grab_on_pointer(void)
+bool grab_on_pointer(void)
 {
     return pgrabs > 0;
 }
@@ -79,9 +79,9 @@ ObtIC *grab_input_context(void)
     return ic;
 }
 
-gboolean grab_keyboard_full(gboolean grab)
+bool grab_keyboard_full(bool grab)
 {
-    gboolean ret = FALSE;
+    bool ret = false;
 
     if (grab) {
         if (kgrabs++ == 0) {
@@ -95,21 +95,21 @@ gboolean grab_keyboard_full(gboolean grab)
                 grab_time = event_time();
             }
         } else
-            ret = TRUE;
+            ret = true;
     } else if (kgrabs > 0) {
         if (--kgrabs == 0) {
             XUngrabKeyboard(obt_display, ungrab_time());
         }
-        ret = TRUE;
+        ret = true;
     }
 
     return ret;
 }
 
-gboolean grab_pointer_full(gboolean grab, gboolean owner_events,
-                           gboolean confine, ObCursor cur)
+bool grab_pointer_full(bool grab, bool owner_events,
+                           bool confine, ObCursor cur)
 {
-    gboolean ret = FALSE;
+    bool ret = false;
 
     if (grab) {
         if (pgrabs++ == 0) {
@@ -123,23 +123,23 @@ gboolean grab_pointer_full(gboolean grab, gboolean owner_events,
             else
                 grab_time = event_time();
         } else
-            ret = TRUE;
+            ret = true;
     } else if (pgrabs > 0) {
         if (--pgrabs == 0) {
             XUngrabPointer(obt_display, ungrab_time());
         }
-        ret = TRUE;
+        ret = true;
     }
     return ret;
 }
 
-gint grab_server(gboolean grab)
+gint grab_server(bool grab)
 {
     static guint sgrabs = 0;
     if (grab) {
         if (sgrabs++ == 0) {
             XGrabServer(obt_display);
-            XSync(obt_display, FALSE);
+            XSync(obt_display, false);
         }
     } else if (sgrabs > 0) {
         if (--sgrabs == 0) {
@@ -150,7 +150,7 @@ gint grab_server(gboolean grab)
     return sgrabs;
 }
 
-void grab_startup(gboolean reconfig)
+void grab_startup(bool reconfig)
 {
     guint i = 0;
     guint num, caps, scroll;
@@ -172,7 +172,7 @@ void grab_startup(gboolean reconfig)
     ic = obt_keyboard_context_new(obt_root(ob_screen), grab_window());
 }
 
-void grab_shutdown(gboolean reconfig)
+void grab_shutdown(bool reconfig)
 {
     g_clear_pointer(&ic, obt_keyboard_context_unref);
 
@@ -180,7 +180,7 @@ void grab_shutdown(gboolean reconfig)
 
     while (ungrab_keyboard());
     while (ungrab_pointer());
-    while (grab_server(FALSE));
+    while (grab_server(false));
 }
 
 void grab_button_full(guint button, guint state, Window win, guint mask,
@@ -189,11 +189,11 @@ void grab_button_full(guint button, guint state, Window win, guint mask,
     guint i;
 
     /* can get BadAccess from these */
-    obt_display_ignore_errors(TRUE);
+    obt_display_ignore_errors(true);
     for (i = 0; i < MASK_LIST_SIZE; ++i)
         XGrabButton(obt_display, button, state | mask_list[i], win, False,
                     mask, pointer_mode, GrabModeAsync, None, ob_cursor(cur));
-    obt_display_ignore_errors(FALSE);
+    obt_display_ignore_errors(false);
     if (obt_display_error_occured)
         ob_debug("Failed to grab button %d modifiers %d", button, state);
 }
@@ -211,11 +211,11 @@ void grab_key(guint keycode, guint state, Window win, gint keyboard_mode)
     guint i;
 
     /* can get BadAccess' from these */
-    obt_display_ignore_errors(TRUE);
+    obt_display_ignore_errors(true);
     for (i = 0; i < MASK_LIST_SIZE; ++i)
-        XGrabKey(obt_display, keycode, state | mask_list[i], win, FALSE,
+        XGrabKey(obt_display, keycode, state | mask_list[i], win, false,
                  GrabModeAsync, keyboard_mode);
-    obt_display_ignore_errors(FALSE);
+    obt_display_ignore_errors(false);
     if (obt_display_error_occured)
         ob_debug("Failed to grab keycode %d modifiers %d", keycode, state);
 }

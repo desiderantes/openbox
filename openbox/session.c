@@ -22,19 +22,19 @@
 
 struct _ObClient;
 
-GList *session_saved_state = NULL;
+GList *session_saved_state = nullptr;
 gint session_desktop = -1;
 gint session_num_desktops = 0;
-gboolean session_desktop_layout_present = FALSE;
+bool session_desktop_layout_present = false;
 ObDesktopLayout session_desktop_layout;
-GSList *session_desktop_names = NULL;
+GSList *session_desktop_names = nullptr;
 
 #ifndef USE_SM
 void session_startup(gint argc, gchar **argv) {}
-void session_shutdown(gboolean permanent) {}
-GList* session_state_find(struct _ObClient *c) { return NULL; }
-void session_request_logout(gboolean silent) {}
-gboolean session_connected(void) { return FALSE; }
+void session_shutdown(bool permanent) {}
+GList* session_state_find(struct _ObClient *c) { return nullptr; }
+void session_request_logout(bool silent) {}
+bool session_connected(void) { return false; }
 #else
 
 #include "debug.h"
@@ -66,14 +66,14 @@ typedef struct {
     gint      desktop;
 } ObSMSaveData;
 
-static gboolean session_connect();
+static bool session_connect();
 
 static void session_load_file(const gchar *path);
-static gboolean session_save_to_file(const ObSMSaveData *savedata);
+static bool session_save_to_file(const ObSMSaveData *savedata);
 
 static void session_setup_program();
 static void session_setup_user();
-static void session_setup_restart_style(gboolean restart);
+static void session_setup_restart_style(bool restart);
 static void session_setup_pid();
 static void session_setup_priority();
 static void session_setup_clone_command();
@@ -85,7 +85,7 @@ static void sm_die(SmcConn conn, SmPointer data);
 static void sm_save_complete(SmcConn conn, SmPointer data);
 static void sm_shutdown_cancelled(SmcConn conn, SmPointer data);
 
-static gboolean session_state_cmp(ObSessionState *s, ObClient *c);
+static bool session_state_cmp(ObSessionState *s, ObClient *c);
 static void session_state_free(ObSessionState *state);
 
 void session_startup(gint argc, gchar **argv)
@@ -97,14 +97,14 @@ void session_startup(gint argc, gchar **argv)
 
     g_autoptr(ObtPaths) p = obt_paths_new();
     g_autofree gchar *dir = g_build_filename(obt_paths_cache_home(p),
-                                             "openbox", "sessions", NULL);
+                                             "openbox", "sessions", nullptr);
 
     if (!obt_paths_mkdir_path(dir, 0700)) {
         g_message(_("Unable to make directory \"%s\": %s"),
                   dir, g_strerror(errno));
     }
 
-    if (ob_sm_save_file != NULL) {
+    if (ob_sm_save_file != nullptr) {
         if (ob_sm_restore) {
             ob_debug_type(OB_DEBUG_SM, "Loading from session file %s",
                           ob_sm_save_file);
@@ -113,23 +113,23 @@ void session_startup(gint argc, gchar **argv)
     } else {
         /* this algo is from metacity */
         g_autofree gchar *filename = g_strdup_printf("%u-%u-%u.obs",
-                                                     (guint)time(NULL),
+                                                     (guint)time(nullptr),
                                                      (guint)getpid(),
                                                      g_random_int());
-        ob_sm_save_file = g_build_filename(dir, filename, NULL);
+        ob_sm_save_file = g_build_filename(dir, filename, nullptr);
     }
 
     if (session_connect()) {
         session_setup_program();
         session_setup_user();
-        session_setup_restart_style(TRUE);
+        session_setup_restart_style(true);
         session_setup_pid();
         session_setup_priority();
         session_setup_clone_command();
     }
 }
 
-void session_shutdown(gboolean permanent)
+void session_shutdown(bool permanent)
 {
     if (!ob_sm_use) return;
 
@@ -137,21 +137,21 @@ void session_shutdown(gboolean permanent)
         /* if permanent is true then we will change our session state so that
            the SM won't run us again */
         if (permanent)
-            session_setup_restart_style(FALSE);
+            session_setup_restart_style(false);
 
-        SmcCloseConnection(sm_conn, 0, NULL);
+        SmcCloseConnection(sm_conn, 0, nullptr);
 
         g_clear_list(&session_saved_state, (GDestroyNotify)session_state_free);
     }
 }
 
-gboolean session_connected(void)
+bool session_connected(void)
 {
     return !!sm_conn;
 }
 
 /*! Connect to the session manager and set up our callback functions */
-static gboolean session_connect(void)
+static bool session_connect(void)
 {
     SmcCallbacks cb;
     gchar *oldid;
@@ -159,19 +159,19 @@ static gboolean session_connect(void)
 
     /* set up our callback functions */
     cb.save_yourself.callback = sm_save_yourself;
-    cb.save_yourself.client_data = NULL;
+    cb.save_yourself.client_data = nullptr;
     cb.die.callback = sm_die;
-    cb.die.client_data = NULL;
+    cb.die.client_data = nullptr;
     cb.save_complete.callback = sm_save_complete;
-    cb.save_complete.client_data = NULL;
+    cb.save_complete.client_data = nullptr;
     cb.shutdown_cancelled.callback = sm_shutdown_cancelled;
-    cb.shutdown_cancelled.client_data = NULL;
+    cb.shutdown_cancelled.client_data = nullptr;
 
     /* connect to the server */
     oldid = ob_sm_id;
     ob_debug_type(OB_DEBUG_SM, "Connecting to SM with id: %s",
                   oldid ? oldid : "(null)");
-    sm_conn = SmcOpenConnection(NULL, NULL, 1, 0,
+    sm_conn = SmcOpenConnection(nullptr, nullptr, 1, 0,
                                 SmcSaveYourselfProcMask |
                                 SmcDieProcMask |
                                 SmcSaveCompleteProcMask |
@@ -180,9 +180,9 @@ static gboolean session_connect(void)
                                 SM_ERR_LEN-1, sm_err);
     g_free(oldid);
     ob_debug_type(OB_DEBUG_SM, "Connected to SM with id: %s", ob_sm_id);
-    if (sm_conn == NULL)
+    if (sm_conn == nullptr)
         ob_debug("Failed to connect to session manager: %s", sm_err);
-    return sm_conn != NULL;
+    return sm_conn != nullptr;
 }
 
 static void session_setup_program(void)
@@ -226,7 +226,7 @@ static void session_setup_user(void)
     g_free(user);
 }
 
-static void session_setup_restart_style(gboolean restart)
+static void session_setup_restart_style(bool restart)
 {
     gchar restart_hint = restart ? SmRestartImmediately : SmRestartIfRunning;
 
@@ -373,14 +373,14 @@ static ObSMSaveData *sm_save_get_data(void)
 
 static void sm_save_yourself_2(SmcConn conn, SmPointer data)
 {
-    gboolean success;
+    bool success;
     ObSMSaveData *savedata = data;
 
     /* save the current state */
     ob_debug_type(OB_DEBUG_SM, "Session save phase 2 requested");
     ob_debug_type(OB_DEBUG_SM,
                   "  Saving session to file '%s'", ob_sm_save_file);
-    if (savedata == NULL)
+    if (savedata == nullptr)
         savedata = sm_save_get_data();
     success = session_save_to_file(savedata);
     g_free(savedata);
@@ -395,7 +395,7 @@ static void sm_save_yourself_2(SmcConn conn, SmPointer data)
 static void sm_save_yourself(SmcConn conn, SmPointer data, gint save_type,
                              Bool shutdown, gint interact_style, Bool fast)
 {
-    ObSMSaveData *savedata = NULL;
+    ObSMSaveData *savedata = nullptr;
     gchar *vendor;
 
 #ifdef DEBUG
@@ -411,7 +411,7 @@ static void sm_save_yourself(SmcConn conn, SmPointer data, gint save_type,
     if (save_type == SmSaveGlobal) {
         /* we have no data to save.  we only store state to get back to where
            we were, we don't keep open writable files or anything */
-        SmcSaveYourselfDone(conn, TRUE);
+        SmcSaveYourselfDone(conn, true);
         return;
     }
 
@@ -429,7 +429,7 @@ static void sm_save_yourself(SmcConn conn, SmPointer data, gint save_type,
     if (!SmcRequestSaveYourselfPhase2(conn, sm_save_yourself_2, savedata)) {
         ob_debug_type(OB_DEBUG_SM, "Requst for phase 2 failed");
         g_free(savedata);
-        SmcSaveYourselfDone(conn, FALSE);
+        SmcSaveYourselfDone(conn, false);
     }
 }
 
@@ -449,15 +449,15 @@ static void sm_shutdown_cancelled(SmcConn conn, SmPointer data)
     ob_debug_type(OB_DEBUG_SM, "Shutdown cancelled");
 }
 
-static gboolean session_save_to_file(const ObSMSaveData *savedata)
+static bool session_save_to_file(const ObSMSaveData *savedata)
 {
     FILE *f;
     GList *it;
-    gboolean success = TRUE;
+    bool success = true;
 
     f = fopen(ob_sm_save_file, "w");
     if (!f) {
-        success = FALSE;
+        success = false;
         g_message(_("Unable to save the session to \"%s\": %s"),
                   ob_sm_save_file, g_strerror(errno));
     } else {
@@ -596,7 +596,7 @@ static gboolean session_save_to_file(const ObSMSaveData *savedata)
         fprintf(f, "</openbox_session>\n");
 
         if (fflush(f)) {
-            success = FALSE;
+            success = false;
             g_message(_("Error while saving the session to \"%s\": %s"),
                       ob_sm_save_file, g_strerror(errno));
         }
@@ -619,7 +619,7 @@ static void session_state_free(ObSessionState *state)
     }
 }
 
-static gboolean session_state_cmp(ObSessionState *s, ObClient *c)
+static bool session_state_cmp(ObSessionState *s, ObClient *c)
 {
     ob_debug_type(OB_DEBUG_SM, "Comparing client against saved state: ");
     ob_debug_type(OB_DEBUG_SM, "  client id: %s ", c->sm_client_id);
@@ -650,7 +650,7 @@ static gboolean session_state_cmp(ObSessionState *s, ObClient *c)
                    know better ! */
                 (!s->command || c->type == s->type));
     }
-    return FALSE;
+    return false;
 }
 
 GList* session_state_find(ObClient *c)
@@ -660,7 +660,7 @@ GList* session_state_find(ObClient *c)
     for (it = session_saved_state; it; it = g_list_next(it)) {
         ObSessionState *s = it->data;
         if (!s->matched && session_state_cmp(s, c)) {
-            s->matched = TRUE;
+            s->matched = true;
             break;
         }
     }
@@ -695,7 +695,7 @@ static void session_load_file(const gchar *path)
             session_desktop_layout.columns = obt_xml_node_int(m);
         if (m && (m = obt_xml_find_node(n->children, "rows")))
             session_desktop_layout.rows = obt_xml_node_int(m);
-        session_desktop_layout_present = m != NULL;
+        session_desktop_layout_present = m != nullptr;
     }
 
     if ((n = obt_xml_find_node(node->children, "desktopnames"))) {
@@ -708,7 +708,7 @@ static void session_load_file(const gchar *path)
     }
 
     ob_debug_type(OB_DEBUG_SM, "loading windows");
-    for (node = obt_xml_find_node(node->children, "window"); node != NULL;
+    for (node = obt_xml_find_node(node->children, "window"); node != nullptr;
          node = obt_xml_find_node(node->next, "window"))
     {
         ObSessionState *state;
@@ -747,27 +747,27 @@ static void session_load_file(const gchar *path)
         state->h = obt_xml_node_int(n);
 
         state->shaded =
-            obt_xml_find_node(node->children, "shaded") != NULL;
+            obt_xml_find_node(node->children, "shaded") != nullptr;
         state->iconic =
-            obt_xml_find_node(node->children, "iconic") != NULL;
+            obt_xml_find_node(node->children, "iconic") != nullptr;
         state->skip_pager =
-            obt_xml_find_node(node->children, "skip_pager") != NULL;
+            obt_xml_find_node(node->children, "skip_pager") != nullptr;
         state->skip_taskbar =
-            obt_xml_find_node(node->children, "skip_taskbar") != NULL;
+            obt_xml_find_node(node->children, "skip_taskbar") != nullptr;
         state->fullscreen =
-            obt_xml_find_node(node->children, "fullscreen") != NULL;
+            obt_xml_find_node(node->children, "fullscreen") != nullptr;
         state->above =
-            obt_xml_find_node(node->children, "above") != NULL;
+            obt_xml_find_node(node->children, "above") != nullptr;
         state->below =
-            obt_xml_find_node(node->children, "below") != NULL;
+            obt_xml_find_node(node->children, "below") != nullptr;
         state->max_horz =
-            obt_xml_find_node(node->children, "max_horz") != NULL;
+            obt_xml_find_node(node->children, "max_horz") != nullptr;
         state->max_vert =
-            obt_xml_find_node(node->children, "max_vert") != NULL;
+            obt_xml_find_node(node->children, "max_vert") != nullptr;
         state->undecorated =
-            obt_xml_find_node(node->children, "undecorated") != NULL;
+            obt_xml_find_node(node->children, "undecorated") != nullptr;
         state->focused =
-            obt_xml_find_node(node->children, "focused") != NULL;
+            obt_xml_find_node(node->children, "focused") != nullptr;
 
         /* save this. they are in the file in stacking order, so preserve
            that order here */
@@ -788,14 +788,14 @@ static void session_load_file(const gchar *path)
     */
     for (it = session_saved_state; it; it = inext) {
         GList *jt, *jnext;
-        gboolean founddup = FALSE;
+        bool founddup = false;
         ObSessionState *s1 = it->data;
 
         inext = g_list_next(it);
 
         for (jt = g_list_next(it); jt; jt = jnext) {
             ObSessionState *s2 = jt->data;
-            gboolean match;
+            bool match;
 
             jnext = g_list_next(jt);
 
@@ -804,7 +804,7 @@ static void session_load_file(const gchar *path)
             else if (s1->command && s2->command)
                 match = strcmp(s1->command, s2->command) == 0;
             else
-                match = FALSE;
+                match = false;
 
             if (match &&
                 !strcmp(s1->name, s2->name) &&
@@ -815,7 +815,7 @@ static void session_load_file(const gchar *path)
                 session_state_free(s2);
                 session_saved_state =
                     g_list_delete_link(session_saved_state, jt);
-                founddup = TRUE;
+                founddup = true;
             }
         }
 
@@ -827,17 +827,17 @@ static void session_load_file(const gchar *path)
     }
 }
 
-void session_request_logout(gboolean silent)
+void session_request_logout(bool silent)
 {
     if (sm_conn) {
         SmcRequestSaveYourself(sm_conn,
                                SmSaveGlobal,
-                               TRUE, /* logout */
+                               true, /* logout */
                                (silent ?
                                 SmInteractStyleNone : SmInteractStyleAny),
-                               TRUE,  /* if false, with GSM, it shows the old
+                               true,  /* if false, with GSM, it shows the old
                                          logout prompt */
-                               TRUE); /* global */
+                               true); /* global */
     }
     else
         g_message(_("Not connected to a session manager"));

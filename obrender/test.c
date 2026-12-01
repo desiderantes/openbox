@@ -55,14 +55,14 @@ Window ob_root;
 gint main()
 {
     Window win;
-    g_autoptr(RrInstance) inst = NULL;
-    g_autoptr(RrAppearance) look = NULL;
+    g_autoptr(RrInstance) inst = nullptr;
+    g_autoptr(RrAppearance) look = nullptr;
     int done;
 
     XEvent report;
     gint h = 500, w = 500;
 
-    ob_display = XOpenDisplay(NULL);
+    ob_display = XOpenDisplay(nullptr);
     XSetErrorHandler(x_error_handler);
     ob_screen = DefaultScreen(ob_display);
     ob_root = RootWindow(ob_display, ob_screen);
@@ -84,8 +84,8 @@ gint main()
     rr_color_parse("Red", &look->surface.split_secondary);
     rr_color_parse("Green", &look->surface.split_primary);
     rr_color_parse("Blue", &look->surface.primary);
-    look->surface.interlaced = FALSE;
-    if (ob_display == NULL) {
+    look->surface.interlaced = false;
+    if (ob_display == nullptr) {
         fprintf(stderr, "couldn't connect to X server :0\n");
         return 0;
     }

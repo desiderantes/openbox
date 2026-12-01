@@ -30,16 +30,16 @@
 #include "config.h"
 #include "obt/prop.h"
 
-GList  *stacking_list = NULL;
-GList  *stacking_list_tail = NULL;
+GList  *stacking_list = nullptr;
+GList  *stacking_list_tail = nullptr;
 /*! When true, stacking changes will not be reflected on the screen.  This is
   to freeze the on-screen stacking order while a window is being temporarily
   raised during focus cycling */
-static gboolean pause_changes = FALSE;
+static bool pause_changes = false;
 
 void stacking_set_list(void)
 {
-    Window *windows = NULL;
+    Window *windows = nullptr;
     GList *it;
     guint i = 0;
 
@@ -140,7 +140,7 @@ void stacking_temp_raise(ObWindow *window)
     XRestackWindows(obt_display, win, 2);
     event_end_ignore_all_enters(start);
 
-    pause_changes = TRUE;
+    pause_changes = true;
 }
 
 void stacking_restore(void)
@@ -159,13 +159,13 @@ void stacking_restore(void)
     event_end_ignore_all_enters(start);
     g_free(win);
 
-    pause_changes = FALSE;
+    pause_changes = false;
 }
 
 static void do_raise(GList *wins)
 {
     GList *it;
-    GList *layer[OB_NUM_STACKING_LAYERS] = {NULL};
+    GList *layer[OB_NUM_STACKING_LAYERS] = {nullptr};
     gint i;
 
     for (it = wins; it; it = g_list_next(it)) {
@@ -192,7 +192,7 @@ static void do_raise(GList *wins)
 static void do_lower(GList *wins)
 {
     GList *it;
-    GList *layer[OB_NUM_STACKING_LAYERS] = {NULL};
+    GList *layer[OB_NUM_STACKING_LAYERS] = {nullptr};
     gint i;
 
     for (it = wins; it; it = g_list_next(it)) {
@@ -216,16 +216,16 @@ static void do_lower(GList *wins)
     }
 }
 
-static void restack_windows(ObClient *selected, gboolean raise)
+static void restack_windows(ObClient *selected, bool raise)
 {
     GList *it, *last, *below, *above, *next;
-    GList *wins = NULL;
+    GList *wins = nullptr;
 
-    GList *group_helpers = NULL;
-    GList *group_modals = NULL;
-    GList *group_trans = NULL;
-    GList *modals = NULL;
-    GList *trans = NULL;
+    GList *group_helpers = nullptr;
+    GList *group_modals = nullptr;
+    GList *group_trans = nullptr;
+    GList *modals = nullptr;
+    GList *trans = nullptr;
 
     if (raise) {
         ObClient *p;
@@ -295,15 +295,15 @@ static void restack_windows(ObClient *selected, gboolean raise)
         /* if it's modal, raise it above those also */
         if (selected->modal) {
             wins = g_list_concat(wins, group_modals);
-            group_modals = NULL;
+            group_modals = nullptr;
         }
         wins = g_list_concat(wins, group_trans);
-        group_trans = NULL;
+        group_trans = nullptr;
     }
 
     /* find where to put the selected window, start from bottom of list,
        this is the window below everything we are re-adding to the list */
-    last = NULL;
+    last = nullptr;
     for (it = g_list_last(stacking_list); it; it = g_list_previous(it))
     {
         if (window_layer(it->data) < selected->layer) {
@@ -374,7 +374,7 @@ static void restack_windows(ObClient *selected, gboolean raise)
     /* lower our parents after us, so they go below us */
     if (!raise && selected->parents) {
         GSList *parents_copy, *sit;
-        GSList *reorder = NULL;
+        GSList *reorder = nullptr;
 
         parents_copy = g_slist_copy(selected->parents);
 
@@ -385,7 +385,7 @@ static void restack_windows(ObClient *selected, gboolean raise)
                 reorder = g_slist_prepend(reorder, sit->data);
                 parents_copy = g_slist_delete_link(parents_copy, sit);
             }
-        g_assert(parents_copy == NULL);
+        g_assert(parents_copy == nullptr);
 
         /* call restack for each of these to lower them */
         for (sit = reorder; sit; sit = g_slist_next(sit))
@@ -400,10 +400,10 @@ void stacking_raise(ObWindow *window)
     if (WINDOW_IS_CLIENT(window)) {
         ObClient *selected;
         selected = WINDOW_AS_CLIENT(window);
-        restack_windows(selected, TRUE);
+        restack_windows(selected, true);
     } else {
         GList *wins;
-        wins = g_list_append(NULL, window);
+        wins = g_list_append(nullptr, window);
         stacking_list = g_list_remove(stacking_list, window);
         do_raise(wins);
         g_list_free(wins);
@@ -416,10 +416,10 @@ void stacking_lower(ObWindow *window)
     if (WINDOW_IS_CLIENT(window)) {
         ObClient *selected;
         selected = WINDOW_AS_CLIENT(window);
-        restack_windows(selected, FALSE);
+        restack_windows(selected, false);
     } else {
         GList *wins;
-        wins = g_list_append(NULL, window);
+        wins = g_list_append(nullptr, window);
         stacking_list = g_list_remove(stacking_list, window);
         do_lower(wins);
         g_list_free(wins);
@@ -434,7 +434,7 @@ void stacking_below(ObWindow *window, ObWindow *below)
     if (window_layer(window) != window_layer(below))
         return;
 
-    wins = g_list_append(NULL, window);
+    wins = g_list_append(nullptr, window);
     stacking_list = g_list_remove(stacking_list, window);
     before = g_list_next(g_list_find(stacking_list, below));
     do_restack(wins, before);
@@ -457,7 +457,7 @@ void stacking_add(ObWindow *win)
 
 static GList *find_highest_relative(ObClient *client)
 {
-    GList *ret = NULL;
+    GList *ret = nullptr;
 
     if (client->parents) {
         GList *it;
@@ -500,7 +500,7 @@ static GList *find_highest_relative(ObClient *client)
 void stacking_add_nonintrusive(ObWindow *win)
 {
     ObClient *client;
-    GList *it_below = NULL; /* this client will be below us */
+    GList *it_below = nullptr; /* this client will be below us */
     GList *it_above;
     GList *wins;
 
@@ -563,7 +563,7 @@ void stacking_add_nonintrusive(ObWindow *win)
             break;
     }
 
-    wins = g_list_append(NULL, win);
+    wins = g_list_append(nullptr, win);
     do_restack(wins, it_below);
     g_list_free(wins);
     stacking_list_tail = g_list_last(stacking_list);
@@ -572,18 +572,18 @@ void stacking_add_nonintrusive(ObWindow *win)
 /*! Returns TRUE if client is occluded by the sibling. If sibling is NULL it
   tries against all other clients.
 */
-static gboolean stacking_occluded(ObClient *client, ObWindow *sibling_win)
+static bool stacking_occluded(ObClient *client, ObWindow *sibling_win)
 {
     GList *it;
-    gboolean occluded = FALSE;
-    ObClient *sibling = NULL;
+    bool occluded = false;
+    ObClient *sibling = nullptr;
 
     if (sibling_win && WINDOW_IS_CLIENT(sibling_win))
         sibling = WINDOW_AS_CLIENT(sibling_win);
 
     /* no need for any looping in this case */
     if (sibling && client->layer != sibling->layer)
-        return FALSE;
+        return false;
 
     for (it = g_list_previous(g_list_find(stacking_list, client)); it;
          it = g_list_previous(it))
@@ -596,14 +596,14 @@ static gboolean stacking_occluded(ObClient *client, ObWindow *sibling_win)
             {
                 if (RECT_INTERSECTS_RECT(c->frame->area, client->frame->area))
                 {
-                    if (sibling != NULL) {
+                    if (sibling != nullptr) {
                         if (c == sibling) {
-                            occluded = TRUE;
+                            occluded = true;
                             break;
                         }
                     }
                     else if (c->layer == client->layer) {
-                        occluded = TRUE;
+                        occluded = true;
                         break;
                     }
                     else if (c->layer > client->layer)
@@ -614,14 +614,14 @@ static gboolean stacking_occluded(ObClient *client, ObWindow *sibling_win)
             ObDock *dock = it->data;
             if (RECT_INTERSECTS_RECT(dock->area, client->frame->area))
             {
-                if (sibling_win != NULL) {
+                if (sibling_win != nullptr) {
                     if (DOCK_AS_WINDOW(dock) == sibling_win) {
-                        occluded = TRUE;
+                        occluded = true;
                         break;
                     }
                 }
                 else if (config_dock_layer == client->layer) {
-                    occluded = TRUE;
+                    occluded = true;
                     break;
                 }
             }
@@ -632,18 +632,18 @@ static gboolean stacking_occluded(ObClient *client, ObWindow *sibling_win)
 /*! Returns TRUE if client occludes the sibling. If sibling is NULL it tries
   against all other clients.
 */
-static gboolean stacking_occludes(ObClient *client, ObWindow *sibling_win)
+static bool stacking_occludes(ObClient *client, ObWindow *sibling_win)
 {
     GList *it;
-    gboolean occludes = FALSE;
-    ObClient *sibling = NULL;
+    bool occludes = false;
+    ObClient *sibling = nullptr;
 
     if (sibling_win && WINDOW_IS_CLIENT(sibling_win))
         sibling = WINDOW_AS_CLIENT(sibling_win);
 
     /* no need for any looping in this case */
     if (sibling && client->layer != sibling->layer)
-        return FALSE;
+        return false;
 
     for (it = g_list_next(g_list_find(stacking_list, client));
          it; it = g_list_next(it))
@@ -656,14 +656,14 @@ static gboolean stacking_occludes(ObClient *client, ObWindow *sibling_win)
             {
                 if (RECT_INTERSECTS_RECT(c->frame->area, client->frame->area))
                 {
-                    if (sibling != NULL) {
+                    if (sibling != nullptr) {
                         if (c == sibling) {
-                            occludes = TRUE;
+                            occludes = true;
                             break;
                         }
                     }
                     else if (c->layer == client->layer) {
-                        occludes = TRUE;
+                        occludes = true;
                         break;
                     }
                     else if (c->layer < client->layer)
@@ -675,14 +675,14 @@ static gboolean stacking_occludes(ObClient *client, ObWindow *sibling_win)
             ObDock *dock = it->data;
             if (RECT_INTERSECTS_RECT(dock->area, client->frame->area))
             {
-                if (sibling_win != NULL) {
+                if (sibling_win != nullptr) {
                     if (DOCK_AS_WINDOW(dock) == sibling_win) {
-                        occludes = TRUE;
+                        occludes = true;
                         break;
                     }
                 }
                 else if (config_dock_layer == client->layer) {
-                    occludes = TRUE;
+                    occludes = true;
                     break;
                 }
             }
@@ -690,12 +690,12 @@ static gboolean stacking_occludes(ObClient *client, ObWindow *sibling_win)
     return occludes;
 }
 
-gboolean stacking_restack_request(ObClient *client, ObWindow *sibling_win,
+bool stacking_restack_request(ObClient *client, ObWindow *sibling_win,
                                   gint detail)
 {
-    gboolean ret = FALSE;
+    bool ret = false;
 
-    ObClient *sibling = NULL;
+    ObClient *sibling = nullptr;
 
     if (sibling_win && WINDOW_IS_CLIENT(sibling_win))
         sibling = WINDOW_AS_CLIENT(sibling_win);
@@ -707,7 +707,7 @@ gboolean stacking_restack_request(ObClient *client, ObWindow *sibling_win,
     {
         ob_debug("Setting restack sibling to NULL, they are not on the same "
                  "desktop or it is iconified");
-        sibling = NULL;
+        sibling = nullptr;
     }
 
     switch (detail) {
@@ -716,7 +716,7 @@ gboolean stacking_restack_request(ObClient *client, ObWindow *sibling_win,
                  client->title, sibling ? sibling->title : "(all)");
         /* just lower it */
         stacking_lower(CLIENT_AS_WINDOW(client));
-        ret = TRUE;
+        ret = true;
         break;
     case BottomIf:
         ob_debug("Restack request BottomIf for client %s sibling %s",
@@ -725,21 +725,21 @@ gboolean stacking_restack_request(ObClient *client, ObWindow *sibling_win,
            lower it to the bottom */
         if (stacking_occludes(client, sibling_win)) {
             stacking_lower(CLIENT_AS_WINDOW(client));
-            ret = TRUE;
+            ret = true;
         }
         break;
     case Above:
         ob_debug("Restack request Above for client %s sibling %s",
                  client->title, sibling ? sibling->title : "(all)");
         stacking_raise(CLIENT_AS_WINDOW(client));
-        ret = TRUE;
+        ret = true;
         break;
     case TopIf:
         ob_debug("Restack request TopIf for client %s sibling %s",
                  client->title, sibling ? sibling->title : "(all)");
         if (stacking_occluded(client, sibling_win)) {
             stacking_raise(CLIENT_AS_WINDOW(client));
-            ret = TRUE;
+            ret = true;
         }
         break;
     case Opposite:
@@ -747,11 +747,11 @@ gboolean stacking_restack_request(ObClient *client, ObWindow *sibling_win,
                  client->title, sibling ? sibling->title : "(all)");
         if (stacking_occluded(client, sibling_win)) {
             stacking_raise(CLIENT_AS_WINDOW(client));
-            ret = TRUE;
+            ret = true;
         }
         else if (stacking_occludes(client, sibling_win)) {
             stacking_lower(CLIENT_AS_WINDOW(client));
-            ret = TRUE;
+            ret = true;
         }
         break;
     }

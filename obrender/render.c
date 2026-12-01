@@ -37,37 +37,37 @@
 static void surface_to_pixmap (RrAppearance *l,
                                gint x, gint y, gint w, gint h);
 
-gboolean
+bool
 rr_appearance_render (RrAppearance *a, gint w, gint h)
 {
     RrRect tarea;
-    gboolean resized;
+    bool resized;
     cairo_t *cr;
 
     if (w <= 0 || h <= 0) {
-        return FALSE;
+        return false;
     }
 
     if (a->surface.parentx < 0 || a->surface.parenty < 0) {
-        return FALSE;
+        return false;
     }
 
     if (a->surface.grad == RR_SURFACE_PARENTREL &&
-        (a->surface.parent == NULL ||
-         a->surface.parent->surface.surface == NULL ||
+        (a->surface.parent == nullptr ||
+         a->surface.parent->surface.surface == nullptr ||
          a->surface.parentx >= a->surface.parent->w ||
          a->surface.parenty >= a->surface.parent->h)) {
-        return FALSE;
+        return false;
     }
 
     resized = (a->w != w || a->h != h);
-    if (resized || a->surface.surface == NULL) {
+    if (resized || a->surface.surface == nullptr) {
         g_clear_pointer (&a->surface.surface, cairo_surface_destroy);
         a->surface.surface =
             cairo_image_surface_create (CAIRO_FORMAT_RGB24, w, h);
         if (cairo_surface_status (a->surface.surface) != CAIRO_STATUS_SUCCESS) {
             g_clear_pointer (&a->surface.surface, cairo_surface_destroy);
-            return FALSE;
+            return false;
         }
     }
 
@@ -131,7 +131,7 @@ rr_appearance_render (RrAppearance *a, gint w, gint h)
     cairo_destroy (cr);
     cairo_surface_flush (a->surface.surface);
 
-    return TRUE;
+    return true;
 }
 
 Pixmap rr_paint_pixmap(RrAppearance *a, gint w, gint h)
@@ -221,9 +221,9 @@ RrAppearance *rr_appearance_copy(RrAppearance *orig)
     spc->bevel_light_adjust = spo->bevel_light_adjust;
     spc->bevel_dark_adjust = spo->bevel_dark_adjust;
     spc->border = spo->border;
-    spc->parent = NULL;
+    spc->parent = nullptr;
     spc->parentx = spc->parenty = 0;
-    spc->surface = NULL;
+    spc->surface = nullptr;
 
     copy->textures = orig->textures;
     copy->texture = g_memdup2(orig->texture,
@@ -354,7 +354,7 @@ gint rr_min_height(RrAppearance *a)
             break;
         case RR_TEXTURE_TEXT:
             if (a->texture[i].data.text.flow) {
-                g_assert(a->texture[i].data.text.string != NULL);
+                g_assert(a->texture[i].data.text.string != nullptr);
 
                 m = rr_font_measure_string
                     (a->texture[i].data.text.font,
@@ -397,24 +397,24 @@ rr_pixmap_to_surface (const RrInstance *inst, Pixmap pmap, Pixmap mask)
     Window xr;
     gint xx, xy;
     guint pw, ph, mw = 0, mh = 0, xb, pdepth, mdepth = 0;
-    cairo_surface_t *src = NULL;
+    cairo_surface_t *src = nullptr;
     cairo_surface_t *dst;
     cairo_t *cr;
 
     if (!XGetGeometry (dpy, pmap, &xr, &xx, &xy, &pw, &ph, &xb, &pdepth)) {
-        return NULL;
+        return nullptr;
     }
 
     if (pw == 0 || ph == 0) {
-        return NULL;
+        return nullptr;
     }
 
     if (mask) {
         if (!XGetGeometry (dpy, mask, &xr, &xx, &xy, &mw, &mh, &xb, &mdepth)) {
-            return NULL;
+            return nullptr;
         }
         if (pw != mw || ph != mh || mdepth != 1) {
-            return NULL;
+            return nullptr;
         }
     }
 
@@ -427,7 +427,7 @@ rr_pixmap_to_surface (const RrInstance *inst, Pixmap pmap, Pixmap mask)
     } else {
         XVisualInfo vinfo;
         if (!XMatchVisualInfo (dpy, scr, (gint)pdepth, TrueColor, &vinfo)) {
-            return NULL;
+            return nullptr;
         }
         src = cairo_xlib_surface_create (dpy, pmap, vinfo.visual,
                                          (gint)pw, (gint)ph);
@@ -437,7 +437,7 @@ rr_pixmap_to_surface (const RrInstance *inst, Pixmap pmap, Pixmap mask)
     if (cairo_surface_status (dst) != CAIRO_STATUS_SUCCESS) {
         cairo_surface_destroy (dst);
         cairo_surface_destroy (src);
-        return NULL;
+        return nullptr;
     }
 
     cr = cairo_create (dst);

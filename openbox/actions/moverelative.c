@@ -13,7 +13,7 @@ typedef struct {
 
 static gpointer setup_func(xmlNodePtr node);
 static void free_func(gpointer o);
-static gboolean run_func(ObActionsData *data, gpointer options);
+static bool run_func(ObActionsData *data, gpointer options);
 
 void action_moverelative_startup(void)
 {
@@ -48,7 +48,7 @@ static void free_func(gpointer o)
 }
 
 /* Always return FALSE because its not interactive */
-static gboolean run_func(ObActionsData *data, gpointer options)
+static bool run_func(ObActionsData *data, gpointer options)
 {
     Options *o = options;
 
@@ -62,7 +62,7 @@ static gboolean run_func(ObActionsData *data, gpointer options)
         if (o->x_denom || o->y_denom) {
             const Rect *carea;
 
-            carea = screen_area(c->desktop, client_monitor(c), NULL);
+            carea = screen_area(c->desktop, client_monitor(c), nullptr);
             if (o->x_denom)
                 x = (x * carea->width) / o->x_denom;
             if (o->y_denom)
@@ -72,13 +72,13 @@ static gboolean run_func(ObActionsData *data, gpointer options)
         y = c->area.y + y;
         w = c->area.width;
         h = c->area.height;
-        client_try_configure(c, &x, &y, &w, &h, &lw, &lh, TRUE);
-        client_find_onscreen(c, &x, &y, w, h, FALSE);
+        client_try_configure(c, &x, &y, &w, &h, &lw, &lh, true);
+        client_find_onscreen(c, &x, &y, w, h, false);
 
-        actions_client_move(data, TRUE);
-        client_configure(c, x, y, w, h, TRUE, TRUE, FALSE);
-        actions_client_move(data, FALSE);
+        actions_client_move(data, true);
+        client_configure(c, x, y, w, h, true, true, false);
+        actions_client_move(data, false);
     }
 
-    return FALSE;
+    return false;
 }

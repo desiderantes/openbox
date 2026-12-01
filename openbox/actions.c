@@ -31,17 +31,17 @@
 
 static void     actions_definition_ref(ObActionsDefinition *def);
 static void     actions_definition_unref(ObActionsDefinition *def);
-static gboolean actions_interactive_begin_act(ObActionsAct *act, guint state);
+static bool actions_interactive_begin_act(ObActionsAct *act, guint state);
 static void     actions_interactive_end_act();
 static ObActionsAct* actions_build_act_from_string(const gchar *name);
 
-static ObActionsAct *interactive_act = NULL;
+static ObActionsAct *interactive_act = nullptr;
 static guint         interactive_initial_state = 0;
 
 struct _ObActionsDefinition {
     gchar *name;
 
-    gboolean canbeinteractive;
+    bool canbeinteractive;
     union {
         ObActionsIDataSetupFunc i;
         ObActionsDataSetupFunc n;
@@ -49,8 +49,8 @@ struct _ObActionsDefinition {
     ObActionsDataFreeFunc free;
     ObActionsRunFunc run;
     ObActionsShutdownFunc shutdown;
-    gboolean modifies_focused_window;
-    gboolean can_stop;
+    bool modifies_focused_window;
+    bool can_stop;
 };
 
 struct _ObActionsAct {
@@ -62,16 +62,16 @@ struct _ObActionsAct {
     gpointer options;
 };
 
-static GSList *registered = NULL;
+static GSList *registered = nullptr;
 
-void actions_startup(gboolean reconfig)
+void actions_startup(bool reconfig)
 {
     if (reconfig) return;
 
     action_all_startup();
 }
 
-void actions_shutdown(gboolean reconfig)
+void actions_shutdown(bool reconfig)
 {
     actions_interactive_cancel_act();
 
@@ -93,53 +93,53 @@ ObActionsDefinition* do_register(const gchar *name,
     GSList *it;
     ObActionsDefinition *def;
 
-    g_assert(run != NULL);
+    g_assert(run != nullptr);
 
     for (it = registered; it; it = g_slist_next(it)) {
         def = it->data;
         if (!g_ascii_strcasecmp(name, def->name)) /* already registered */
-            return NULL;
+            return nullptr;
     }
 
     def = g_rc_box_new0(ObActionsDefinition);
     def->name = g_strdup(name);
     def->free = free;
     def->run = run;
-    def->shutdown = NULL;
-    def->modifies_focused_window = TRUE;
-    def->can_stop = FALSE;
+    def->shutdown = nullptr;
+    def->modifies_focused_window = true;
+    def->can_stop = false;
 
     registered = g_slist_prepend(registered, def);
     return def;
 }
 
-gboolean actions_register_i(const gchar *name,
+bool actions_register_i(const gchar *name,
                             ObActionsIDataSetupFunc setup,
                             ObActionsDataFreeFunc free,
                             ObActionsRunFunc run)
 {
     ObActionsDefinition *def = do_register(name, free, run);
     if (def) {
-        def->canbeinteractive = TRUE;
+        def->canbeinteractive = true;
         def->setup.i = setup;
     }
-    return def != NULL;
+    return def != nullptr;
 }
 
-gboolean actions_register(const gchar *name,
+bool actions_register(const gchar *name,
                           ObActionsDataSetupFunc setup,
                           ObActionsDataFreeFunc free,
                           ObActionsRunFunc run)
 {
     ObActionsDefinition *def = do_register(name, free, run);
     if (def) {
-        def->canbeinteractive = FALSE;
+        def->canbeinteractive = false;
         def->setup.n = setup;
     }
-    return def != NULL;
+    return def != nullptr;
 }
 
-gboolean actions_set_shutdown(const gchar *name,
+bool actions_set_shutdown(const gchar *name,
                               ObActionsShutdownFunc shutdown)
 {
     GSList *it;
@@ -149,14 +149,14 @@ gboolean actions_set_shutdown(const gchar *name,
         def = it->data;
         if (!g_ascii_strcasecmp(name, def->name)) {
             def->shutdown = shutdown;
-            return TRUE;
+            return true;
         }
     }
-    return FALSE;
+    return false;
 }
 
-gboolean actions_set_modifies_focused_window(const gchar *name,
-                                             gboolean modifies)
+bool actions_set_modifies_focused_window(const gchar *name,
+                                             bool modifies)
 {
     GSList *it;
     ObActionsDefinition *def;
@@ -165,14 +165,14 @@ gboolean actions_set_modifies_focused_window(const gchar *name,
         def = it->data;
         if (!g_ascii_strcasecmp(name, def->name)) {
             def->modifies_focused_window = modifies;
-            return TRUE;
+            return true;
         }
     }
-    return FALSE;
+    return false;
 }
 
-gboolean actions_set_can_stop(const gchar *name,
-                              gboolean can_stop)
+bool actions_set_can_stop(const gchar *name,
+                              bool can_stop)
 {
     GSList *it;
     ObActionsDefinition *def;
@@ -181,10 +181,10 @@ gboolean actions_set_can_stop(const gchar *name,
         def = it->data;
         if (!g_ascii_strcasecmp(name, def->name)) {
             def->can_stop = can_stop;
-            return TRUE;
+            return true;
         }
     }
-    return FALSE;
+    return false;
 }
 
 static void actions_definition_free(ObActionsDefinition *def)
@@ -194,7 +194,7 @@ static void actions_definition_free(ObActionsDefinition *def)
 
 static void actions_definition_ref(ObActionsDefinition *def)
 {
-    g_return_if_fail(def != NULL);
+    g_return_if_fail(def != nullptr);
     g_rc_box_acquire(def);
 }
 
@@ -207,15 +207,15 @@ static void actions_definition_unref(ObActionsDefinition *def)
 static ObActionsAct* actions_build_act_from_string(const gchar *name)
 {
     GSList *it;
-    ObActionsDefinition *def = NULL;
-    ObActionsAct *act = NULL;
+    ObActionsDefinition *def = nullptr;
+    ObActionsAct *act = nullptr;
 
     /* find the requested action */
     for (it = registered; it; it = g_slist_next(it)) {
         def = it->data;
         if (!g_ascii_strcasecmp(name, def->name))
             break;
-        def = NULL;
+        def = nullptr;
     }
 
     /* if we found the action */
@@ -232,12 +232,12 @@ static ObActionsAct* actions_build_act_from_string(const gchar *name)
 
 ObActionsAct* actions_parse_string(const gchar *name)
 {
-    ObActionsAct *act = NULL;
+    ObActionsAct *act = nullptr;
 
     if ((act = actions_build_act_from_string(name))) {
         if (act->def->canbeinteractive) {
             if (act->def->setup.i)
-                act->options = act->def->setup.i(NULL,
+                act->options = act->def->setup.i(nullptr,
                                                  &act->i_pre,
                                                  &act->i_input,
                                                  &act->i_cancel,
@@ -245,7 +245,7 @@ ObActionsAct* actions_parse_string(const gchar *name)
         }
         else {
             if (act->def->setup.n)
-                act->options = act->def->setup.n(NULL);
+                act->options = act->def->setup.n(nullptr);
         }
     }
                 
@@ -256,7 +256,7 @@ ObActionsAct* actions_parse_string(const gchar *name)
 ObActionsAct* actions_parse(xmlNodePtr node)
 {
     gchar *name;
-    ObActionsAct *act = NULL;
+    ObActionsAct *act = nullptr;
 
     if (obt_xml_attr_string(node, "name", &name)) {
         if ((act = actions_build_act_from_string(name))) {
@@ -280,9 +280,9 @@ ObActionsAct* actions_parse(xmlNodePtr node)
     return act;
 }
 
-gboolean actions_act_is_interactive(ObActionsAct *act)
+bool actions_act_is_interactive(ObActionsAct *act)
 {
-    return act->i_input != NULL;
+    return act->i_input != nullptr;
 }
 
 static void actions_act_free(ObActionsAct *act)
@@ -296,7 +296,7 @@ static void actions_act_free(ObActionsAct *act)
 
 void actions_act_ref(ObActionsAct *act)
 {
-    g_return_if_fail(act != NULL);
+    g_return_if_fail(act != nullptr);
     g_rc_box_acquire(act);
 }
 
@@ -334,7 +334,7 @@ void actions_run_acts(GSList *acts,
                       struct _ObClient *client)
 {
     GSList *it;
-    gboolean update_user_time;
+    bool update_user_time;
 
     /* Don't allow saving the initial state when running things from the
        menu */
@@ -344,11 +344,11 @@ void actions_run_acts(GSList *acts,
     if (x < 0 && y < 0)
         screen_pointer_pos(&x, &y);
 
-    update_user_time = FALSE;
+    update_user_time = false;
     for (it = acts; it; it = g_slist_next(it)) {
         ObActionsData data;
         ObActionsAct *act = it->data;
-        gboolean ok = TRUE;
+        bool ok = true;
 
         actions_setup_data(&data, uact, state, x, y, button, con, client);
 
@@ -361,7 +361,7 @@ void actions_run_acts(GSList *acts,
                     actions_interactive_cancel_act();
                 if (act->i_pre)
                     if (!act->i_pre(state, act->options))
-                        act->i_input = NULL; /* remove the interactivity */
+                        act->i_input = nullptr; /* remove the interactivity */
             }
             /* check again cuz it might have been cancelled */
             if (actions_act_is_interactive(act))
@@ -377,7 +377,7 @@ void actions_run_acts(GSList *acts,
                 if (client && client == focus_client &&
                     act->def->modifies_focused_window)
                 {
-                    update_user_time = TRUE;
+                    update_user_time = true;
                 }
             } else {
                 /* make sure its interactive or allowed to stop
@@ -393,9 +393,9 @@ void actions_run_acts(GSList *acts,
         event_update_user_time();
 }
 
-gboolean actions_interactive_act_running(void)
+bool actions_interactive_act_running(void)
 {
-    return interactive_act != NULL;
+    return interactive_act != nullptr;
 }
 
 void actions_interactive_cancel_act(void)
@@ -407,7 +407,7 @@ void actions_interactive_cancel_act(void)
     }
 }
 
-static gboolean actions_interactive_begin_act(ObActionsAct *act, guint state)
+static bool actions_interactive_begin_act(ObActionsAct *act, guint state)
 {
     if (grab_keyboard()) {
         interactive_act = act;
@@ -419,10 +419,10 @@ static gboolean actions_interactive_begin_act(ObActionsAct *act, guint state)
            moving on us, which would kill the action */
         event_halt_focus_delay();
 
-        return TRUE;
+        return true;
     }
     else
-        return FALSE;
+        return false;
 }
 
 static void actions_interactive_end_act(void)
@@ -433,7 +433,7 @@ static void actions_interactive_end_act(void)
         /* set this to NULL first so the i_post() function can't cause this to
            get called again (if it decides it wants to cancel any ongoing
            interactive action). */
-        interactive_act = NULL;
+        interactive_act = nullptr;
 
         ungrab_keyboard();
 
@@ -444,15 +444,15 @@ static void actions_interactive_end_act(void)
     }
 }
 
-gboolean actions_interactive_input_event(XEvent *e)
+bool actions_interactive_input_event(XEvent *e)
 {
-    gboolean used = FALSE;
+    bool used = false;
     if (interactive_act) {
         if (!interactive_act->i_input(interactive_initial_state, e,
                                       grab_input_context(),
                                       interactive_act->options, &used))
         {
-            used = TRUE; /* if it cancelled the action then it has to of
+            used = true; /* if it cancelled the action then it has to of
                             been used */
             actions_interactive_end_act();
         }
@@ -460,7 +460,7 @@ gboolean actions_interactive_input_event(XEvent *e)
     return used;
 }
 
-void actions_client_move(ObActionsData *data, gboolean start)
+void actions_client_move(ObActionsData *data, bool start)
 {
     static gulong ignore_start = 0;
     if (start)

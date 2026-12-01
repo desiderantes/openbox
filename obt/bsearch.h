@@ -26,7 +26,7 @@ G_BEGIN_DECLS
 /*! Setup to do a binary search on an array. */
 #define BSEARCH_SETUP() \
     register guint l_BSEARCH, r_BSEARCH, out_BSEARCH; \
-    register gboolean nearest_BSEARCH; (void)nearest_BSEARCH;
+    register bool nearest_BSEARCH; (void)nearest_BSEARCH;
 
 /*! Helper macro that just returns the input */
 #define BSEARCH_IS_T(t) (t)
@@ -52,7 +52,7 @@ do { \
     out_BSEARCH = (start); \
     l_BSEARCH = (size) > 0 ? (start) : (start + 1); \
     r_BSEARCH = (size) > 0 ? (start)+(size)-1 : (start); \
-    nearest_BSEARCH = FALSE; \
+    nearest_BSEARCH = false; \
     while (l_BSEARCH <= r_BSEARCH) { \
         /* m is in the middle, but to the left if there's an even number \
            of elements */ \
@@ -75,7 +75,7 @@ do { \
     } \
     if ((size) > 0 && (val) != to_t((ar)[out_BSEARCH])) { \
         if ((val) > to_t((ar)[out_BSEARCH])) { \
-            nearest_BSEARCH = TRUE; \
+            nearest_BSEARCH = true; \
         } \
         else if (out_BSEARCH > start) { \
             --out_BSEARCH; \

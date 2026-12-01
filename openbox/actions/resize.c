@@ -6,16 +6,16 @@
 #include "obt/prop.h"
 
 typedef struct {
-    gboolean corner_specified;
+    bool corner_specified;
     guint32 corner;
 } Options;
 
 static gpointer setup_func(xmlNodePtr node);
 static void free_func(gpointer o);
-static gboolean run_func(ObActionsData *data, gpointer options);
+static bool run_func(ObActionsData *data, gpointer options);
 
 static guint32 pick_corner(gint x, gint y, gint cx, gint cy, gint cw, gint ch,
-                           gboolean shaded);
+                           bool shaded);
 
 void action_resize_startup(void)
 {
@@ -32,7 +32,7 @@ static gpointer setup_func(xmlNodePtr node)
     if ((n = obt_xml_find_node(node, "edge"))) {
         gchar *s = obt_xml_node_string(n);
 
-        o->corner_specified = TRUE;
+        o->corner_specified = true;
         if (!g_ascii_strcasecmp(s, "top"))
             o->corner = OBT_PROP_ATOM(NET_WM_MOVERESIZE_SIZE_TOP);
         else if (!g_ascii_strcasecmp(s, "bottom"))
@@ -50,7 +50,7 @@ static gpointer setup_func(xmlNodePtr node)
         else if (!g_ascii_strcasecmp(s, "bottomright"))
             o->corner = OBT_PROP_ATOM(NET_WM_MOVERESIZE_SIZE_BOTTOMRIGHT);
         else
-            o->corner_specified = FALSE;
+            o->corner_specified = false;
 
         g_free(s);
     }
@@ -63,7 +63,7 @@ static void free_func(gpointer o)
 }
 
 /* Always return FALSE because its not interactive */
-static gboolean run_func(ObActionsData *data, gpointer options)
+static bool run_func(ObActionsData *data, gpointer options)
 {
     Options *o = options;
 
@@ -89,16 +89,16 @@ static gboolean run_func(ObActionsData *data, gpointer options)
         else if (c->functions & OB_CLIENT_FUNC_MOVE)
             corner = OBT_PROP_ATOM(NET_WM_MOVERESIZE_MOVE);
         else
-            return FALSE;
+            return false;
 
         moveresize_start(c, data->x, data->y, data->button, corner);
     }
 
-    return FALSE;
+    return false;
 }
 
 static guint32 pick_corner(gint x, gint y, gint cx, gint cy, gint cw, gint ch,
-                           gboolean shaded)
+                           bool shaded)
 {
     const Rect *full = screen_physical_area_all_monitors();
     if (cx < full->x) { cw = cw + cx - full->x; cx = full->x; }

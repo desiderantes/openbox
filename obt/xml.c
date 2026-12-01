@@ -65,7 +65,7 @@ ObtXmlInst* obt_xml_instance_new(void)
 {
     ObtXmlInst *i = g_rc_box_new0(ObtXmlInst);
     i->xdg_paths = obt_paths_new();
-    i->callbacks = g_hash_table_new_full(g_str_hash, g_str_equal, NULL,
+    i->callbacks = g_hash_table_new_full(g_str_hash, g_str_equal, nullptr,
                                          (GDestroyNotify)destfunc);
     i->last_error_line = -1;
     return i;
@@ -73,7 +73,7 @@ ObtXmlInst* obt_xml_instance_new(void)
 
 void obt_xml_instance_ref(ObtXmlInst *i)
 {
-    g_return_if_fail(i != NULL);
+    g_return_if_fail(i != nullptr);
     g_rc_box_acquire(i);
 }
 
@@ -117,16 +117,16 @@ void obt_xml_unregister(ObtXmlInst *i, const gchar *tag)
     g_hash_table_remove(i->callbacks, tag);
 }
 
-static gboolean load_file(ObtXmlInst *i,
+static bool load_file(ObtXmlInst *i,
                           const gchar *domain,
                           const gchar *filename,
                           const gchar *root_node,
                           GSList *paths)
 {
     GSList *it;
-    gboolean r = FALSE;
+    bool r = false;
 
-    g_assert(i->doc == NULL); /* another doc isn't open already? */
+    g_assert(i->doc == nullptr); /* another doc isn't open already? */
 
     xmlResetLastError();
 
@@ -137,12 +137,12 @@ static gboolean load_file(ObtXmlInst *i,
         if (!domain && !filename) /* given a full path to the file */
             path = g_strdup(it->data);
         else
-            path = g_build_filename(it->data, domain, filename, NULL);
+            path = g_build_filename(it->data, domain, filename, nullptr);
 
         if (stat(path, &s) >= 0) {
             /* XML_PARSE_BLANKS is needed apparently, or the tree can end up
                with extra nodes in it. */
-            i->doc = xmlReadFile(path, NULL, (XML_PARSE_NOBLANKS |
+            i->doc = xmlReadFile(path, nullptr, (XML_PARSE_NOBLANKS |
                                               XML_PARSE_RECOVER));
             if (i->doc) {
                 xmlXIncludeProcessFlags(i->doc, (XML_PARSE_NOBLANKS |
@@ -150,20 +150,20 @@ static gboolean load_file(ObtXmlInst *i,
                 i->root = xmlDocGetRootElement(i->doc);
                 if (!i->root) {
                     xmlFreeDoc(i->doc);
-                    i->doc = NULL;
+                    i->doc = nullptr;
                     g_message("%s is an empty XML document", path);
                 }
                 else if (xmlStrcmp(i->root->name,
                                    (const xmlChar*)root_node)) {
                     xmlFreeDoc(i->doc);
-                    i->doc = NULL;
-                    i->root = NULL;
+                    i->doc = nullptr;
+                    i->root = nullptr;
                     g_message("XML document %s is of wrong type. Root "
                               "node is not '%s'", path, root_node);
                 }
                 else {
                     i->path = g_strdup(path);
-                    r = TRUE; /* ok! */
+                    r = true; /* ok! */
                 }
             }
         }
@@ -176,28 +176,28 @@ static gboolean load_file(ObtXmlInst *i,
     return r;
 }
 
-gboolean obt_xml_load_file(ObtXmlInst *i,
+bool obt_xml_load_file(ObtXmlInst *i,
                            const gchar *path,
                            const gchar *root_node)
 {
     GSList *paths;
-    gboolean r;
+    bool r;
 
-    paths = g_slist_append(NULL, g_strdup(path));
+    paths = g_slist_append(nullptr, g_strdup(path));
 
-    r = load_file(i, NULL, NULL, root_node, paths);
+    r = load_file(i, nullptr, nullptr, root_node, paths);
 
     g_slist_free_full(paths, g_free);
     return r;
 }
 
-gboolean obt_xml_load_config_file(ObtXmlInst *i,
+bool obt_xml_load_config_file(ObtXmlInst *i,
                                   const gchar *domain,
                                   const gchar *filename,
                                   const gchar *root_node)
 {
-    GSList *it, *paths = NULL;
-    gboolean r;
+    GSList *it, *paths = nullptr;
+    bool r;
 
     for (it = obt_paths_config_dirs(i->xdg_paths); it; it = g_slist_next(it))
         paths = g_slist_append(paths, g_strdup(it->data));
@@ -208,13 +208,13 @@ gboolean obt_xml_load_config_file(ObtXmlInst *i,
     return r;
 }
 
-gboolean obt_xml_load_data_file(ObtXmlInst *i,
+bool obt_xml_load_data_file(ObtXmlInst *i,
                                 const gchar *domain,
                                 const gchar *filename,
                                 const gchar *root_node)
 {
-    GSList *it, *paths = NULL;
-    gboolean r;
+    GSList *it, *paths = nullptr;
+    bool r;
 
     for (it = obt_paths_data_dirs(i->xdg_paths); it; it = g_slist_next(it))
         paths = g_slist_append(paths, g_strdup(it->data));
@@ -225,22 +225,22 @@ gboolean obt_xml_load_data_file(ObtXmlInst *i,
     return r;
 }
 
-gboolean obt_xml_load_theme_file(ObtXmlInst *i,
+bool obt_xml_load_theme_file(ObtXmlInst *i,
                                  const gchar *theme,
                                  const gchar *domain,
                                  const gchar *filename,
                                  const gchar *root_node)
 {
-    GSList *it, *paths = NULL;
-    gboolean r;
+    GSList *it, *paths = nullptr;
+    bool r;
 
     /* use ~/.themes for backwards compatibility */
     paths = g_slist_append
-        (paths, g_build_filename(g_get_home_dir(), ".themes", theme, NULL));
+        (paths, g_build_filename(g_get_home_dir(), ".themes", theme, nullptr));
 
     for (it = obt_paths_data_dirs(i->xdg_paths); it; it = g_slist_next(it))
         paths = g_slist_append
-            (paths, g_build_filename(it->data, "themes", theme, NULL));
+            (paths, g_build_filename(it->data, "themes", theme, nullptr));
 
     r = load_file(i, domain, filename, root_node, paths);
 
@@ -249,33 +249,33 @@ gboolean obt_xml_load_theme_file(ObtXmlInst *i,
 }
 
 
-gboolean obt_xml_load_mem(ObtXmlInst *i,
+bool obt_xml_load_mem(ObtXmlInst *i,
                           gconstpointer data, guint len, const gchar *root_node)
 {
-    gboolean r = FALSE;
+    bool r = false;
 
-    g_assert(i->doc == NULL); /* another doc isn't open already? */
+    g_assert(i->doc == nullptr); /* another doc isn't open already? */
 
     xmlResetLastError();
 
-    i->doc = xmlReadMemory(data, (int)len, "<memory>", NULL,
+    i->doc = xmlReadMemory(data, (int)len, "<memory>", nullptr,
                            XML_PARSE_NOBLANKS | XML_PARSE_RECOVER);
     if (i->doc) {
         i->root = xmlDocGetRootElement(i->doc);
         if (!i->root) {
             xmlFreeDoc(i->doc);
-            i->doc = NULL;
+            i->doc = nullptr;
             g_message("Given memory is an empty document");
         }
         else if (xmlStrcmp(i->root->name, (const xmlChar*)root_node)) {
             xmlFreeDoc(i->doc);
-            i->doc = NULL;
-            i->root = NULL;
+            i->doc = nullptr;
+            i->root = nullptr;
             g_message("XML Document in given memory is of wrong "
                       "type. Root node is not '%s'", root_node);
         }
         else
-            r = TRUE; /* ok ! */
+            r = true; /* ok ! */
     }
 
     obt_xml_save_last_error(i);
@@ -299,7 +299,7 @@ static void obt_xml_save_last_error(ObtXmlInst* inst)
     }
 }
 
-gboolean obt_xml_last_error(ObtXmlInst *inst)
+bool obt_xml_last_error(ObtXmlInst *inst)
 {
     return inst->last_error_file &&
         inst->last_error_line >= 0 &&
@@ -309,7 +309,7 @@ gboolean obt_xml_last_error(ObtXmlInst *inst)
 const gchar* obt_xml_last_error_file(ObtXmlInst *inst)
 {
     if (!obt_xml_last_error(inst))
-        return NULL;
+        return nullptr;
     return inst->last_error_file;
 }
 
@@ -323,13 +323,13 @@ gint obt_xml_last_error_line(ObtXmlInst *inst)
 const gchar* obt_xml_last_error_message(ObtXmlInst *inst)
 {
     if (!obt_xml_last_error(inst))
-        return NULL;
+        return nullptr;
     return inst->last_error_message;
 }
 
-gboolean obt_xml_save_file(ObtXmlInst *inst,
+bool obt_xml_save_file(ObtXmlInst *inst,
                            const gchar *path,
-                           gboolean pretty)
+                           bool pretty)
 {
     return xmlSaveFormatFile(path, inst->doc, pretty) != -1;
 }
@@ -339,9 +339,9 @@ void obt_xml_close(ObtXmlInst *i)
     if (i && i->doc) {
         xmlFreeDoc(i->doc);
         g_free(i->path);
-        i->doc = NULL;
-        i->root = NULL;
-        i->path = NULL;
+        i->doc = nullptr;
+        i->root = nullptr;
+        i->path = nullptr;
     }
 }
 
@@ -389,25 +389,25 @@ gint obt_xml_node_int(xmlNodePtr node)
     return i;
 }
 
-gboolean obt_xml_node_bool(xmlNodePtr node)
+bool obt_xml_node_bool(xmlNodePtr node)
 {
     xmlChar *c = xmlNodeGetContent(node);
-    gboolean b = FALSE;
+    bool b = false;
     if (c) g_strstrip((char*)c); /* strip leading/trailing whitespace */
     if (c && !xmlStrcasecmp(c, (const xmlChar*) "true"))
-        b = TRUE;
+        b = true;
     else if (c && !xmlStrcasecmp(c, (const xmlChar*) "yes"))
-        b = TRUE;
+        b = true;
     else if (c && !xmlStrcasecmp(c, (const xmlChar*) "on"))
-        b = TRUE;
+        b = true;
     xmlFree(c);
     return b;
 }
 
-gboolean obt_xml_node_contains(xmlNodePtr node, const gchar *val)
+bool obt_xml_node_contains(xmlNodePtr node, const gchar *val)
 {
     xmlChar *c = xmlNodeGetContent(node);
-    gboolean r;
+    bool r;
     if (c) g_strstrip((char*)c); /* strip leading/trailing whitespace */
     r = !xmlStrcasecmp(c, (const xmlChar*) val);
     xmlFree(c);
@@ -421,73 +421,73 @@ xmlNodePtr obt_xml_find_node(xmlNodePtr node, const gchar *tag)
             return node;
         node = node->next;
     }
-    return NULL;
+    return nullptr;
 }
 
-gboolean obt_xml_attr_bool(xmlNodePtr node, const gchar *name,
-                           gboolean *value)
+bool obt_xml_attr_bool(xmlNodePtr node, const gchar *name,
+                           bool *value)
 {
     xmlChar *c = xmlGetProp(node, (const xmlChar*) name);
-    gboolean r = FALSE;
+    bool r = false;
     if (c) {
         g_strstrip((char*)c); /* strip leading/trailing whitespace */
         if (!xmlStrcasecmp(c, (const xmlChar*) "true"))
-            *value = TRUE, r = TRUE;
+            *value = true, r = true;
         else if (!xmlStrcasecmp(c, (const xmlChar*) "yes"))
-            *value = TRUE, r = TRUE;
+            *value = true, r = true;
         else if (!xmlStrcasecmp(c, (const xmlChar*) "on"))
-            *value = TRUE, r = TRUE;
+            *value = true, r = true;
         else if (!xmlStrcasecmp(c, (const xmlChar*) "false"))
-            *value = FALSE, r = TRUE;
+            *value = false, r = true;
         else if (!xmlStrcasecmp(c, (const xmlChar*) "no"))
-            *value = FALSE, r = TRUE;
+            *value = false, r = true;
         else if (!xmlStrcasecmp(c, (const xmlChar*) "off"))
-            *value = FALSE, r = TRUE;
+            *value = false, r = true;
     }
     xmlFree(c);
     return r;
 }
 
-gboolean obt_xml_attr_int(xmlNodePtr node, const gchar *name, gint *value)
+bool obt_xml_attr_int(xmlNodePtr node, const gchar *name, gint *value)
 {
     xmlChar *c = xmlGetProp(node, (const xmlChar*) name);
-    gboolean r = FALSE;
+    bool r = false;
     if (c) {
         g_strstrip((char*)c); /* strip leading/trailing whitespace */
         *value = atoi((gchar*)c);
-        r = TRUE;
+        r = true;
     }
     xmlFree(c);
     return r;
 }
 
-gboolean obt_xml_attr_string_unstripped(xmlNodePtr node, const gchar *name,
+bool obt_xml_attr_string_unstripped(xmlNodePtr node, const gchar *name,
                                         gchar **value)
 {
     xmlChar *c = xmlGetProp(node, (const xmlChar*) name);
-    gboolean r = FALSE;
+    bool r = false;
     if (c) {
         *value = g_strdup((gchar*)c);
-        r = TRUE;
+        r = true;
     }
     xmlFree(c);
     return r;
 }
 
-gboolean obt_xml_attr_string(xmlNodePtr node, const gchar *name,
+bool obt_xml_attr_string(xmlNodePtr node, const gchar *name,
                              gchar **value)
 {
-    gboolean result = obt_xml_attr_string_unstripped(node, name, value);
+    bool result = obt_xml_attr_string_unstripped(node, name, value);
     if (result)
         g_strstrip(*value); /* strip leading/trailing whitespace */
     return result;
 }
 
-gboolean obt_xml_attr_contains(xmlNodePtr node, const gchar *name,
+bool obt_xml_attr_contains(xmlNodePtr node, const gchar *name,
                                const gchar *val)
 {
     xmlChar *c = xmlGetProp(node, (const xmlChar*) name);
-    gboolean r = FALSE;
+    bool r = false;
     if (c) {
         g_strstrip((char*)c); /* strip leading/trailing whitespace */
         r = !xmlStrcasecmp(c, (const xmlChar*) val);

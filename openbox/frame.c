@@ -72,7 +72,7 @@ static Visual *check_32bit_client(ObClient *c)
     /* we're already running at 32 bit depth, yay. we don't need to use their
        visual */
     if (rr_depth(ob_rr_inst) == 32)
-        return NULL;
+        return nullptr;
 
     ret = XGetWindowAttributes(obt_display, c->window, &wattrib);
     g_assert(ret != BadDrawable);
@@ -80,7 +80,7 @@ static Visual *check_32bit_client(ObClient *c)
 
     if (wattrib.depth == 32)
         return wattrib.visual;
-    return NULL;
+    return nullptr;
 }
 
 ObFrame *frame_new(ObClient *client)
@@ -120,63 +120,63 @@ ObFrame *frame_new(ObClient *client)
         attrib.colormap = rr_colormap(ob_rr_inst);
     }
 
-    self->backback = createWindow(self->window, NULL, mask, &attrib);
-    self->backfront = createWindow(self->backback, NULL, mask, &attrib);
+    self->backback = createWindow(self->window, nullptr, mask, &attrib);
+    self->backfront = createWindow(self->backback, nullptr, mask, &attrib);
 
     mask |= CWEventMask;
     attrib.event_mask = ELEMENT_EVENTMASK;
-    self->innerleft = createWindow(self->window, NULL, mask, &attrib);
-    self->innertop = createWindow(self->window, NULL, mask, &attrib);
-    self->innerright = createWindow(self->window, NULL, mask, &attrib);
-    self->innerbottom = createWindow(self->window, NULL, mask, &attrib);
+    self->innerleft = createWindow(self->window, nullptr, mask, &attrib);
+    self->innertop = createWindow(self->window, nullptr, mask, &attrib);
+    self->innerright = createWindow(self->window, nullptr, mask, &attrib);
+    self->innerbottom = createWindow(self->window, nullptr, mask, &attrib);
 
-    self->innerblb = createWindow(self->innerbottom, NULL, mask, &attrib);
-    self->innerbrb = createWindow(self->innerbottom, NULL, mask, &attrib);
-    self->innerbll = createWindow(self->innerleft, NULL, mask, &attrib);
-    self->innerbrr = createWindow(self->innerright, NULL, mask, &attrib);
+    self->innerblb = createWindow(self->innerbottom, nullptr, mask, &attrib);
+    self->innerbrb = createWindow(self->innerbottom, nullptr, mask, &attrib);
+    self->innerbll = createWindow(self->innerleft, nullptr, mask, &attrib);
+    self->innerbrr = createWindow(self->innerright, nullptr, mask, &attrib);
 
-    self->title = createWindow(self->window, NULL, mask, &attrib);
-    self->titleleft = createWindow(self->window, NULL, mask, &attrib);
-    self->titletop = createWindow(self->window, NULL, mask, &attrib);
-    self->titletopleft = createWindow(self->window, NULL, mask, &attrib);
-    self->titletopright = createWindow(self->window, NULL, mask, &attrib);
-    self->titleright = createWindow(self->window, NULL, mask, &attrib);
-    self->titlebottom = createWindow(self->window, NULL, mask, &attrib);
+    self->title = createWindow(self->window, nullptr, mask, &attrib);
+    self->titleleft = createWindow(self->window, nullptr, mask, &attrib);
+    self->titletop = createWindow(self->window, nullptr, mask, &attrib);
+    self->titletopleft = createWindow(self->window, nullptr, mask, &attrib);
+    self->titletopright = createWindow(self->window, nullptr, mask, &attrib);
+    self->titleright = createWindow(self->window, nullptr, mask, &attrib);
+    self->titlebottom = createWindow(self->window, nullptr, mask, &attrib);
 
-    self->topresize = createWindow(self->title, NULL, mask, &attrib);
-    self->tltresize = createWindow(self->title, NULL, mask, &attrib);
-    self->tllresize = createWindow(self->title, NULL, mask, &attrib);
-    self->trtresize = createWindow(self->title, NULL, mask, &attrib);
-    self->trrresize = createWindow(self->title, NULL, mask, &attrib);
+    self->topresize = createWindow(self->title, nullptr, mask, &attrib);
+    self->tltresize = createWindow(self->title, nullptr, mask, &attrib);
+    self->tllresize = createWindow(self->title, nullptr, mask, &attrib);
+    self->trtresize = createWindow(self->title, nullptr, mask, &attrib);
+    self->trrresize = createWindow(self->title, nullptr, mask, &attrib);
 
-    self->left = createWindow(self->window, NULL, mask, &attrib);
-    self->right = createWindow(self->window, NULL, mask, &attrib);
+    self->left = createWindow(self->window, nullptr, mask, &attrib);
+    self->right = createWindow(self->window, nullptr, mask, &attrib);
 
-    self->label = createWindow(self->title, NULL, mask, &attrib);
-    self->max = createWindow(self->title, NULL, mask, &attrib);
-    self->close = createWindow(self->title, NULL, mask, &attrib);
-    self->desk = createWindow(self->title, NULL, mask, &attrib);
-    self->shade = createWindow(self->title, NULL, mask, &attrib);
-    self->icon = createWindow(self->title, NULL, mask, &attrib);
-    self->iconify = createWindow(self->title, NULL, mask, &attrib);
+    self->label = createWindow(self->title, nullptr, mask, &attrib);
+    self->max = createWindow(self->title, nullptr, mask, &attrib);
+    self->close = createWindow(self->title, nullptr, mask, &attrib);
+    self->desk = createWindow(self->title, nullptr, mask, &attrib);
+    self->shade = createWindow(self->title, nullptr, mask, &attrib);
+    self->icon = createWindow(self->title, nullptr, mask, &attrib);
+    self->iconify = createWindow(self->title, nullptr, mask, &attrib);
 
-    self->handle = createWindow(self->window, NULL, mask, &attrib);
-    self->lgrip = createWindow(self->handle, NULL, mask, &attrib);
-    self->rgrip = createWindow(self->handle, NULL, mask, &attrib);
+    self->handle = createWindow(self->window, nullptr, mask, &attrib);
+    self->lgrip = createWindow(self->handle, nullptr, mask, &attrib);
+    self->rgrip = createWindow(self->handle, nullptr, mask, &attrib);
 
-    self->handleleft = createWindow(self->handle, NULL, mask, &attrib);
-    self->handleright = createWindow(self->handle, NULL, mask, &attrib);
+    self->handleleft = createWindow(self->handle, nullptr, mask, &attrib);
+    self->handleright = createWindow(self->handle, nullptr, mask, &attrib);
 
-    self->handletop = createWindow(self->window, NULL, mask, &attrib);
-    self->handlebottom = createWindow(self->window, NULL, mask, &attrib);
-    self->lgripleft = createWindow(self->window, NULL, mask, &attrib);
-    self->lgriptop = createWindow(self->window, NULL, mask, &attrib);
-    self->lgripbottom = createWindow(self->window, NULL, mask, &attrib);
-    self->rgripright = createWindow(self->window, NULL, mask, &attrib);
-    self->rgriptop = createWindow(self->window, NULL, mask, &attrib);
-    self->rgripbottom = createWindow(self->window, NULL, mask, &attrib);
+    self->handletop = createWindow(self->window, nullptr, mask, &attrib);
+    self->handlebottom = createWindow(self->window, nullptr, mask, &attrib);
+    self->lgripleft = createWindow(self->window, nullptr, mask, &attrib);
+    self->lgriptop = createWindow(self->window, nullptr, mask, &attrib);
+    self->lgripbottom = createWindow(self->window, nullptr, mask, &attrib);
+    self->rgripright = createWindow(self->window, nullptr, mask, &attrib);
+    self->rgriptop = createWindow(self->window, nullptr, mask, &attrib);
+    self->rgripbottom = createWindow(self->window, nullptr, mask, &attrib);
 
-    self->focused = FALSE;
+    self->focused = false;
 
     /* the other stuff is shown based on decor settings */
     XMapWindow(obt_display, self->label);
@@ -184,9 +184,9 @@ ObFrame *frame_new(ObClient *client)
     XMapWindow(obt_display, self->backfront);
 
     self->max_press = self->close_press = self->desk_press =
-        self->iconify_press = self->shade_press = FALSE;
+        self->iconify_press = self->shade_press = false;
     self->max_hover = self->close_hover = self->desk_hover =
-        self->iconify_hover = self->shade_hover = FALSE;
+        self->iconify_hover = self->shade_hover = false;
 
     /* make sure the size will be different the first time, so the extent hints
        will be set */
@@ -240,22 +240,22 @@ void frame_free(ObFrame *self)
 void frame_show(ObFrame *self)
 {
     if (!self->visible) {
-        self->visible = TRUE;
+        self->visible = true;
         framerender_frame(self);
         /* Grab the server to make sure that the frame window is mapped before
            the client gets its MapNotify, i.e. to make sure the client is
            _visible_ when it gets MapNotify. */
-        grab_server(TRUE);
+        grab_server(true);
         XMapWindow(obt_display, self->client->window);
         XMapWindow(obt_display, self->window);
-        grab_server(FALSE);
+        grab_server(false);
     }
 }
 
 void frame_hide(ObFrame *self)
 {
     if (self->visible) {
-        self->visible = FALSE;
+        self->visible = false;
         if (!frame_iconify_animating(self))
             XUnmapWindow(obt_display, self->window);
         /* we unmap the client itself so that we can get MapRequest
@@ -276,7 +276,7 @@ void frame_adjust_shape_kind(ObFrame *self, int kind)
 {
     gint num;
     XRectangle xrect[2];
-    gboolean shaped;
+    bool shaped;
 
     shaped = (kind == ShapeBounding && self->client->shaped);
 #ifdef ShapeInput
@@ -334,8 +334,8 @@ void frame_adjust_shape(ObFrame *self)
 #endif
 }
 
-void frame_adjust_area(ObFrame *self, gboolean moved,
-                       gboolean resized, gboolean fake)
+void frame_adjust_area(ObFrame *self, bool moved,
+                       bool resized, bool fake)
 {
     if (resized) {
         /* do this before changing the frame's status like max_horz max_vert */
@@ -856,7 +856,7 @@ void frame_adjust_area(ObFrame *self, gboolean moved,
                     self->size.left, self->size.top);
 
         if (resized) {
-            self->need_render = TRUE;
+            self->need_render = true;
             framerender_frame(self);
             frame_adjust_shape(self);
         }
@@ -895,10 +895,10 @@ static void frame_adjust_cursors(ObFrame *self)
         self->max_vert != self->client->max_vert ||
         self->shaded != self->client->shaded)
     {
-        gboolean r = (self->client->functions & OB_CLIENT_FUNC_RESIZE) &&
+        bool r = (self->client->functions & OB_CLIENT_FUNC_RESIZE) &&
             !(self->client->max_horz && self->client->max_vert);
-        gboolean topbot = !self->client->max_vert;
-        gboolean sh = self->client->shaded;
+        bool topbot = !self->client->max_vert;
+        bool sh = self->client->shaded;
         XSetWindowAttributes a;
 
         /* these ones turn off when max vert, and some when shaded */
@@ -962,30 +962,30 @@ void frame_adjust_client_area(ObFrame *self)
 
 void frame_adjust_state(ObFrame *self)
 {
-    self->need_render = TRUE;
+    self->need_render = true;
     framerender_frame(self);
 }
 
-void frame_adjust_focus(ObFrame *self, gboolean hilite)
+void frame_adjust_focus(ObFrame *self, bool hilite)
 {
     ob_debug_type(OB_DEBUG_FOCUS,
                   "Frame for 0x%lx has focus: %d",
                   self->client->window, hilite);
     self->focused = hilite;
-    self->need_render = TRUE;
+    self->need_render = true;
     framerender_frame(self);
     XFlush(obt_display);
 }
 
 void frame_adjust_title(ObFrame *self)
 {
-    self->need_render = TRUE;
+    self->need_render = true;
     framerender_frame(self);
 }
 
 void frame_adjust_icon(ObFrame *self)
 {
-    self->need_render = TRUE;
+    self->need_render = true;
     framerender_frame(self);
 }
 
@@ -1060,7 +1060,7 @@ void frame_grab_client(ObFrame *self)
     window_add(&self->rgripbottom, CLIENT_AS_WINDOW(self->client));
 }
 
-static gboolean find_reparent(XEvent *e, gpointer data)
+static bool find_reparent(XEvent *e, gpointer data)
 {
     const ObFrame *self = data;
 
@@ -1134,24 +1134,24 @@ void frame_release_client(ObFrame *self)
 }
 
 /* is there anything present between us and the label? */
-static gboolean is_button_present(ObFrame *self, const gchar *lc, gint dir) {
+static bool is_button_present(ObFrame *self, const gchar *lc, gint dir) {
     for (; *lc != '\0' && lc >= config_title_layout; lc += dir) {
         if (*lc == ' ') continue; /* it was invalid */
         if (*lc == 'N' && self->decorations & OB_FRAME_DECOR_ICON)
-            return TRUE;
+            return true;
         if (*lc == 'D' && self->decorations & OB_FRAME_DECOR_ALLDESKTOPS)
-            return TRUE;
+            return true;
         if (*lc == 'S' && self->decorations & OB_FRAME_DECOR_SHADE)
-            return TRUE;
+            return true;
         if (*lc == 'I' && self->decorations & OB_FRAME_DECOR_ICONIFY)
-            return TRUE;
+            return true;
         if (*lc == 'M' && self->decorations & OB_FRAME_DECOR_MAXIMIZE)
-            return TRUE;
+            return true;
         if (*lc == 'C' && self->decorations & OB_FRAME_DECOR_CLOSE)
-            return TRUE;
-        if (*lc == 'L') return FALSE;
+            return true;
+        if (*lc == 'L') return false;
     }
-    return FALSE;
+    return false;
 }
 
 static void place_button(ObFrame *self, const char *lc, gint bwidth,
@@ -1170,7 +1170,7 @@ static void place_button(ObFrame *self, const char *lc, gint bwidth,
       *button_x = *x;
     } else {
       /* the button would have been drawn on top of another button */
-      *button_on = FALSE;
+      *button_on = false;
       self->label_width += bwidth;
     }
   }
@@ -1189,7 +1189,7 @@ static void layout_title(ObFrame *self)
 
     /* turn them all off */
     self->icon_on = self->desk_on = self->shade_on = self->iconify_on =
-        self->max_on = self->close_on = self->label_on = FALSE;
+        self->max_on = self->close_on = self->label_on = false;
     self->label_width = self->width - (ob_rr_theme->paddingx + 1) * 2;
     self->leftmost = self->rightmost = OB_FRAME_CONTEXT_NONE;
 
@@ -1217,7 +1217,7 @@ static void layout_title(ObFrame *self)
         for (; *lc != '\0' && lc >= config_title_layout; lc+=i) {
             if (*lc == 'L') {
                 if (i > 0) {
-                    self->label_on = TRUE;
+                    self->label_on = true;
                     self->label_x = x;
                 }
                 break; /* break the for loop, do other side of label */
@@ -1242,7 +1242,7 @@ static void layout_title(ObFrame *self)
                 place_button(self, lc, bwidth, left, i, &x, &self->close_on, &self->close_x);
             } else
                 continue; /* don't set firstcon */
-            firstcon = NULL;
+            firstcon = nullptr;
         }
     }
 
@@ -1297,12 +1297,12 @@ static void layout_title(ObFrame *self)
         XUnmapWindow(obt_display, self->label);
 }
 
-gboolean frame_next_context_from_string(gchar *names, ObFrameContext *cx)
+bool frame_next_context_from_string(gchar *names, ObFrameContext *cx)
 {
     gchar *p, *n;
 
     if (!*names) /* empty string */
-        return FALSE;
+        return false;
 
     /* find the first space */
     for (p = names; *p; p = g_utf8_next_char(p)) {
@@ -1314,7 +1314,7 @@ gboolean frame_next_context_from_string(gchar *names, ObFrameContext *cx)
         /* leading spaces in the string */
         n = g_utf8_next_char(names);
         if (!frame_next_context_from_string(n, cx))
-            return FALSE;
+            return false;
     } else {
         n = p;
         if (*p) {
@@ -1338,7 +1338,7 @@ gboolean frame_next_context_from_string(gchar *names, ObFrameContext *cx)
         *p = *n;
     *p = *n;
 
-    return TRUE;
+    return true;
 }
 
 ObFrameContext frame_context_from_string(const gchar *name)
@@ -1404,7 +1404,7 @@ ObFrameContext frame_context(ObClient *client, Window win, gint x, gint y)
           return OB_FRAME_CONTEXT_DOCK;
         }
     }
-    if (client == NULL) return OB_FRAME_CONTEXT_NONE;
+    if (client == nullptr) return OB_FRAME_CONTEXT_NONE;
     if (win == client->window) {
         /* conceptually, this is the desktop, as far as users are
            concerned */
@@ -1672,22 +1672,22 @@ static gboolean flash_timeout(gpointer data)
     gint64 now = g_get_monotonic_time();
 
     if (now > self->flash_end)
-        self->flashing = FALSE;
+        self->flashing = false;
 
     if (!self->flashing) {
         if (self->focused != self->flash_on)
             frame_adjust_focus(self, self->focused);
 
-        return FALSE; /* we are done */
+        return false; /* we are done */
     }
 
     self->flash_on = !self->flash_on;
     if (!self->focused) {
         frame_adjust_focus(self, self->flash_on);
-        self->focused = FALSE;
+        self->focused = false;
     }
 
-    return TRUE; /* go again */
+    return true; /* go again */
 }
 
 void frame_flash_start(ObFrame *self)
@@ -1700,12 +1700,12 @@ void frame_flash_start(ObFrame *self)
                                                flash_done);
     self->flash_end = g_get_monotonic_time() + G_USEC_PER_SEC * 5;
 
-    self->flashing = TRUE;
+    self->flashing = true;
 }
 
 void frame_flash_stop(ObFrame *self)
 {
-    self->flashing = FALSE;
+    self->flashing = false;
 }
 
 static gulong frame_animate_iconify_time_left(ObFrame *self,
@@ -1723,7 +1723,7 @@ static gboolean frame_animate_iconify(gpointer p)
     gint iconx, icony, iconw;
     gint64 now;
     gulong time;
-    gboolean iconifying;
+    bool iconifying;
 
     if (self->client->icon_geometry.width == 0) {
         /* there is no icon geometry set so just go straight down */
@@ -1796,7 +1796,7 @@ void frame_end_iconify_animation(gpointer data)
            window is mapped at a different location and is then moved, we
            need to send the synthetic configurenotify, since apps may have
            read the position when the client mapped, apparently. */
-        client_reconfigure(self->client, TRUE);
+        client_reconfigure(self->client, true);
     }
 
     /* we're not animating any more ! */
@@ -1811,11 +1811,11 @@ void frame_end_iconify_animation(gpointer data)
     XFlush(obt_display);
 }
 
-void frame_begin_iconify_animation(ObFrame *self, gboolean iconifying)
+void frame_begin_iconify_animation(ObFrame *self, bool iconifying)
 {
     gulong time;
-    gboolean new_anim = FALSE;
-    gboolean set_end = TRUE;
+    bool new_anim = false;
+    bool set_end = true;
     gint64 now;
 
     /* if there is no titlebar, just don't animate for now
@@ -1834,9 +1834,9 @@ void frame_begin_iconify_animation(ObFrame *self, gboolean iconifying)
             time = time - frame_animate_iconify_time_left(self, now);
         } else
             /* animation was already going in the same direction */
-            set_end = FALSE;
+            set_end = false;
     } else
-        new_anim = TRUE;
+        new_anim = true;
     self->iconify_animation_going = iconifying ? 1 : -1;
 
     /* set the ending time */

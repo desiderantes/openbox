@@ -248,13 +248,13 @@ typedef enum {
     OBT_PROP_TEXT_UTF8_STRING = 5,
 } ObtPropTextType;
 
-OBT_API gboolean obt_prop_get32(Window win, Atom prop, Atom type, guint32 *ret);
-OBT_API gboolean obt_prop_get_array32(Window win, Atom prop, Atom type, guint32 **ret,
+OBT_API bool obt_prop_get32(Window win, Atom prop, Atom type, guint32 *ret);
+OBT_API bool obt_prop_get_array32(Window win, Atom prop, Atom type, guint32 **ret,
                                       guint *nret);
 
-OBT_API gboolean obt_prop_get_text(Window win, Atom prop, ObtPropTextType type,
+OBT_API bool obt_prop_get_text(Window win, Atom prop, ObtPropTextType type,
                                    gchar **ret);
-OBT_API gboolean obt_prop_get_array_text(Window win, Atom prop,
+OBT_API bool obt_prop_get_array_text(Window win, Atom prop,
                                          ObtPropTextType type,
                                          gchar ***ret);
 

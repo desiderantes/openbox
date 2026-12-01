@@ -25,24 +25,24 @@
 #include <glib.h>
 #include <X11/Xlib.h>
 
-void grab_startup(gboolean reconfig);
-void grab_shutdown(gboolean reconfig);
+void grab_startup(bool reconfig);
+void grab_shutdown(bool reconfig);
 
 ObtIC *grab_input_context(void);
 
-gboolean grab_keyboard_full(gboolean grab);
+bool grab_keyboard_full(bool grab);
 /*! @param confine If true the pointer is confined to the screen */
-gboolean grab_pointer_full(gboolean grab, gboolean owner_events,
-                           gboolean confine, ObCursor cur);
-gint grab_server(gboolean grab);
+bool grab_pointer_full(bool grab, bool owner_events,
+                           bool confine, ObCursor cur);
+gint grab_server(bool grab);
 
-#define grab_keyboard() grab_keyboard_full(TRUE)
-#define ungrab_keyboard() grab_keyboard_full(FALSE)
-#define grab_pointer(o,c,u) grab_pointer_full(TRUE, (o), (c), (u))
-#define ungrab_pointer() grab_pointer_full(FALSE, FALSE, FALSE, OB_CURSOR_NONE)
+#define grab_keyboard() grab_keyboard_full(true)
+#define ungrab_keyboard() grab_keyboard_full(false)
+#define grab_pointer(o,c,u) grab_pointer_full(true, (o), (c), (u))
+#define ungrab_pointer() grab_pointer_full(false, false, false, OB_CURSOR_NONE)
 
-gboolean grab_on_keyboard(void);
-gboolean grab_on_pointer(void);
+bool grab_on_keyboard(void);
+bool grab_on_pointer(void);
 
 void grab_button_full(guint button, guint state, Window win, guint mask,
                       gint pointer_mode, ObCursor cursor);

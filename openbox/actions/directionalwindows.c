@@ -9,17 +9,17 @@
 #include "obt/keyboard.h"
 
 typedef struct {
-    gboolean interactive;
-    gboolean dialog;
-    gboolean dock_windows;
-    gboolean desktop_windows;
+    bool interactive;
+    bool dialog;
+    bool dock_windows;
+    bool desktop_windows;
     ObDirection direction;
-    gboolean bar;
-    gboolean raise;
+    bool bar;
+    bool raise;
     GSList *actions;
 } Options;
 
-static gboolean cycling = FALSE;
+static bool cycling = false;
 
 static gpointer setup_func(xmlNodePtr node);
 static gpointer setup_cycle_func(xmlNodePtr node,
@@ -29,15 +29,15 @@ static gpointer setup_cycle_func(xmlNodePtr node,
                                  ObActionsIPostFunc *post);
 static gpointer setup_target_func(xmlNodePtr node);
 static void     free_func(gpointer options);
-static gboolean run_func(ObActionsData *data, gpointer options);
-static gboolean i_input_func(guint initial_state,
+static bool run_func(ObActionsData *data, gpointer options);
+static bool i_input_func(guint initial_state,
                              XEvent *e,
                              ObtIC *ic,
                              gpointer options,
-                             gboolean *used);
+                             bool *used);
 static void     i_cancel_func(gpointer options);
 
-static void     end_cycle(gboolean cancel, guint state, Options *o);
+static void     end_cycle(bool cancel, guint state, Options *o);
 
 /* 3.4-compatibility */
 static gpointer setup_north_cycle_func(xmlNodePtr node,
@@ -136,8 +136,8 @@ static gpointer setup_func(xmlNodePtr node)
     Options *o;
 
     o = g_new0(Options, 1);
-    o->dialog = TRUE;
-    o->bar = TRUE;
+    o->dialog = true;
+    o->bar = true;
 
     if ((n = obt_xml_find_node(node, "dialog")))
         o->dialog = obt_xml_node_bool(n);
@@ -203,7 +203,7 @@ static gpointer setup_cycle_func(xmlNodePtr node,
                                  ObActionsIPostFunc *post)
 {
     Options *o = setup_func(node);
-    o->interactive = TRUE;
+    o->interactive = true;
     *input = i_input_func;
     *cancel = i_cancel_func;
     return o;
@@ -212,7 +212,7 @@ static gpointer setup_cycle_func(xmlNodePtr node,
 static gpointer setup_target_func(xmlNodePtr node)
 {
     Options *o = setup_func(node);
-    o->interactive = FALSE;
+    o->interactive = false;
     return o;
 }
 
@@ -225,23 +225,23 @@ static void free_func(gpointer options)
     g_free(o);
 }
 
-static gboolean run_func(ObActionsData *data, gpointer options)
+static bool run_func(ObActionsData *data, gpointer options)
 {
     Options *o = options;
 
     if (!o->interactive)
-        end_cycle(FALSE, data->state, o);
+        end_cycle(false, data->state, o);
     else {
         struct _ObClient *ft;
 
         ft = focus_directional_cycle(o->direction,
                                      o->dock_windows,
                                      o->desktop_windows,
-                                     TRUE,
+                                     true,
                                      o->bar,
                                      o->dialog,
-                                     FALSE, FALSE);
-        cycling = TRUE;
+                                     false, false);
+        cycling = true;
 
         stacking_restore();
         if (o->raise && ft) stacking_temp_raise(CLIENT_AS_WINDOW(ft));
@@ -250,11 +250,11 @@ static gboolean run_func(ObActionsData *data, gpointer options)
     return o->interactive;
 }
 
-static gboolean i_input_func(guint initial_state,
+static bool i_input_func(guint initial_state,
                              XEvent *e,
                              ObtIC *ic,
                              gpointer options,
-                             gboolean *used)
+                             bool *used)
 {
     guint mods, initial_mods;
 
@@ -271,23 +271,23 @@ static gboolean i_input_func(guint initial_state,
 
         /* Escape cancels no matter what */
         if (sym == XK_Escape) {
-            end_cycle(TRUE, e->xkey.state, options);
-            return FALSE;
+            end_cycle(true, e->xkey.state, options);
+            return false;
         }
 
         /* There were no modifiers and they pressed enter */
         else if ((sym == XK_Return || sym == XK_KP_Enter) && !initial_mods) {
-            end_cycle(FALSE, e->xkey.state, options);
-            return FALSE;
+            end_cycle(false, e->xkey.state, options);
+            return false;
         }
     }
     /* They released the modifiers */
     else if (e->type == KeyRelease && initial_mods && !(mods & initial_mods)) {
-        end_cycle(FALSE, e->xkey.state, options);
-        return FALSE;
+        end_cycle(false, e->xkey.state, options);
+        return false;
     }
 
-    return TRUE;
+    return true;
 }
 
 static void i_cancel_func(gpointer options)
@@ -295,10 +295,10 @@ static void i_cancel_func(gpointer options)
     /* we get cancelled when we move focus, but we're not cycling anymore, so
        just ignore that */
     if (cycling)
-        end_cycle(TRUE, 0, options);
+        end_cycle(true, 0, options);
 }
 
-static void end_cycle(gboolean cancel, guint state, Options *o)
+static void end_cycle(bool cancel, guint state, Options *o)
 {
     struct _ObClient *ft;
 
@@ -308,8 +308,8 @@ static void end_cycle(gboolean cancel, guint state, Options *o)
                                  o->interactive,
                                  o->bar,
                                  o->dialog,
-                                 TRUE, cancel);
-    cycling = FALSE;
+                                 true, cancel);
+    cycling = false;
 
     if (ft)
         actions_run_acts(o->actions, OB_USER_ACTION_KEYBOARD_KEY,

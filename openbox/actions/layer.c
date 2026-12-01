@@ -3,14 +3,14 @@
 
 typedef struct {
     gint layer; /*!< -1 for below, 0 for normal, and 1 for above */
-    gboolean toggle;
+    bool toggle;
 } Options;
 
 static gpointer setup_func_top(xmlNodePtr node);
 static gpointer setup_func_bottom(xmlNodePtr node);
 static gpointer setup_func_send(xmlNodePtr node);
 static void free_func(gpointer o);
-static gboolean run_func(ObActionsData *data, gpointer options);
+static bool run_func(ObActionsData *data, gpointer options);
 /* 3.4-compatibility */
 static gpointer setup_sendtop_func(xmlNodePtr node);
 static gpointer setup_sendbottom_func(xmlNodePtr node);
@@ -37,7 +37,7 @@ static gpointer setup_func_top(xmlNodePtr node)
 {
     Options *o = g_new0(Options, 1);
     o->layer = 1;
-    o->toggle = TRUE;
+    o->toggle = true;
     return o;
 }
 
@@ -45,7 +45,7 @@ static gpointer setup_func_bottom(xmlNodePtr node)
 {
     Options *o = g_new0(Options, 1);
     o->layer = -1;
-    o->toggle = TRUE;
+    o->toggle = true;
     return o;
 }
 
@@ -79,14 +79,14 @@ static void free_func(gpointer o)
 }
 
 /* Always return FALSE because its not interactive */
-static gboolean run_func(ObActionsData *data, gpointer options)
+static bool run_func(ObActionsData *data, gpointer options)
 {
     Options *o = options;
 
     if (data->client) {
         ObClient *c = data->client;
 
-        actions_client_move(data, TRUE);
+        actions_client_move(data, true);
 
         if (o->layer < 0) {
             if (o->toggle || !c->below)
@@ -99,10 +99,10 @@ static gboolean run_func(ObActionsData *data, gpointer options)
         else if (c->above || c->below)
             client_set_layer(c, 0);
 
-        actions_client_move(data, FALSE);
+        actions_client_move(data, false);
     }
 
-    return FALSE;
+    return false;
 }
 
 /* 3.4-compatibility */
@@ -110,7 +110,7 @@ static gpointer setup_sendtop_func(xmlNodePtr node)
 {
     Options *o = g_new0(Options, 1);
     o->layer = 1;
-    o->toggle = FALSE;
+    o->toggle = false;
     return o;
 }
 
@@ -118,7 +118,7 @@ static gpointer setup_sendbottom_func(xmlNodePtr node)
 {
     Options *o = g_new0(Options, 1);
     o->layer = -1;
-    o->toggle = FALSE;
+    o->toggle = false;
     return o;
 }
 
@@ -126,7 +126,7 @@ static gpointer setup_sendnormal_func(xmlNodePtr node)
 {
     Options *o = g_new0(Options, 1);
     o->layer = 0;
-    o->toggle = FALSE;
+    o->toggle = false;
     return o;
 }
 

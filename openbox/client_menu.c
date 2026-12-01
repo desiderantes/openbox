@@ -64,17 +64,17 @@ static void set_icon_color(ObMenuEntry *e)
         ob_rr_theme->menu_disabled_selected_color;
 }
 
-static gboolean client_menu_update(ObMenuFrame *frame, gpointer data)
+static bool client_menu_update(ObMenuFrame *frame, gpointer data)
 {
     ObMenu *menu = frame->menu;
     GList *it;
 
-    if (frame->client == NULL || !client_normal(frame->client))
-        return FALSE; /* don't show the menu */
+    if (frame->client == nullptr || !client_normal(frame->client))
+        return false; /* don't show the menu */
 
     for (it = menu->entries; it; it = g_list_next(it)) {
         ObMenuEntry *e = it->data;
-        gboolean *en = &e->data.normal.enabled; /* save some typing */
+        bool *en = &e->data.normal.enabled; /* save some typing */
         ObClient *c = frame->client;
 
         if (e->type == OB_MENU_ENTRY_TYPE_NORMAL) {
@@ -105,11 +105,11 @@ static gboolean client_menu_update(ObMenuFrame *frame, gpointer data)
                 *en = c->functions & OB_CLIENT_FUNC_UNDECORATE;
                 break;
             default:
-                *en = TRUE;
+                *en = true;
             }
         }
     }
-    return TRUE; /* show the menu */
+    return true; /* show the menu */
 }
 
 static void client_menu_execute(ObMenuEntry *e, ObMenuFrame *f,
@@ -128,15 +128,15 @@ static void client_menu_execute(ObMenuEntry *e, ObMenuFrame *f,
     case CLIENT_ICONIFY:
         /* the client won't be on screen anymore so hide the menu */
         menu_frame_hide_all();
-        f = NULL; /* and don't update */
+        f = nullptr; /* and don't update */
 
-        client_iconify(c, TRUE, FALSE, FALSE);
+        client_iconify(c, true, false, false);
         break;
     case CLIENT_RESTORE:
-        client_maximize(c, FALSE, 0);
+        client_maximize(c, false, 0);
         break;
     case CLIENT_MAXIMIZE:
-        client_maximize(c, TRUE, 0);
+        client_maximize(c, true, 0);
         break;
     case CLIENT_SHADE:
         client_shade(c, !c->shaded);
@@ -147,7 +147,7 @@ static void client_menu_execute(ObMenuEntry *e, ObMenuFrame *f,
     case CLIENT_MOVE:
         /* this needs to grab the keyboard so hide the menu */
         menu_frame_hide_all();
-        f = NULL; /* and don't update */
+        f = nullptr; /* and don't update */
 
         screen_pointer_pos(&x, &y);
         moveresize_start(c, x, y, 0,
@@ -156,7 +156,7 @@ static void client_menu_execute(ObMenuEntry *e, ObMenuFrame *f,
     case CLIENT_RESIZE:
         /* this needs to grab the keyboard so hide the menu */
         menu_frame_hide_all();
-        f = NULL; /* and don't update */
+        f = nullptr; /* and don't update */
 
         screen_pointer_pos(&x, &y);
         moveresize_start(c, x, y, 0,
@@ -174,22 +174,22 @@ static void client_menu_execute(ObMenuEntry *e, ObMenuFrame *f,
 
     /* update the menu cuz stuff can have changed */
     if (f) {
-        client_menu_update(f, NULL);
+        client_menu_update(f, nullptr);
         menu_frame_render(f);
     }
 }
 
-static gboolean layer_menu_update(ObMenuFrame *frame, gpointer data)
+static bool layer_menu_update(ObMenuFrame *frame, gpointer data)
 {
     ObMenu *menu = frame->menu;
     GList *it;
 
-    if (frame->client == NULL || !client_normal(frame->client))
-        return FALSE; /* don't show the menu */
+    if (frame->client == nullptr || !client_normal(frame->client))
+        return false; /* don't show the menu */
 
     for (it = menu->entries; it; it = g_list_next(it)) {
         ObMenuEntry *e = it->data;
-        gboolean *en = &e->data.normal.enabled; /* save some typing */
+        bool *en = &e->data.normal.enabled; /* save some typing */
         ObClient *c = frame->client;
 
         if (e->type == OB_MENU_ENTRY_TYPE_NORMAL) {
@@ -204,11 +204,11 @@ static gboolean layer_menu_update(ObMenuFrame *frame, gpointer data)
                 *en = !c->below && (c->functions & OB_CLIENT_FUNC_BELOW);
                 break;
             default:
-                *en = TRUE;
+                *en = true;
             }
         }
     }
-    return TRUE; /* show the menu */
+    return true; /* show the menu */
 }
 
 static void layer_menu_execute(ObMenuEntry *e, ObMenuFrame *f,
@@ -228,12 +228,12 @@ static void layer_menu_execute(ObMenuEntry *e, ObMenuFrame *f,
 
     /* update the menu cuz stuff can have changed */
     if (f) {
-        layer_menu_update(f, NULL);
+        layer_menu_update(f, nullptr);
         menu_frame_render(f);
     }
 }
 
-static gboolean send_to_menu_update(ObMenuFrame *frame, gpointer data)
+static bool send_to_menu_update(ObMenuFrame *frame, gpointer data)
 {
     ObMenu *menu = frame->menu;
     ObClient *c = frame->client;
@@ -241,8 +241,8 @@ static gboolean send_to_menu_update(ObMenuFrame *frame, gpointer data)
     ObMenuEntry *e;
     GList *it;
 
-    if (c == NULL || !client_normal(c))
-        return FALSE; /* don't show the menu */
+    if (c == nullptr || !client_normal(c))
+        return false; /* don't show the menu */
 
     if (!data)
         menu_clear_entries(menu);
@@ -253,7 +253,7 @@ static gboolean send_to_menu_update(ObMenuFrame *frame, gpointer data)
             guint desk;
 
             if (i == screen_num_desktops) {
-                menu_add_separator(menu, -1, NULL);
+                menu_add_separator(menu, -1, nullptr);
 
                 desk = DESKTOP_ALL;
                 name = _("All desktops");
@@ -262,7 +262,7 @@ static gboolean send_to_menu_update(ObMenuFrame *frame, gpointer data)
                 name = screen_desktop_names[i];
             }
 
-            e = menu_add_normal(menu, desk, name, NULL, FALSE);
+            e = menu_add_normal(menu, desk, name, nullptr, false);
             e->id = desk;
         }
     }
@@ -279,10 +279,10 @@ static gboolean send_to_menu_update(ObMenuFrame *frame, gpointer data)
             e->data.normal.mask = ob_rr_theme->btn_desk->unpressed_mask;
             set_icon_color(e);
         } else
-            e->data.normal.mask = NULL;
+            e->data.normal.mask = nullptr;
     }
 
-    return TRUE; /* show the menu */
+    return true; /* show the menu */
 }
 
 static void send_to_menu_execute(ObMenuEntry *e, ObMenuFrame *f,
@@ -290,7 +290,7 @@ static void send_to_menu_execute(ObMenuEntry *e, ObMenuFrame *f,
 {
     g_assert(c);
 
-    client_set_desktop(c, e->id, FALSE, FALSE);
+    client_set_desktop(c, e->id, false, false);
     if (f && c->desktop != screen_desktop && c->desktop != DESKTOP_ALL)
         /* the client won't even be on the screen anymore, so hide the menu */
         menu_frame_hide_all();
@@ -301,7 +301,7 @@ static void send_to_menu_execute(ObMenuEntry *e, ObMenuFrame *f,
 }
 
 static void client_menu_place(ObMenuFrame *frame, gint *x, gint *y,
-                              gboolean mouse, gpointer data)
+                              bool mouse, gpointer data)
 {
     gint dx, dy;
 
@@ -368,21 +368,21 @@ void client_menu_startup(void)
     ObMenu *menu;
     ObMenuEntry *e;
 
-    menu = menu_new(LAYER_MENU_NAME, _("_Layer"), TRUE, NULL);
-    menu_show_all_shortcuts(menu, TRUE);
+    menu = menu_new(LAYER_MENU_NAME, _("_Layer"), true, nullptr);
+    menu_show_all_shortcuts(menu, true);
     menu_set_update_func(menu, layer_menu_update);
     menu_set_execute_func(menu, layer_menu_execute);
 
-    menu_add_normal(menu, LAYER_TOP, _("Always on _top"), NULL, TRUE);
-    menu_add_normal(menu, LAYER_NORMAL, _("_Normal"), NULL, TRUE);
-    menu_add_normal(menu, LAYER_BOTTOM, _("Always on _bottom"),NULL, TRUE);
+    menu_add_normal(menu, LAYER_TOP, _("Always on _top"), nullptr, true);
+    menu_add_normal(menu, LAYER_NORMAL, _("_Normal"), nullptr, true);
+    menu_add_normal(menu, LAYER_BOTTOM, _("Always on _bottom"),nullptr, true);
 
-    menu = menu_new(SEND_TO_MENU_NAME, _("_Send to desktop"), TRUE, NULL);
+    menu = menu_new(SEND_TO_MENU_NAME, _("_Send to desktop"), true, nullptr);
     menu_set_update_func(menu, send_to_menu_update);
     menu_set_execute_func(menu, send_to_menu_execute);
 
-    menu = menu_new(CLIENT_MENU_NAME, _("Client menu"), TRUE, NULL);
-    menu_show_all_shortcuts(menu, TRUE);
+    menu = menu_new(CLIENT_MENU_NAME, _("Client menu"), true, nullptr);
+    menu_show_all_shortcuts(menu, true);
     menu_set_update_func(menu, client_menu_update);
     menu_set_place_func(menu, client_menu_place);
     menu_set_execute_func(menu, client_menu_execute);
@@ -391,31 +391,31 @@ void client_menu_startup(void)
 
     menu_add_submenu(menu, CLIENT_LAYER, LAYER_MENU_NAME);
 
-    e = menu_add_normal(menu, CLIENT_RESTORE, _("R_estore"), NULL, TRUE);
+    e = menu_add_normal(menu, CLIENT_RESTORE, _("R_estore"), nullptr, true);
     e->data.normal.mask = ob_rr_theme->btn_max->unpressed_toggled_mask;
     set_icon_color(e);
 
-    menu_add_normal(menu, CLIENT_MOVE, _("_Move"), NULL, TRUE);
+    menu_add_normal(menu, CLIENT_MOVE, _("_Move"), nullptr, true);
 
-    menu_add_normal(menu, CLIENT_RESIZE, _("Resi_ze"), NULL, TRUE);
+    menu_add_normal(menu, CLIENT_RESIZE, _("Resi_ze"), nullptr, true);
 
-    e = menu_add_normal(menu, CLIENT_ICONIFY, _("Ico_nify"), NULL, TRUE);
+    e = menu_add_normal(menu, CLIENT_ICONIFY, _("Ico_nify"), nullptr, true);
     e->data.normal.mask = ob_rr_theme->btn_iconify->unpressed_mask;
     set_icon_color(e);
 
-    e = menu_add_normal(menu, CLIENT_MAXIMIZE, _("Ma_ximize"), NULL, TRUE);
+    e = menu_add_normal(menu, CLIENT_MAXIMIZE, _("Ma_ximize"), nullptr, true);
     e->data.normal.mask = ob_rr_theme->btn_max->unpressed_mask;
     set_icon_color(e);
 
-    e = menu_add_normal(menu, CLIENT_SHADE, _("_Roll up/down"), NULL, TRUE);
+    e = menu_add_normal(menu, CLIENT_SHADE, _("_Roll up/down"), nullptr, true);
     e->data.normal.mask = ob_rr_theme->btn_shade->unpressed_mask;
     set_icon_color(e);
 
-    menu_add_normal(menu, CLIENT_DECORATE, _("Un/_Decorate"), NULL, TRUE);
+    menu_add_normal(menu, CLIENT_DECORATE, _("Un/_Decorate"), nullptr, true);
 
-    menu_add_separator(menu, -1, NULL);
+    menu_add_separator(menu, -1, nullptr);
 
-    e = menu_add_normal(menu, CLIENT_CLOSE, _("_Close"), NULL, TRUE);
+    e = menu_add_normal(menu, CLIENT_CLOSE, _("_Close"), nullptr, true);
     e->data.normal.mask = ob_rr_theme->btn_close->unpressed_mask;
     set_icon_color(e);
 }

@@ -19,19 +19,19 @@ typedef struct {
         } abs;
 
         struct {
-            gboolean linear;
-            gboolean wrap;
+            bool linear;
+            bool wrap;
             ObDirection dir;
         } rel;
     } u;
-    gboolean send;
-    gboolean follow;
+    bool send;
+    bool follow;
 } Options;
 
 static gpointer setup_func(xmlNodePtr node);
 static gpointer setup_send_func(xmlNodePtr node);
 static void free_func(gpointer o);
-static gboolean run_func(ObActionsData *data, gpointer options);
+static bool run_func(ObActionsData *data, gpointer options);
 
 /* 3.4-compatibility */
 static gpointer setup_go_last_func(xmlNodePtr node);
@@ -91,7 +91,7 @@ static gpointer setup_func(xmlNodePtr node)
     o->type = ABSOLUTE;
     o->u.abs.desktop = screen_desktop;
     /* wrap by default - it's handy! */
-    o->u.rel.wrap = TRUE;
+    o->u.rel.wrap = true;
 
     if ((n = obt_xml_find_node(node, "to"))) {
         gchar *s = obt_xml_node_string(n);
@@ -101,12 +101,12 @@ static gpointer setup_func(xmlNodePtr node)
             o->type = CURRENT;
         else if (!g_ascii_strcasecmp(s, "next")) {
             o->type = RELATIVE;
-            o->u.rel.linear = TRUE;
+            o->u.rel.linear = true;
             o->u.rel.dir = OB_DIRECTION_EAST;
         }
         else if (!g_ascii_strcasecmp(s, "previous")) {
             o->type = RELATIVE;
-            o->u.rel.linear = TRUE;
+            o->u.rel.linear = true;
             o->u.rel.dir = OB_DIRECTION_WEST;
         }
         else if (!g_ascii_strcasecmp(s, "north") ||
@@ -153,8 +153,8 @@ static gpointer setup_send_func(xmlNodePtr node)
         o->u.abs.desktop = obt_xml_node_int(n) - 1;
         o->type = ABSOLUTE;
     }
-    o->send = TRUE;
-    o->follow = TRUE;
+    o->send = true;
+    o->follow = true;
 
     if ((n = obt_xml_find_node(node, "follow")))
         o->follow = obt_xml_node_bool(n);
@@ -167,7 +167,7 @@ static void free_func(gpointer o)
     g_free(o);
 }
 
-static gboolean run_func(ObActionsData *data, gpointer options)
+static bool run_func(ObActionsData *data, gpointer options)
 {
     Options *o = options;
     guint d;
@@ -191,24 +191,24 @@ static gboolean run_func(ObActionsData *data, gpointer options)
     }
 
     if (d < screen_num_desktops) {
-        gboolean go = TRUE;
+        bool go = true;
 
-        actions_client_move(data, TRUE);
+        actions_client_move(data, true);
         if (o->send && data->client && client_normal(data->client)) {
-            client_set_desktop(data->client, d, o->follow, FALSE);
+            client_set_desktop(data->client, d, o->follow, false);
             go = o->follow;
         }
 
         if (go) {
-            screen_set_desktop(d, TRUE);
+            screen_set_desktop(d, true);
             if (data->client)
                 client_bring_helper_windows(data->client);
         }
 
-        actions_client_move(data, FALSE);
+        actions_client_move(data, false);
     }
 
-    return FALSE;
+    return false;
 }
 
 /* 3.4-compatilibity */
@@ -216,8 +216,8 @@ static gpointer setup_follow(xmlNodePtr node)
 {
     xmlNodePtr n;
     Options *o = g_new0(Options, 1);
-    o->send = TRUE;
-    o->follow = TRUE;
+    o->send = true;
+    o->follow = true;
     if ((n = obt_xml_find_node(node, "follow")))
         o->follow = obt_xml_node_bool(n);
     return o;
@@ -249,7 +249,7 @@ static gpointer setup_go_abs_func(xmlNodePtr node)
     return o;
 }
 
-static void setup_rel(Options *o, xmlNodePtr node, gboolean lin,
+static void setup_rel(Options *o, xmlNodePtr node, bool lin,
                       ObDirection dir)
 {
     xmlNodePtr n;
@@ -257,7 +257,7 @@ static void setup_rel(Options *o, xmlNodePtr node, gboolean lin,
     o->type = RELATIVE;
     o->u.rel.linear = lin;
     o->u.rel.dir = dir;
-    o->u.rel.wrap = TRUE;
+    o->u.rel.wrap = true;
 
     if ((n = obt_xml_find_node(node, "wrap")))
         o->u.rel.wrap = obt_xml_node_bool(n);
@@ -266,83 +266,83 @@ static void setup_rel(Options *o, xmlNodePtr node, gboolean lin,
 static gpointer setup_go_next_func(xmlNodePtr node)
 {
     Options *o = g_new0(Options, 1);
-    setup_rel(o, node, TRUE, OB_DIRECTION_EAST);
+    setup_rel(o, node, true, OB_DIRECTION_EAST);
     return o;
 }
 
 static gpointer setup_send_next_func(xmlNodePtr node)
 {
     Options *o = setup_follow(node);
-    setup_rel(o, node, TRUE, OB_DIRECTION_EAST);
+    setup_rel(o, node, true, OB_DIRECTION_EAST);
     return o;
 }
 
 static gpointer setup_go_prev_func(xmlNodePtr node)
 {
     Options *o = g_new0(Options, 1);
-    setup_rel(o, node, TRUE, OB_DIRECTION_WEST);
+    setup_rel(o, node, true, OB_DIRECTION_WEST);
     return o;
 }
 
 static gpointer setup_send_prev_func(xmlNodePtr node)
 {
     Options *o = setup_follow(node);
-    setup_rel(o, node, TRUE, OB_DIRECTION_WEST);
+    setup_rel(o, node, true, OB_DIRECTION_WEST);
     return o;
 }
 
 static gpointer setup_go_left_func(xmlNodePtr node)
 {
     Options *o = g_new0(Options, 1);
-    setup_rel(o, node, FALSE, OB_DIRECTION_WEST);
+    setup_rel(o, node, false, OB_DIRECTION_WEST);
     return o;
 }
 
 static gpointer setup_send_left_func(xmlNodePtr node)
 {
     Options *o = setup_follow(node);
-    setup_rel(o, node, FALSE, OB_DIRECTION_WEST);
+    setup_rel(o, node, false, OB_DIRECTION_WEST);
     return o;
 }
 
 static gpointer setup_go_right_func(xmlNodePtr node)
 {
     Options *o = g_new0(Options, 1);
-    setup_rel(o, node, FALSE, OB_DIRECTION_EAST);
+    setup_rel(o, node, false, OB_DIRECTION_EAST);
     return o;
 }
 
 static gpointer setup_send_right_func(xmlNodePtr node)
 {
     Options *o = setup_follow(node);
-    setup_rel(o, node, FALSE, OB_DIRECTION_EAST);
+    setup_rel(o, node, false, OB_DIRECTION_EAST);
     return o;
 }
 
 static gpointer setup_go_up_func(xmlNodePtr node)
 {
     Options *o = g_new0(Options, 1);
-    setup_rel(o, node, FALSE, OB_DIRECTION_NORTH);
+    setup_rel(o, node, false, OB_DIRECTION_NORTH);
     return o;
 }
 
 static gpointer setup_send_up_func(xmlNodePtr node)
 {
     Options *o = setup_follow(node);
-    setup_rel(o, node, FALSE, OB_DIRECTION_NORTH);
+    setup_rel(o, node, false, OB_DIRECTION_NORTH);
     return o;
 }
 
 static gpointer setup_go_down_func(xmlNodePtr node)
 {
     Options *o = g_new0(Options, 1);
-    setup_rel(o, node, FALSE, OB_DIRECTION_SOUTH);
+    setup_rel(o, node, false, OB_DIRECTION_SOUTH);
     return o;
 }
 
 static gpointer setup_send_down_func(xmlNodePtr node)
 {
     Options *o = setup_follow(node);
-    setup_rel(o, node, FALSE, OB_DIRECTION_SOUTH);
+    setup_rel(o, node, false, OB_DIRECTION_SOUTH);
     return o;
 }

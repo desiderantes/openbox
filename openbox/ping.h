@@ -31,10 +31,10 @@ struct _ObClient;
   @param dead TRUE if the app isn't responding, FALSE if it starts responding
               again
 */
-typedef void (*ObPingEventHandler) (struct _ObClient *c, gboolean dead);
+typedef void (*ObPingEventHandler) (struct _ObClient *c, bool dead);
 
-void ping_startup(gboolean reconfigure);
-void ping_shutdown(gboolean reconfigure);
+void ping_startup(bool reconfigure);
+void ping_shutdown(bool reconfigure);
 
 void ping_start(struct _ObClient *c, ObPingEventHandler h);
 

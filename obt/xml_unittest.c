@@ -28,7 +28,7 @@ typedef struct {
 static void on_item(xmlNodePtr node, gpointer data)
 {
     ParseState *st = data;
-    gchar *label = NULL;
+    gchar *label = nullptr;
 
     st->seen_items++;
     if (obt_xml_attr_string(node, "label", &label)) {
@@ -77,7 +77,7 @@ static void test_load_mem_and_helpers(void)
 
     xmlNodePtr item = obt_xml_find_node(children, "item");
     g_assert_nonnull(item);
-    gboolean bval = FALSE;
+    bool bval = false;
     gint ival = 0;
     g_assert_true(obt_xml_attr_bool(item, "enabled", &bval));
     g_assert_true(bval);
@@ -85,7 +85,7 @@ static void test_load_mem_and_helpers(void)
     g_assert_cmpint(ival, ==, 7);
     g_assert_true(obt_xml_attr_contains(item, "label", "FIRST"));
 
-    ParseState st = { 0, NULL };
+    ParseState st = { 0, nullptr };
     obt_xml_register(inst, "item", on_item, &st);
     obt_xml_tree_from_root(inst);
     g_assert_cmpint(st.seen_items, ==, 2);
@@ -127,7 +127,7 @@ static void test_wrong_root_and_parse_error(void)
 
 int main(int argc, char **argv)
 {
-    g_test_init(&argc, &argv, NULL);
+    g_test_init(&argc, &argv, nullptr);
 
     g_test_add_func("/obt/xml/load-mem-and-helpers", test_load_mem_and_helpers);
     g_test_add_func("/obt/xml/wrong-root-and-parse-error", test_wrong_root_and_parse_error);

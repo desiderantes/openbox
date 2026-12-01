@@ -27,7 +27,7 @@
 #include "obt/prop.h"
 #include <glib/gi18n.h>
 
-static GList *prompt_list = NULL;
+static GList *prompt_list = nullptr;
 
 /* we construct these */
 static RrAppearance *prompt_a_bg;
@@ -51,7 +51,7 @@ static void render_button(ObPrompt *self, ObPromptElement *e);
 static void prompt_resize(ObPrompt *self, gint w, gint h);
 static void prompt_run_callback(ObPrompt *self, gint result);
 
-void prompt_startup(gboolean reconfig)
+void prompt_startup(bool reconfig)
 {
     /* note: this is not a copy, don't free it */
     prompt_a_bg = ob_rr_theme->osd_bg;
@@ -61,7 +61,7 @@ void prompt_startup(gboolean reconfig)
     prompt_a_press = rr_appearance_copy(ob_rr_theme->osd_pressed_button);    
 
     prompt_a_msg = rr_appearance_copy(ob_rr_theme->osd_hilite_label);
-    prompt_a_msg->texture[0].data.text.flow = TRUE;
+    prompt_a_msg->texture[0].data.text.flow = true;
 
     if (reconfig) {
         GList *it;
@@ -73,7 +73,7 @@ void prompt_startup(gboolean reconfig)
     }
 }
 
-void prompt_shutdown(gboolean reconfig)
+void prompt_shutdown(bool reconfig)
 {
     GList *it, *next;
 
@@ -84,7 +84,7 @@ void prompt_shutdown(gboolean reconfig)
             if (p->cleanup) p->cleanup(p, p->data);
         }
 
-        g_assert(prompt_list == NULL);
+        g_assert(prompt_list == nullptr);
     }
 
     rr_appearance_free(prompt_a_button);
@@ -103,7 +103,7 @@ ObPrompt* prompt_new(const gchar *msg, const gchar *title,
     XSetWindowAttributes attrib;
     gint i;
 
-    attrib.override_redirect = FALSE;
+    attrib.override_redirect = false;
 
     self = g_rc_box_new0(ObPrompt);
     self->func = func;
@@ -137,7 +137,7 @@ ObPrompt* prompt_new(const gchar *msg, const gchar *title,
     self->msg.window = XCreateWindow(obt_display, self->super.window,
                                      0, 0, 1, 1, 0,
                                      CopyFromParent, InputOutput,
-                                     CopyFromParent, 0, NULL);
+                                     CopyFromParent, 0, nullptr);
     XMapWindow(obt_display, self->msg.window);
 
     /* set up the buttons from the answers */
@@ -164,7 +164,7 @@ ObPrompt* prompt_new(const gchar *msg, const gchar *title,
         self->button[i].window = XCreateWindow(obt_display, self->super.window,
                                                0, 0, 1, 1, 0,
                                                CopyFromParent, InputOutput,
-                                               CopyFromParent, 0, NULL);
+                                               CopyFromParent, 0, nullptr);
         XMapWindow(obt_display, self->button[i].window);
         window_add(&self->button[i].window, PROMPT_AS_WINDOW(self));
 
@@ -200,7 +200,7 @@ static void prompt_free(ObPrompt *self)
 
 void prompt_ref(ObPrompt *self)
 {
-    g_return_if_fail(self != NULL);
+    g_return_if_fail(self != nullptr);
     g_rc_box_acquire(self);
 }
 
@@ -314,7 +314,7 @@ static void prompt_resize(ObPrompt *self, gint w, gint h)
         req.width = w;
         req.height = h;
         req.value_mask = CWWidth | CWHeight;
-        XSendEvent(req.display, req.window, FALSE, StructureNotifyMask,
+        XSendEvent(req.display, req.window, false, StructureNotifyMask,
                    (XEvent*)&req);
     }
     else
@@ -322,7 +322,7 @@ static void prompt_resize(ObPrompt *self, gint w, gint h)
 }
 
 static void setup_button_focus_tex(ObPromptElement *e, RrAppearance *a,
-                                   gboolean on)
+                                   bool on)
 {
     gint i, l, r, t, b;
 
@@ -376,7 +376,7 @@ static void render_button(ObPrompt *self, ObPromptElement *e)
 
     /* draw the keyfocus line */
     if (self->focus == e)
-        setup_button_focus_tex(e, a, TRUE);
+        setup_button_focus_tex(e, a, true);
 
     a->texture[0].data.text.string = e->text;
     rr_paint(a, e->window, e->width, e->height);
@@ -384,7 +384,7 @@ static void render_button(ObPrompt *self, ObPromptElement *e)
     /* turn off the keyfocus line so that it doesn't affect size calculations
      */
     if (self->focus == e)
-        setup_button_focus_tex(e, a, FALSE);
+        setup_button_focus_tex(e, a, false);
 }
 
 static void render_all(ObPrompt *self)
@@ -405,7 +405,7 @@ static void render_all(ObPrompt *self)
         render_button(self, &self->button[i]);
 }
 
-void prompt_show(ObPrompt *self, ObClient *parent, gboolean modal)
+void prompt_show(ObPrompt *self, ObClient *parent, bool modal)
 {
     gint i;
 
@@ -462,22 +462,22 @@ void prompt_show(ObPrompt *self, ObClient *parent, gboolean modal)
 
     client_manage(self->super.window, self);
 
-    self->mapped = TRUE;
+    self->mapped = true;
 }
 
 void prompt_hide(ObPrompt *self)
 {
     XUnmapWindow(obt_display, self->super.window);
-    self->mapped = FALSE;
+    self->mapped = false;
 }
 
-gboolean prompt_key_event(ObPrompt *self, XEvent *e)
+bool prompt_key_event(ObPrompt *self, XEvent *e)
 {
-    gboolean shift;
+    bool shift;
     guint shift_mask, mods;
     KeySym sym;
 
-    if (e->type != KeyPress) return FALSE;
+    if (e->type != KeyPress) return false;
 
     shift_mask = obt_keyboard_modkey_to_modmask(OBT_KEYBOARD_MODKEY_SHIFT);
     mods = obt_keyboard_only_modmasks(e->xkey.state);
@@ -485,7 +485,7 @@ gboolean prompt_key_event(ObPrompt *self, XEvent *e)
 
     /* only accept shift */
     if (mods != 0 && mods != shift_mask)
-        return FALSE;
+        return false;
 
     sym = obt_keyboard_keypress_to_keysym(e);
 
@@ -495,7 +495,7 @@ gboolean prompt_key_event(ObPrompt *self, XEvent *e)
         prompt_run_callback(self, self->focus->result);
     else if (sym == XK_Tab || sym == XK_Left || sym == XK_Right) {
         gint i;
-        gboolean left;
+        bool left;
         ObPromptElement *oldfocus;
 
         left = (sym == XK_Left) || ((sym == XK_Tab) && shift);
@@ -511,19 +511,19 @@ gboolean prompt_key_event(ObPrompt *self, XEvent *e)
         if (oldfocus != self->focus) render_button(self, oldfocus);
         render_button(self, self->focus);
     }
-    return TRUE;
+    return true;
 }
 
-gboolean prompt_mouse_event(ObPrompt *self, XEvent *e)
+bool prompt_mouse_event(ObPrompt *self, XEvent *e)
 {
     gint i;
     ObPromptElement *but;
 
     if (e->type != ButtonPress && e->type != ButtonRelease &&
-        e->type != MotionNotify) return FALSE;
+        e->type != MotionNotify) return false;
 
     /* find the button */
-    but = NULL;
+    but = nullptr;
     for (i = 0; i < self->n_buttons; ++i)
         if (self->button[i].window ==
             (e->type == MotionNotify ? e->xmotion.window : e->xbutton.window))
@@ -531,14 +531,14 @@ gboolean prompt_mouse_event(ObPrompt *self, XEvent *e)
             but = &self->button[i];
             break;
         }
-    if (!but) return FALSE;
+    if (!but) return false;
 
     if (e->type == ButtonPress) {
         ObPromptElement *oldfocus;
 
         oldfocus = self->focus;
 
-        but->pressed = but->hover = TRUE;
+        but->pressed = but->hover = true;
         self->focus = but;
 
         if (oldfocus != but) render_button(self, oldfocus);
@@ -547,11 +547,11 @@ gboolean prompt_mouse_event(ObPrompt *self, XEvent *e)
     else if (e->type == ButtonRelease) {
         if (but->hover)
             prompt_run_callback(self, but->result);
-        but->pressed = FALSE;
+        but->pressed = false;
     }
     else if (e->type == MotionNotify) {
         if (but->pressed) {
-            gboolean hover;
+            bool hover;
 
             hover = (e->xmotion.x >= 0 && e->xmotion.y >= 0 &&
                      e->xmotion.x < but->width && e->xmotion.y < but->height);
@@ -562,7 +562,7 @@ gboolean prompt_mouse_event(ObPrompt *self, XEvent *e)
             }
         }
     }
-    return TRUE;
+    return true;
 }
 
 void prompt_cancel(ObPrompt *self)
@@ -570,9 +570,9 @@ void prompt_cancel(ObPrompt *self)
     prompt_run_callback(self, self->cancel_result);
 }
 
-static gboolean prompt_show_message_cb(ObPrompt *p, int res, gpointer data)
+static bool prompt_show_message_cb(ObPrompt *p, int res, gpointer data)
 {
-    return TRUE; /* call the cleanup func */
+    return true; /* call the cleanup func */
 }
 
 static void prompt_show_message_cleanup(ObPrompt *p, gpointer data)
@@ -589,8 +589,8 @@ ObPrompt* prompt_show_message(const gchar *msg, const gchar *title,
     };
 
     p = prompt_new(msg, title, ans, 1, 0, 0,
-                   prompt_show_message_cb, prompt_show_message_cleanup, NULL);
-    prompt_show(p, NULL, FALSE);
+                   prompt_show_message_cb, prompt_show_message_cleanup, nullptr);
+    prompt_show(p, nullptr, false);
     return p;
 }
 
@@ -598,7 +598,7 @@ static void prompt_run_callback(ObPrompt *self, gint result)
 {
     prompt_ref(self);
     if (self->func) {
-        gboolean clean = self->func(self, result, self->data);
+        bool clean = self->func(self, result, self->data);
         if (clean && self->cleanup)
             self->cleanup(self, self->data);
     }

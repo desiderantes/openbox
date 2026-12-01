@@ -11,7 +11,7 @@
 
 typedef struct {
     gchar   *cmd;
-    gboolean sn;
+    bool sn;
     gchar   *sn_name;
     gchar   *sn_icon;
     gchar   *sn_wmclass;
@@ -21,19 +21,19 @@ typedef struct {
 
 static gpointer setup_func(xmlNodePtr node);
 static void     free_func(gpointer options);
-static gboolean run_func(ObActionsData *data, gpointer options);
+static bool run_func(ObActionsData *data, gpointer options);
 static void shutdown_func(void);
 static void client_dest(ObClient *client, gpointer data);
 
-static GSList *prompt_opts = NULL;
+static GSList *prompt_opts = nullptr;
 
 void action_execute_startup(void)
 {
     actions_register("Execute", setup_func, free_func, run_func);
     actions_set_shutdown("Execute", shutdown_func);
-    actions_set_modifies_focused_window("Execute", FALSE);
+    actions_set_modifies_focused_window("Execute", false);
 
-    client_add_destroy_notify(client_dest, NULL);
+    client_add_destroy_notify(client_dest, nullptr);
 }
 
 static void client_dest(ObClient *client, gpointer data)
@@ -43,7 +43,7 @@ static void client_dest(ObClient *client, gpointer data)
     for (it = prompt_opts; it; it = g_slist_next(it)) {
         Options *o = it->data;
         if (o->data->client == client)
-            o->data->client = NULL;
+            o->data->client = nullptr;
     }
 }
 
@@ -109,18 +109,18 @@ static Options* dup_options(Options *in, ObActionsData *data)
     o->sn_name = g_strdup(in->sn_name);
     o->sn_icon = g_strdup(in->sn_icon);
     o->sn_wmclass = g_strdup(in->sn_wmclass);
-    o->prompt = NULL;
+    o->prompt = nullptr;
     o->data = g_new(ObActionsData, 1);
     memcpy(o->data, data, sizeof(ObActionsData));
     return o;
 }
 
-static gboolean prompt_cb(ObPrompt *p, gint result, gpointer options)
+static bool prompt_cb(ObPrompt *p, gint result, gpointer options)
 {
     Options *o = options;
     if (result)
         run_func(o->data, o);
-    return TRUE; /* call the cleanup func */
+    return true; /* call the cleanup func */
 }
 
 static void prompt_cleanup(ObPrompt *p, gpointer options)
@@ -134,7 +134,7 @@ static gchar* expand_variables(gchar* cmd, ObActionsData* data)
 {
     gchar *c, *before, *expand;
 
-    expand = NULL;
+    expand = nullptr;
     before = cmd;
 
     while ((c = strchr(before, '$'))) {
@@ -216,7 +216,7 @@ static gchar* expand_variables(gchar* cmd, ObActionsData* data)
 
         /* add on the end of the string after the last replacement */
         tmp = expand;
-        expand = g_strconcat(expand, before, NULL);
+        expand = g_strconcat(expand, before, nullptr);
         g_free(tmp);
 
         /* replace the command with the expanded one */
@@ -227,14 +227,14 @@ static gchar* expand_variables(gchar* cmd, ObActionsData* data)
 }
 
 /* Always return FALSE because its not interactive */
-static gboolean run_func(ObActionsData *data, gpointer options)
+static bool run_func(ObActionsData *data, gpointer options)
 {
     GError *e;
-    gchar **argv = NULL;
+    gchar **argv = nullptr;
     gchar *cmd;
     Options *o = options;
 
-    if (!o->cmd) return FALSE;
+    if (!o->cmd) return false;
 
     if (o->prompt) {
         ObPrompt *p;
@@ -247,15 +247,15 @@ static gboolean run_func(ObActionsData *data, gpointer options)
         ocp = dup_options(options, data);
         p = prompt_new(o->prompt, _("Execute"), answers, 2, 0, 0,
                        prompt_cb, prompt_cleanup, ocp);
-        prompt_show(p, NULL, FALSE);
+        prompt_show(p, nullptr, false);
 
-        return FALSE;
+        return false;
     }
 
-    cmd = g_filename_from_utf8(o->cmd, -1, NULL, NULL, NULL);
+    cmd = g_filename_from_utf8(o->cmd, -1, nullptr, nullptr, nullptr);
     if (!cmd) {
         g_message(_("Failed to convert the path \"%s\" from utf8"), o->cmd);
-        return FALSE;
+        return false;
     }
 
     cmd = expand_variables(cmd, data);
@@ -266,14 +266,14 @@ static gboolean run_func(ObActionsData *data, gpointer options)
         data->uact != OB_USER_ACTION_KEYBOARD_KEY_NO_REPEAT)
         event_cancel_all_key_grabs();
 
-    e = NULL;
-    if (!g_shell_parse_argv(cmd, NULL, &argv, &e)) {
+    e = nullptr;
+    if (!g_shell_parse_argv(cmd, nullptr, &argv, &e)) {
         g_message("%s", e->message);
         g_error_free(e);
     }
     else {
-        gchar *program = NULL;
-        gboolean ok;
+        gchar *program = nullptr;
+        bool ok;
 
         if (o->sn) {
             program = g_path_get_basename(argv[0]);
@@ -284,11 +284,11 @@ static gboolean run_func(ObActionsData *data, gpointer options)
                                        screen_desktop);
         }
 
-        e = NULL;
-        ok = g_spawn_async(NULL, argv, NULL,
+        e = nullptr;
+        ok = g_spawn_async(nullptr, argv, nullptr,
                            G_SPAWN_SEARCH_PATH |
                            G_SPAWN_DO_NOT_REAP_CHILD,
-                           NULL, NULL, NULL, &e);
+                           nullptr, nullptr, nullptr, &e);
         if (!ok) {
             g_message("%s", e->message);
             g_error_free(e);
@@ -305,5 +305,5 @@ static gboolean run_func(ObActionsData *data, gpointer options)
 
     g_free(cmd);
 
-    return FALSE;
+    return false;
 }

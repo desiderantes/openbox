@@ -26,14 +26,14 @@
 
 #ifndef USE_LIBSN
 
-void sn_startup(gboolean reconfig) {}
-void sn_shutdown(gboolean reconfig) {}
-gboolean sn_app_starting(void) { return FALSE; }
+void sn_startup(bool reconfig) {}
+void sn_shutdown(bool reconfig) {}
+bool sn_app_starting(void) { return false; }
 Time sn_app_started(const gchar *id, const gchar *wmclass, const gchar *name)
 {
     return CurrentTime;
 }
-gboolean sn_get_desktop(gchar *id, guint *desktop) { return FALSE; }
+bool sn_get_desktop(gchar *id, guint *desktop) { return false; }
 void sn_setup_spawn_environment(const gchar *program, const gchar *name,
                                 const gchar *icon_name, const gchar *wmclass,
                                 gint desktop) {}
@@ -57,23 +57,23 @@ static SnStartupSequence* sequence_find(const gchar *id);
 static void sn_handler(const XEvent *e, gpointer data);
 static void sn_event_func(SnMonitorEvent *event, gpointer data);
 
-void sn_startup(gboolean reconfig)
+void sn_startup(bool reconfig)
 {
     if (reconfig) return;
 
-    sn_display = sn_display_new(obt_display, NULL, NULL);
+    sn_display = sn_display_new(obt_display, nullptr, nullptr);
     sn_context = sn_monitor_context_new(sn_display, ob_screen,
-                                        sn_event_func, NULL, NULL);
+                                        sn_event_func, nullptr, nullptr);
     sn_launcher = sn_launcher_context_new(sn_display, ob_screen);
 
-    obt_xqueue_add_callback(sn_handler, NULL);
+    obt_xqueue_add_callback(sn_handler, nullptr);
 }
 
-void sn_shutdown(gboolean reconfig)
+void sn_shutdown(bool reconfig)
 {
     if (reconfig) return;
 
-    obt_xqueue_remove_callback(sn_handler, NULL);
+    obt_xqueue_remove_callback(sn_handler, nullptr);
 
     g_clear_slist(&sn_waits, (GDestroyNotify)sn_startup_sequence_unref);
 
@@ -86,7 +86,7 @@ void sn_shutdown(gboolean reconfig)
 
 static SnStartupSequence* sequence_find(const gchar *id)
 {
-    SnStartupSequence*ret = NULL;
+    SnStartupSequence*ret = nullptr;
     GSList *it;
 
     for (it = sn_waits; it; it = g_slist_next(it)) {
@@ -99,9 +99,9 @@ static SnStartupSequence* sequence_find(const gchar *id)
     return ret;
 }
 
-gboolean sn_app_starting(void)
+bool sn_app_starting(void)
 {
-    return sn_waits != NULL;
+    return sn_waits != nullptr;
 }
 
 static gboolean sn_wait_timeout(gpointer data)
@@ -109,7 +109,7 @@ static gboolean sn_wait_timeout(gpointer data)
     SnStartupSequence *seq = data;
     sn_waits = g_slist_remove(sn_waits, seq);
     screen_set_root_cursor();
-    return FALSE; /* don't repeat */
+    return false; /* don't repeat */
 }
 
 static void sn_handler(const XEvent *e, gpointer data)
@@ -122,7 +122,7 @@ static void sn_handler(const XEvent *e, gpointer data)
 static void sn_event_func(SnMonitorEvent *ev, gpointer data)
 {
     SnStartupSequence *seq;
-    gboolean change = FALSE;
+    bool change = false;
 
     if (!(seq = sn_monitor_event_get_startup_sequence(ev)))
         return;
@@ -136,18 +136,18 @@ static void sn_event_func(SnMonitorEvent *ev, gpointer data)
         g_timeout_add_full(G_PRIORITY_DEFAULT,
                            20 * 1000, sn_wait_timeout, seq,
                            (GDestroyNotify)sn_startup_sequence_unref);
-        change = TRUE;
+        change = true;
         break;
     case SN_MONITOR_EVENT_CHANGED:
         /* XXX feedback changed? */
-        change = TRUE;
+        change = true;
         break;
     case SN_MONITOR_EVENT_COMPLETED:
     case SN_MONITOR_EVENT_CANCELED:
         if ((seq = sequence_find(sn_startup_sequence_get_id(seq)))) {
             sn_waits = g_slist_remove(sn_waits, seq);
             g_source_remove_by_user_data(seq);
-            change = TRUE;
+            change = true;
         }
         break;
     };
@@ -166,7 +166,7 @@ Time sn_app_started(const gchar *id, const gchar *wmclass, const gchar *name)
 
     for (it = sn_waits; it; it = g_slist_next(it)) {
         SnStartupSequence *seq = it->data;
-        gboolean found = FALSE;
+        bool found = false;
         const gchar *seqid, *seqclass, *seqbin;
         seqid = sn_startup_sequence_get_id(seq);
         seqclass = sn_startup_sequence_get_wmclass(seq);
@@ -176,7 +176,7 @@ Time sn_app_started(const gchar *id, const gchar *wmclass, const gchar *name)
             /* if the app has a startup id, then look for that for highest
                accuracy */
             if (!strcmp(seqid, id))
-                found = TRUE;
+                found = true;
         }
         else if (seqclass) {
             /* seqclass = "a string to match against the "resource name" or
@@ -203,7 +203,7 @@ Time sn_app_started(const gchar *id, const gchar *wmclass, const gchar *name)
     return t;
 }
 
-gboolean sn_get_desktop(gchar *id, guint *desktop)
+bool sn_get_desktop(gchar *id, guint *desktop)
 {
     SnStartupSequence *seq;
 
@@ -211,17 +211,17 @@ gboolean sn_get_desktop(gchar *id, guint *desktop)
         gint desk = sn_startup_sequence_get_workspace(seq);
         if (desk != -1) {
             *desktop = desk;
-            return TRUE;
+            return true;
         }
     }
-    return FALSE;
+    return false;
 }
 
 static gboolean sn_launch_wait_timeout(gpointer data)
 {
     SnLauncherContext *sn = data;
     sn_launcher_context_complete(sn);
-    return FALSE; /* don't repeat */
+    return false; /* don't repeat */
 }
 
 void sn_setup_spawn_environment(const gchar *program, const gchar *name,
@@ -256,7 +256,7 @@ void sn_setup_spawn_environment(const gchar *program, const gchar *name,
                        20 * 1000, sn_launch_wait_timeout, sn_launcher,
                        (GDestroyNotify)sn_launcher_context_unref);
 
-    g_setenv("DESKTOP_STARTUP_ID", id, TRUE);
+    g_setenv("DESKTOP_STARTUP_ID", id, true);
 
     g_free(desc);
 }

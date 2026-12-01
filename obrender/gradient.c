@@ -34,7 +34,7 @@ add_stop (cairo_pattern_t *pat, double offset, RrColor c)
 }
 
 static void
-highlight (RrSurface *s, guint32 *x, guint32 *y, gboolean raised)
+highlight (RrSurface *s, guint32 *x, guint32 *y, bool raised)
 {
     gint r, g, b;
     guint32 *up = raised ? x : y;
@@ -93,7 +93,7 @@ gradient_parentrelative (RrAppearance *a, cairo_t *cr, gint w, gint h)
         RrSurface old = a->surface;
         a->surface = a->surface.parent->surface;
         a->surface.relief = RR_RELIEF_FLAT;
-        a->surface.border = FALSE;
+        a->surface.border = false;
         a->surface.surface = old.surface;
 
         rr_render (a, cr, w, h);
@@ -257,7 +257,7 @@ rr_render (RrAppearance *a, cairo_t *cr, gint w, gint h)
 
     if (sf->relief != RR_RELIEF_FLAT) {
         cairo_surface_t *target = cairo_get_target (cr);
-        gboolean raised = (sf->relief == RR_RELIEF_RAISED);
+        bool raised = (sf->relief == RR_RELIEF_RAISED);
 
         cairo_surface_flush (target);
         guint32 *data = (guint32 *)cairo_image_surface_get_data (target);

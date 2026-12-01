@@ -35,57 +35,57 @@ typedef struct _ObtXQueueWindowMessage {
     Atom message;
 } ObtXQueueWindowMessage;
 
-typedef gboolean (*ObtXQueueMatchFunc)(XEvent *e, gpointer data);
+typedef bool (*ObtXQueueMatchFunc)(XEvent *e, gpointer data);
 
 /*! Returns TRUE if the event matches the window pointed to by @data */
-OBT_API gboolean obt_xqueue_match_window(XEvent *e, gpointer data);
+OBT_API bool obt_xqueue_match_window(XEvent *e, gpointer data);
 
 /*! Returns TRUE if the event matches the type contained in the value of @data */
-OBT_API gboolean obt_xqueue_match_type(XEvent *e, gpointer data);
+OBT_API bool obt_xqueue_match_type(XEvent *e, gpointer data);
 
 /*! Returns TRUE if the event matches the type and window in the
   ObtXQueueWindowType pointed to by @data */
-OBT_API gboolean obt_xqueue_match_window_type(XEvent *e, gpointer data);
+OBT_API bool obt_xqueue_match_window_type(XEvent *e, gpointer data);
 
 /*! Returns TRUE if a ClientMessage event matches the message and window in the
   ObtXQueueWindowMessage pointed to by @data */
-OBT_API gboolean obt_xqueue_match_window_message(XEvent *e, gpointer data);
+OBT_API bool obt_xqueue_match_window_message(XEvent *e, gpointer data);
 
 /*! Returns TRUE and passes the next event in the queue and removes it from
   the queue.  On error, returns FALSE */
-OBT_API gboolean obt_xqueue_next(XEvent *event_return);
+OBT_API bool obt_xqueue_next(XEvent *event_return);
 
 /*! Returns TRUE and passes the next event in the local queue and removes it
   from the queue.  If no event is in the local queue, it returns FALSE. */
-OBT_API gboolean obt_xqueue_next_local(XEvent *event_return);
+OBT_API bool obt_xqueue_next_local(XEvent *event_return);
 
 /*! Returns TRUE if there is anything in the local event queue, and FALSE
   otherwise. */
-OBT_API gboolean obt_xqueue_pending_local(void);
+OBT_API bool obt_xqueue_pending_local(void);
 
 /*! Returns TRUE and passes the next event in the queue, or FALSE if there
   is an error */
-OBT_API gboolean obt_xqueue_peek(XEvent *event_return);
+OBT_API bool obt_xqueue_peek(XEvent *event_return);
 
 /*! Returns TRUE and passes the next event in the queue, if there is one,
   and returns FALSE otherwise. */
-OBT_API gboolean obt_xqueue_peek_local(XEvent *event_return);
+OBT_API bool obt_xqueue_peek_local(XEvent *event_return);
 
 /*! Returns TRUE if ObtXQueueMatchFunc returns TRUE for some event in the
   current event queue or in the stream of events from the server,
   and passes the matching event without removing it from the queue.
   This blocks until an event is found or an error occurs. */
-OBT_API gboolean obt_xqueue_exists(ObtXQueueMatchFunc match, gpointer data);
+OBT_API bool obt_xqueue_exists(ObtXQueueMatchFunc match, gpointer data);
 
 /*! Returns TRUE if ObtXQueueMatchFunc returns TRUE for some event in the
   current event queue, and passes the matching event without removing it
   from the queue. */
-OBT_API gboolean obt_xqueue_exists_local(ObtXQueueMatchFunc match, gpointer data);
+OBT_API bool obt_xqueue_exists_local(ObtXQueueMatchFunc match, gpointer data);
 
 /*! Returns TRUE if ObtXQueueMatchFunc returns TRUE for some event in the
   current event queue, and passes the matching event while removing it
   from the queue. */
-OBT_API gboolean obt_xqueue_remove_local(XEvent *event_return,
+OBT_API bool obt_xqueue_remove_local(XEvent *event_return,
                                          ObtXQueueMatchFunc match, gpointer data);
 
 typedef void (*ObtXQueueFunc)(const XEvent *ev, gpointer data);

@@ -28,18 +28,18 @@
 #include <glib/gi18n.h>
 #include "obt/paths.h"
 
-gboolean config_focus_new;
-gboolean config_focus_follow;
+bool config_focus_new;
+bool config_focus_follow;
 guint    config_focus_delay;
-gboolean config_focus_raise;
-gboolean config_focus_last;
-gboolean config_focus_under_mouse;
-gboolean config_unfocus_leave;
+bool config_focus_raise;
+bool config_focus_last;
+bool config_focus_under_mouse;
+bool config_unfocus_leave;
 guint config_directional_distance_weight;
 guint config_directional_angle_weight;
 
 ObPlacePolicy  config_place_policy;
-gboolean       config_place_center;
+bool       config_place_center;
 ObPlaceMonitor config_place_monitor;
 
 guint          config_primary_monitor_index;
@@ -48,12 +48,12 @@ ObPlaceMonitor config_primary_monitor;
 StrutPartial config_margins;
 
 gchar   *config_theme;
-gboolean config_theme_keepborder;
+bool config_theme_keepborder;
 guint    config_theme_window_list_icon_size;
 
 gchar   *config_title_layout;
 
-gboolean config_animate_iconify;
+bool config_animate_iconify;
 
 RrFont *config_font_activewindow;
 RrFont *config_font_inactivewindow;
@@ -67,19 +67,19 @@ GSList *config_desktops_names;
 guint   config_screen_firstdesk;
 guint   config_desktop_popup_time;
 
-gboolean         config_resize_redraw;
+bool         config_resize_redraw;
 gint             config_resize_popup_show;
 ObResizePopupPos config_resize_popup_pos;
 GravityPoint     config_resize_popup_fixed;
 
 ObStackingLayer config_dock_layer;
-gboolean        config_dock_floating;
-gboolean        config_dock_nostrut;
+bool        config_dock_floating;
+bool        config_dock_nostrut;
 ObDirection     config_dock_pos;
 gint            config_dock_x;
 gint            config_dock_y;
 ObOrientation   config_dock_orient;
-gboolean        config_dock_hide;
+bool        config_dock_hide;
 guint           config_dock_hide_delay;
 guint           config_dock_show_delay;
 guint           config_dock_app_move_button;
@@ -87,20 +87,20 @@ guint           config_dock_app_move_modifiers;
 
 guint    config_keyboard_reset_keycode;
 guint    config_keyboard_reset_state;
-gboolean config_keyboard_rebind_on_mapping_notify;
+bool config_keyboard_rebind_on_mapping_notify;
 
 gint     config_mouse_threshold;
 gint     config_mouse_dclicktime;
 gint     config_mouse_screenedgetime;
-gboolean config_mouse_screenedgewarp;
+bool config_mouse_screenedgewarp;
 
 guint    config_menu_hide_delay;
-gboolean config_menu_middle;
+bool config_menu_middle;
 guint    config_submenu_show_delay;
 guint    config_submenu_hide_delay;
-gboolean config_menu_manage_desktops;
-gboolean config_menu_show_icons;
-gboolean config_menu_separate_iconic;
+bool config_menu_manage_desktops;
+bool config_menu_show_icons;
+bool config_menu_separate_iconic;
 
 GSList *config_menu_files;
 
@@ -134,8 +134,8 @@ ObAppSettings* config_create_app_settings(void)
 void config_app_settings_copy_non_defaults(const ObAppSettings *src,
                                            ObAppSettings *dst)
 {
-    g_assert(src != NULL);
-    g_assert(dst != NULL);
+    g_assert(src != nullptr);
+    g_assert(dst != nullptr);
 
     copy_if(type, (ObClientType)-1);
     copy_if(decor, -1);
@@ -153,7 +153,7 @@ void config_app_settings_copy_non_defaults(const ObAppSettings *src,
     copy_if(max_vert, -1);
 
     if (src->pos_given) {
-        dst->pos_given = TRUE;
+        dst->pos_given = true;
         dst->pos_force = src->pos_force;
         dst->position = src->position;
         /* monitor is copied above */
@@ -180,11 +180,11 @@ void config_parse_gravity_coord(xmlNodePtr node, GravityCoord *c)
 {
     gchar *s = obt_xml_node_string(node);
     if (!g_ascii_strcasecmp(s, "center"))
-        c->center = TRUE;
+        c->center = true;
     else {
         gchar *ps = s;
         if (s[0] == '-')
-            c->opposite = TRUE;
+            c->opposite = true;
         if (s[0] == '-' || s[0] == '+')
             ps++;
         config_parse_relative_number(ps, &c->pos, &c->denom);
@@ -213,7 +213,7 @@ static void parse_single_per_app_settings(xmlNodePtr app,
                                           ObAppSettings *settings)
 {
     xmlNodePtr n, c;
-    gboolean x_pos_given = FALSE;
+    bool x_pos_given = false;
 
     if ((n = obt_xml_find_node(app->children, "decor")))
         if (!obt_xml_node_contains(n, "default"))
@@ -227,14 +227,14 @@ static void parse_single_per_app_settings(xmlNodePtr app,
         if ((c = obt_xml_find_node(n->children, "x"))) {
             if (!obt_xml_node_contains(c, "default")) {
                 config_parse_gravity_coord(c, &settings->position.x);
-                x_pos_given = TRUE;
+                x_pos_given = true;
             }
         }
 
         if (x_pos_given && (c = obt_xml_find_node(n->children, "y"))) {
             if (!obt_xml_node_contains(c, "default")) {
                 config_parse_gravity_coord(c, &settings->position.y);
-                settings->pos_given = TRUE;
+                settings->pos_given = true;
             }
         }
 
@@ -335,11 +335,11 @@ static void parse_single_per_app_settings(xmlNodePtr app,
         if (!obt_xml_node_contains(n, "default")) {
             gchar *s = obt_xml_node_string(n);
             if (!g_ascii_strcasecmp(s, "horizontal")) {
-                settings->max_horz = TRUE;
-                settings->max_vert = FALSE;
+                settings->max_horz = true;
+                settings->max_vert = false;
             } else if (!g_ascii_strcasecmp(s, "vertical")) {
-                settings->max_horz = FALSE;
-                settings->max_vert = TRUE;
+                settings->max_horz = false;
+                settings->max_vert = true;
             } else
                 settings->max_horz = settings->max_vert =
                     obt_xml_node_bool(n);
@@ -365,10 +365,10 @@ static void parse_per_app_settings(xmlNodePtr node, gpointer d)
     for (; app; app = obt_xml_find_node(app->next, "application")) {
         ObAppSettings *settings;
 
-        gboolean name_set, class_set, role_set, title_set,
+        bool name_set, class_set, role_set, title_set,
             type_set, group_name_set, group_class_set;
-        gchar *name = NULL, *class = NULL, *role = NULL, *title = NULL,
-            *type_str = NULL, *group_name = NULL, *group_class = NULL;
+        gchar *name = nullptr, *class = nullptr, *role = nullptr, *title = nullptr,
+            *type_str = nullptr, *group_name = nullptr, *group_class = nullptr;
         ObClientType type;
 
         class_set = obt_xml_attr_string(app, "class", &class);
@@ -398,7 +398,7 @@ static void parse_per_app_settings(xmlNodePtr node, gpointer d)
             else if (!g_ascii_strcasecmp(type_str, "desktop"))
                 type = OB_CLIENT_TYPE_DESKTOP;
             else
-                type_set = FALSE; /* not valid! */
+                type_set = false; /* not valid! */
         }
 
         if (!(class_set || name_set || role_set || title_set ||
@@ -450,9 +450,9 @@ static void parse_key(xmlNodePtr node, GList *keylist)
 {
     gchar *keystring, **keys, **key;
     xmlNodePtr n;
-    gboolean is_chroot = FALSE;
-    gboolean grab = TRUE;
-    gboolean repeat = FALSE;
+    bool is_chroot = false;
+    bool grab = true;
+    bool repeat = false;
 
     if (!obt_xml_attr_string(node, "key", &keystring))
         return;
@@ -508,7 +508,7 @@ static void parse_keyboard(xmlNodePtr node, gpointer d)
 
     if ((n = obt_xml_find_node(node->children, "keybind")))
         while (n) {
-            parse_key(n, NULL);
+            parse_key(n, nullptr);
             n = obt_xml_find_node(n->next, "keybind");
         }
 
@@ -889,31 +889,31 @@ static void parse_dock(xmlNodePtr node, gpointer d)
 
     if ((n = obt_xml_find_node(node, "position"))) {
         if (obt_xml_node_contains(n, "TopLeft"))
-            config_dock_floating = FALSE,
+            config_dock_floating = false,
             config_dock_pos = OB_DIRECTION_NORTHWEST;
         else if (obt_xml_node_contains(n, "Top"))
-            config_dock_floating = FALSE,
+            config_dock_floating = false,
             config_dock_pos = OB_DIRECTION_NORTH;
         else if (obt_xml_node_contains(n, "TopRight"))
-            config_dock_floating = FALSE,
+            config_dock_floating = false,
             config_dock_pos = OB_DIRECTION_NORTHEAST;
         else if (obt_xml_node_contains(n, "Right"))
-            config_dock_floating = FALSE,
+            config_dock_floating = false,
             config_dock_pos = OB_DIRECTION_EAST;
         else if (obt_xml_node_contains(n, "BottomRight"))
-            config_dock_floating = FALSE,
+            config_dock_floating = false,
             config_dock_pos = OB_DIRECTION_SOUTHEAST;
         else if (obt_xml_node_contains(n, "Bottom"))
-            config_dock_floating = FALSE,
+            config_dock_floating = false,
             config_dock_pos = OB_DIRECTION_SOUTH;
         else if (obt_xml_node_contains(n, "BottomLeft"))
-            config_dock_floating = FALSE,
+            config_dock_floating = false,
             config_dock_pos = OB_DIRECTION_SOUTHWEST;
         else if (obt_xml_node_contains(n, "Left"))
-            config_dock_floating = FALSE,
+            config_dock_floating = false,
             config_dock_pos = OB_DIRECTION_WEST;
         else if (obt_xml_node_contains(n, "Floating"))
-            config_dock_floating = TRUE;
+            config_dock_floating = true;
     }
     if (config_dock_floating) {
         if ((n = obt_xml_find_node(node, "floatingX")))
@@ -1012,11 +1012,11 @@ static void bind_default_keyboard(void)
         { "A-Tab", "NextWindow" },
         { "S-A-Tab", "PreviousWindow" },
         { "A-F4", "Close" },
-        { NULL, NULL }
+        { nullptr, nullptr }
     };
     for (it = binds; it->key; ++it) {
-        GList *l = g_list_append(NULL, (gchar*)it->key);
-        keyboard_bind(l, actions_parse_string(it->actname), TRUE, TRUE);
+        GList *l = g_list_append(nullptr, (gchar*)it->key);
+        keyboard_bind(l, actions_parse_string(it->actname), true, true);
         g_list_free(l);
     }
 }
@@ -1080,7 +1080,7 @@ static void bind_default_mouse(void)
         { "Left", "Titlebar", OB_MOUSE_ACTION_MOTION, "Move" },
         { "A-Left", "Frame", OB_MOUSE_ACTION_MOTION, "Move" },
         { "A-Middle", "Frame", OB_MOUSE_ACTION_MOTION, "Resize" },
-        { NULL, NULL, 0, NULL }
+        { nullptr, nullptr, 0, nullptr }
     };
 
     for (it = binds; it->button; ++it)
@@ -1090,111 +1090,111 @@ static void bind_default_mouse(void)
 
 void config_startup(ObtXmlInst *i)
 {
-    config_focus_new = TRUE;
-    config_focus_follow = FALSE;
+    config_focus_new = true;
+    config_focus_follow = false;
     config_focus_delay = 0;
-    config_focus_raise = FALSE;
-    config_focus_last = TRUE;
-    config_focus_under_mouse = FALSE;
-    config_unfocus_leave = FALSE;
+    config_focus_raise = false;
+    config_focus_last = true;
+    config_focus_under_mouse = false;
+    config_unfocus_leave = false;
 
-    obt_xml_register(i, "focus", parse_focus, NULL);
+    obt_xml_register(i, "focus", parse_focus, nullptr);
 
     config_place_policy = OB_PLACE_POLICY_SMART;
-    config_place_center = TRUE;
+    config_place_center = true;
     config_place_monitor = OB_PLACE_MONITOR_PRIMARY;
 
     config_primary_monitor_index = 1;
     config_primary_monitor = OB_PLACE_MONITOR_ACTIVE;
 
-    obt_xml_register(i, "placement", parse_placement, NULL);
+    obt_xml_register(i, "placement", parse_placement, nullptr);
 
     STRUT_PARTIAL_SET(config_margins, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
-    obt_xml_register(i, "margins", parse_margins, NULL);
+    obt_xml_register(i, "margins", parse_margins, nullptr);
 
-    config_theme = NULL;
+    config_theme = nullptr;
 
-    config_animate_iconify = TRUE;
+    config_animate_iconify = true;
     config_title_layout = g_strdup("NLIMC");
-    config_theme_keepborder = TRUE;
+    config_theme_keepborder = true;
     config_theme_window_list_icon_size = 36;
 
-    config_font_activewindow = NULL;
-    config_font_inactivewindow = NULL;
-    config_font_menuitem = NULL;
-    config_font_menutitle = NULL;
-    config_font_activeosd = NULL;
-    config_font_inactiveosd = NULL;
+    config_font_activewindow = nullptr;
+    config_font_inactivewindow = nullptr;
+    config_font_menuitem = nullptr;
+    config_font_menutitle = nullptr;
+    config_font_activeosd = nullptr;
+    config_font_inactiveosd = nullptr;
 
-    obt_xml_register(i, "theme", parse_theme, NULL);
+    obt_xml_register(i, "theme", parse_theme, nullptr);
 
     config_desktops_num = 4;
     config_screen_firstdesk = 1;
-    config_desktops_names = NULL;
+    config_desktops_names = nullptr;
     config_desktop_popup_time = 875;
 
-    obt_xml_register(i, "desktops", parse_desktops, NULL);
+    obt_xml_register(i, "desktops", parse_desktops, nullptr);
 
-    config_resize_redraw = TRUE;
+    config_resize_redraw = true;
     config_resize_popup_show = 1; /* nonpixel increments */
     config_resize_popup_pos = OB_RESIZE_POS_CENTER;
-    GRAVITY_COORD_SET(config_resize_popup_fixed.x, 0, FALSE, FALSE);
-    GRAVITY_COORD_SET(config_resize_popup_fixed.y, 0, FALSE, FALSE);
+    GRAVITY_COORD_SET(config_resize_popup_fixed.x, 0, false, false);
+    GRAVITY_COORD_SET(config_resize_popup_fixed.y, 0, false, false);
 
-    obt_xml_register(i, "resize", parse_resize, NULL);
+    obt_xml_register(i, "resize", parse_resize, nullptr);
 
     config_dock_layer = OB_STACKING_LAYER_ABOVE;
     config_dock_pos = OB_DIRECTION_NORTHEAST;
-    config_dock_floating = FALSE;
-    config_dock_nostrut = FALSE;
+    config_dock_floating = false;
+    config_dock_nostrut = false;
     config_dock_x = 0;
     config_dock_y = 0;
     config_dock_orient = OB_ORIENTATION_VERT;
-    config_dock_hide = FALSE;
+    config_dock_hide = false;
     config_dock_hide_delay = 300;
     config_dock_show_delay = 300;
     config_dock_app_move_button = 2; /* middle */
     config_dock_app_move_modifiers = 0;
 
-    obt_xml_register(i, "dock", parse_dock, NULL);
+    obt_xml_register(i, "dock", parse_dock, nullptr);
 
     translate_key("C-g", &config_keyboard_reset_state,
                   &config_keyboard_reset_keycode);
-    config_keyboard_rebind_on_mapping_notify = TRUE;
+    config_keyboard_rebind_on_mapping_notify = true;
 
     bind_default_keyboard();
 
-    obt_xml_register(i, "keyboard", parse_keyboard, NULL);
+    obt_xml_register(i, "keyboard", parse_keyboard, nullptr);
 
     config_mouse_threshold = 8;
     config_mouse_dclicktime = 500;
     config_mouse_screenedgetime = 400;
-    config_mouse_screenedgewarp = FALSE;
+    config_mouse_screenedgewarp = false;
 
     bind_default_mouse();
 
-    obt_xml_register(i, "mouse", parse_mouse, NULL);
+    obt_xml_register(i, "mouse", parse_mouse, nullptr);
 
     config_resist_win = 10;
     config_resist_edge = 20;
 
-    obt_xml_register(i, "resistance", parse_resistance, NULL);
+    obt_xml_register(i, "resistance", parse_resistance, nullptr);
 
     config_menu_hide_delay = 250;
-    config_menu_middle = FALSE;
+    config_menu_middle = false;
     config_submenu_show_delay = 100;
     config_submenu_hide_delay = 400;
-    config_menu_manage_desktops = TRUE;
-    config_menu_files = NULL;
-    config_menu_show_icons = TRUE;
-    config_menu_separate_iconic = FALSE;
+    config_menu_manage_desktops = true;
+    config_menu_files = nullptr;
+    config_menu_show_icons = true;
+    config_menu_separate_iconic = false;
 
-    obt_xml_register(i, "menu", parse_menu, NULL);
+    obt_xml_register(i, "menu", parse_menu, nullptr);
 
-    config_per_app_settings = NULL;
+    config_per_app_settings = nullptr;
 
-    obt_xml_register(i, "applications", parse_per_app_settings, NULL);
+    obt_xml_register(i, "applications", parse_per_app_settings, nullptr);
 }
 
 void config_shutdown(void)

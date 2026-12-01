@@ -50,14 +50,14 @@ struct fallbacks {
 
 static ThemeDb* loaddb(const gchar *name, gchar **path);
 static void themedb_free(ThemeDb *db);
-static gboolean read_int(ThemeDb *db, const gchar *rname, gint *value);
-static gboolean read_string(ThemeDb *db, const gchar *rname, const gchar **value);
-static gboolean read_color(ThemeDb *db, const gchar *rname, RrColor *value);
-static gboolean read_mask(const RrInstance *inst, const gchar *path,
+static bool read_int(ThemeDb *db, const gchar *rname, gint *value);
+static bool read_string(ThemeDb *db, const gchar *rname, const gchar **value);
+static bool read_color(ThemeDb *db, const gchar *rname, RrColor *value);
+static bool read_mask(const RrInstance *inst, const gchar *path,
                           const gchar *maskname, RrPixmapMask **value);
-static gboolean read_appearance(ThemeDb *db,
+static bool read_appearance(ThemeDb *db,
                                 const gchar *rname, RrAppearance *value,
-                                gboolean allow_trans);
+                                bool allow_trans);
 static int parse_inline_number(const char *p);
 static guint32 *read_default_win_icon (gint *out_w, gint *out_h);
 static void set_default_appearance(RrAppearance *a);
@@ -127,40 +127,40 @@ static RrFont *get_font(RrFont *target, RrFont **default_font,
         x_var = rr_appearance_copy(x_defval); }
 
 RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
-                    gboolean allow_fallback,
+                    bool allow_fallback,
                     RrFont *active_window_font, RrFont *inactive_window_font,
                     RrFont *menu_title_font, RrFont *menu_item_font,
                     RrFont *active_osd_font, RrFont *inactive_osd_font)
 {
-    ThemeDb *db = NULL;
+    ThemeDb *db = nullptr;
     RrJustify winjust, mtitlejust;
     const gchar *str;
     RrTheme *theme;
-    RrFont *default_font = NULL;
+    RrFont *default_font = nullptr;
     gchar *path;
     gint menu_overlap = 0;
     struct fallbacks fbs;
 
     if (name) {
         db = loaddb(name, &path);
-        if (db == NULL) {
+        if (db == nullptr) {
             g_message("Unable to load the theme '%s'", name);
             if (allow_fallback)
                 g_message("Falling back to the default theme '%s'",
                           DEFAULT_THEME);
             /* fallback to the default theme */
-            name = NULL;
+            name = nullptr;
         }
     }
-    if (name == NULL) {
+    if (name == nullptr) {
         if (allow_fallback) {
             db = loaddb(DEFAULT_THEME, &path);
-            if (db == NULL) {
+            if (db == nullptr) {
                 g_message("Unable to load the theme '%s'", DEFAULT_THEME);
-                return NULL;
+                return nullptr;
             }
         } else
-            return NULL;
+            return nullptr;
     }
 
     /* initialize temp reading textures */
@@ -445,45 +445,45 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
     /* load window buttons */
 
     /* bases: unpressed, pressed, disabled */
-    READ_APPEARANCE("window.active.button.unpressed.bg", fbs.focused_unpressed, TRUE);
-    READ_APPEARANCE("window.inactive.button.unpressed.bg", fbs.unfocused_unpressed, TRUE);
-    READ_APPEARANCE("window.active.button.pressed.bg", fbs.focused_pressed, TRUE);
-    READ_APPEARANCE("window.inactive.button.pressed.bg", fbs.unfocused_pressed, TRUE);
-    READ_APPEARANCE("window.active.button.disabled.bg", fbs.focused_disabled, TRUE);
-    READ_APPEARANCE("window.inactive.button.disabled.bg", fbs.unfocused_disabled, TRUE);
+    READ_APPEARANCE("window.active.button.unpressed.bg", fbs.focused_unpressed, true);
+    READ_APPEARANCE("window.inactive.button.unpressed.bg", fbs.unfocused_unpressed, true);
+    READ_APPEARANCE("window.active.button.pressed.bg", fbs.focused_pressed, true);
+    READ_APPEARANCE("window.inactive.button.pressed.bg", fbs.unfocused_pressed, true);
+    READ_APPEARANCE("window.active.button.disabled.bg", fbs.focused_disabled, true);
+    READ_APPEARANCE("window.inactive.button.disabled.bg", fbs.unfocused_disabled, true);
 
     /* hover */
     READ_APPEARANCE_COPY("window.active.button.hover.bg",
-                         fbs.focused_hover, TRUE,
+                         fbs.focused_hover, true,
                          fbs.focused_unpressed);
     READ_APPEARANCE_COPY("window.inactive.button.hover.bg",
-                         fbs.unfocused_hover, TRUE,
+                         fbs.unfocused_hover, true,
                          fbs.unfocused_unpressed);
 
     /* toggled unpressed */
     READ_APPEARANCE_("window.active.button.toggled.unpressed.bg",
                      "window.active.button.toggled.bg",
-                     fbs.focused_unpressed_toggled, TRUE,
+                     fbs.focused_unpressed_toggled, true,
                      fbs.focused_pressed);
     READ_APPEARANCE_("window.inactive.button.toggled.unpressed.bg",
                      "window.inactive.button.toggled.bg",
-                     fbs.unfocused_unpressed_toggled, TRUE,
+                     fbs.unfocused_unpressed_toggled, true,
                      fbs.unfocused_pressed);
 
     /* toggled pressed */
     READ_APPEARANCE_COPY("window.active.button.toggled.pressed.bg",
-                         fbs.focused_pressed_toggled, TRUE,
+                         fbs.focused_pressed_toggled, true,
                          fbs.focused_pressed);
     READ_APPEARANCE_COPY("window.inactive.button.toggled.pressed.bg",
-                         fbs.unfocused_pressed_toggled, TRUE,
+                         fbs.unfocused_pressed_toggled, true,
                          fbs.unfocused_pressed);
 
     /* toggled hover */
     READ_APPEARANCE_COPY("window.active.button.toggled.hover.bg",
-                         fbs.focused_hover_toggled, TRUE,
+                         fbs.focused_hover_toggled, true,
                          fbs.focused_unpressed_toggled);
     READ_APPEARANCE_COPY("window.inactive.button.toggled.hover.bg",
-                         fbs.unfocused_hover_toggled, TRUE,
+                         fbs.unfocused_hover_toggled, true,
                          fbs.unfocused_unpressed_toggled);
 
 
@@ -501,7 +501,7 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
     {
         guchar normal_mask[] = { 0x33, 0x3f, 0x1e, 0x1e, 0x3f, 0x33 };
         read_button_styles(db, inst, path, theme, theme->btn_close, "close",
-                           &fbs, normal_mask, NULL);
+                           &fbs, normal_mask, nullptr);
     }
 
     /* all desktops button */
@@ -523,7 +523,7 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
     {
         guchar normal_mask[] = { 0x00, 0x00, 0x00, 0x00, 0x3f, 0x3f };
         read_button_styles(db, inst, path, theme, theme->btn_iconify, "iconify",
-                           &fbs, normal_mask, NULL);
+                           &fbs, normal_mask, nullptr);
     }
 
     /* submenu bullet mask */
@@ -548,44 +548,44 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
         read_default_win_icon (&theme->def_win_icon_w, &theme->def_win_icon_h);
 
     /* read the decoration textures */
-    READ_APPEARANCE("window.active.title.bg", theme->a_focused_title, FALSE);
-    READ_APPEARANCE("window.inactive.title.bg", theme->a_unfocused_title, FALSE);
-    READ_APPEARANCE("window.active.label.bg", theme->a_focused_label, TRUE);
-    READ_APPEARANCE("window.inactive.label.bg", theme->a_unfocused_label, TRUE);
-    READ_APPEARANCE("window.active.handle.bg", theme->a_focused_handle, FALSE);
-    READ_APPEARANCE("window.inactive.handle.bg",theme->a_unfocused_handle, FALSE);
-    READ_APPEARANCE("window.active.grip.bg", theme->a_focused_grip, TRUE);
-    READ_APPEARANCE("window.inactive.grip.bg", theme->a_unfocused_grip, TRUE);
-    READ_APPEARANCE("menu.items.bg", theme->a_menu, FALSE);
-    READ_APPEARANCE("menu.title.bg", theme->a_menu_title, TRUE);
-    READ_APPEARANCE("menu.items.active.bg", theme->a_menu_selected, TRUE);
+    READ_APPEARANCE("window.active.title.bg", theme->a_focused_title, false);
+    READ_APPEARANCE("window.inactive.title.bg", theme->a_unfocused_title, false);
+    READ_APPEARANCE("window.active.label.bg", theme->a_focused_label, true);
+    READ_APPEARANCE("window.inactive.label.bg", theme->a_unfocused_label, true);
+    READ_APPEARANCE("window.active.handle.bg", theme->a_focused_handle, false);
+    READ_APPEARANCE("window.inactive.handle.bg",theme->a_unfocused_handle, false);
+    READ_APPEARANCE("window.active.grip.bg", theme->a_focused_grip, true);
+    READ_APPEARANCE("window.inactive.grip.bg", theme->a_unfocused_grip, true);
+    READ_APPEARANCE("menu.items.bg", theme->a_menu, false);
+    READ_APPEARANCE("menu.title.bg", theme->a_menu_title, true);
+    READ_APPEARANCE("menu.items.active.bg", theme->a_menu_selected, true);
 
     theme->a_menu_disabled_selected =
         rr_appearance_copy(theme->a_menu_selected);
 
     /* read appearances for non-decorations (on-screen-display) */
-    if (!read_appearance (db, "osd.bg", theme->osd_bg, FALSE))
+    if (!read_appearance (db, "osd.bg", theme->osd_bg, false))
     {
         rr_appearance_free(theme->osd_bg);
         theme->osd_bg = rr_appearance_copy(theme->a_focused_title);
     }
     if (!read_appearance (db, "osd.active.label.bg",
-                         theme->osd_hilite_label, TRUE) &&
+                         theme->osd_hilite_label, true) &&
         !read_appearance (db, "osd.label.bg",
-                         theme->osd_hilite_label, TRUE))
+                         theme->osd_hilite_label, true))
     {
         rr_appearance_free(theme->osd_hilite_label);
         theme->osd_hilite_label = rr_appearance_copy(theme->a_focused_label);
     }
     if (!read_appearance (db, "osd.inactive.label.bg",
-                         theme->osd_unhilite_label, TRUE))
+                         theme->osd_unhilite_label, true))
     {
         rr_appearance_free(theme->osd_unhilite_label);
         theme->osd_unhilite_label = rr_appearance_copy(theme->a_unfocused_label);
     }
     /* osd_hilite_fg can't be parentrel */
     if (!read_appearance (db, "osd.hilight.bg",
-                         theme->osd_hilite_bg, FALSE))
+                         theme->osd_hilite_bg, false))
     {
         rr_appearance_free(theme->osd_hilite_bg);
         if (theme->a_focused_label->surface.grad != RR_SURFACE_PARENTREL)
@@ -595,7 +595,7 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
     }
     /* osd_unhilite_fg can't be parentrel either */
     if (!read_appearance (db, "osd.unhilight.bg",
-                         theme->osd_unhilite_bg, FALSE))
+                         theme->osd_unhilite_bg, false))
     {
         rr_appearance_free(theme->osd_unhilite_bg);
         if (theme->a_unfocused_label->surface.grad != RR_SURFACE_PARENTREL)
@@ -605,9 +605,9 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
     }
 
     /* osd buttons */
-    READ_APPEARANCE_COPY("osd.button.unpressed.bg", theme->osd_unpressed_button, TRUE, fbs.focused_unpressed);
-    READ_APPEARANCE_COPY_TEXTURES("osd.button.pressed.bg", theme->osd_pressed_button, TRUE, fbs.focused_pressed, 5);
-    READ_APPEARANCE_COPY_TEXTURES("osd.button.focused.bg", theme->osd_focused_button, TRUE, fbs.focused_unpressed, 5);
+    READ_APPEARANCE_COPY("osd.button.unpressed.bg", theme->osd_unpressed_button, true, fbs.focused_unpressed);
+    READ_APPEARANCE_COPY_TEXTURES("osd.button.pressed.bg", theme->osd_pressed_button, true, fbs.focused_pressed, 5);
+    READ_APPEARANCE_COPY_TEXTURES("osd.button.focused.bg", theme->osd_focused_button, true, fbs.focused_unpressed, 5);
 
     theme->a_icon->surface.grad =
         theme->a_clear->surface.grad =
@@ -1131,16 +1131,16 @@ tokenize_pattern (const gchar *pat, gsize *out_n)
     }
 
     *out_n = arr->len;
-    g_ptr_array_add (arr, NULL);
-    return (gchar **)g_ptr_array_free (arr, FALSE);
+    g_ptr_array_add (arr, nullptr);
+    return (gchar **)g_ptr_array_free (arr, false);
 }
 
 static ThemeDb *
 themedb_load_file (const gchar *filepath)
 {
-    g_autofree gchar *contents = NULL;
-    if (!g_file_get_contents (filepath, &contents, NULL, NULL)) {
-        return NULL;
+    g_autofree gchar *contents = nullptr;
+    if (!g_file_get_contents (filepath, &contents, nullptr, nullptr)) {
+        return nullptr;
     }
 
     ThemeDb *db = g_new0 (ThemeDb, 1);
@@ -1148,7 +1148,7 @@ themedb_load_file (const gchar *filepath)
     db->wildcards =
         g_ptr_array_new_with_free_func ((GDestroyNotify)theme_wildcard_free);
 
-    g_autoptr (GString) line_buf = g_string_new (NULL);
+    g_autoptr (GString) line_buf = g_string_new (nullptr);
     const gchar *p = contents;
 
     while (*p) {
@@ -1161,7 +1161,7 @@ themedb_load_file (const gchar *filepath)
             if (len > 0 && p[len - 1] == '\r') {
                 --len;
             }
-            gboolean cont = (len > 0 && p[len - 1] == '\\');
+            bool cont = (len > 0 && p[len - 1] == '\\');
             if (cont) {
                 --len;
             }
@@ -1190,7 +1190,7 @@ themedb_load_file (const gchar *filepath)
         }
 
         gchar *lkey = g_ascii_strdown (key, -1);
-        if (strchr (lkey, '*') == NULL) {
+        if (strchr (lkey, '*') == nullptr) {
             g_hash_table_replace (db->exact, lkey, g_strdup (val));
         } else {
             ThemeWildcard *w = g_new0 (ThemeWildcard, 1);
@@ -1209,25 +1209,25 @@ themedb_load_file (const gchar *filepath)
    Returns TRUE if pat[pi..] matches query[qi..], writing the highest-precedence
    left-to-right bitmask (bit 63-i = 1 for exact match at query component i,
    0 for '*' match) into *best_mask. */
-static gboolean
+static bool
 match_wildcard_rec (gchar *const *pat, gsize pn, gsize pi,
                     gchar *const *q, gsize qn, gsize qi,
-                    guint64 cur_mask, guint64 *best_mask, gboolean *found)
+                    guint64 cur_mask, guint64 *best_mask, bool *found)
 {
     while (pi < pn && qi < qn) {
         if (pat[pi][0] == '*' && pat[pi][1] == '\0') {
             /* Try consuming 0..remaining query tokens with '*' */
-            gboolean any = FALSE;
+            bool any = false;
             for (gsize skip = 0; qi + skip <= qn; ++skip) {
                 if (match_wildcard_rec (pat, pn, pi + 1, q, qn, qi + skip,
                                         cur_mask, best_mask, found)) {
-                    any = TRUE;
+                    any = true;
                 }
             }
             return any;
         }
         if (strcmp (pat[pi], q[qi]) != 0) {
-            return FALSE;
+            return false;
         }
         if (qi < 64) {
             cur_mask |= ((guint64)1 << (63 - qi));
@@ -1243,41 +1243,41 @@ match_wildcard_rec (gchar *const *pat, gsize pn, gsize pi,
     if (pi == pn && qi == qn) {
         if (!*found || cur_mask > *best_mask) {
             *best_mask = cur_mask;
-            *found = TRUE;
+            *found = true;
         }
-        return TRUE;
+        return true;
     }
-    return FALSE;
+    return false;
 }
 
 static const gchar *
 themedb_get (const ThemeDb *db, const gchar *rname)
 {
     if (!db || !rname) {
-        return NULL;
+        return nullptr;
     }
 
     g_autofree gchar *lkey = g_ascii_strdown (rname, -1);
     const gchar *exact = g_hash_table_lookup (db->exact, lkey);
-    if (exact != NULL) {
+    if (exact != nullptr) {
         return exact;
     }
 
     if (db->wildcards->len == 0) {
-        return NULL;
+        return nullptr;
     }
 
     g_auto (GStrv) q_tokens = g_strsplit (lkey, ".", -1);
     gsize qn = g_strv_length (q_tokens);
 
-    const gchar *best_val = NULL;
+    const gchar *best_val = nullptr;
     guint64 best_mask = 0;
     guint best_order = 0;
 
     for (guint i = 0; i < db->wildcards->len; ++i) {
         const ThemeWildcard *w = g_ptr_array_index (db->wildcards, i);
         guint64 mask = 0;
-        gboolean found = FALSE;
+        bool found = false;
         if (match_wildcard_rec (w->tokens, w->n_tokens, 0, q_tokens, qn, 0,
                                 0, &mask, &found) &&
             found) {
@@ -1297,11 +1297,11 @@ static ThemeDb *
 loaddb (const gchar *name, gchar **path)
 {
     GSList *it;
-    ThemeDb *db = NULL;
+    ThemeDb *db = nullptr;
     gchar *s;
 
     if (name[0] == '/') {
-        s = g_build_filename (name, "openbox-3", "themerc", NULL);
+        s = g_build_filename (name, "openbox-3", "themerc", nullptr);
         if ((db = themedb_load_file (s))) {
             *path = g_path_get_dirname (s);
         }
@@ -1311,7 +1311,7 @@ loaddb (const gchar *name, gchar **path)
 
         /* XXX backwards compatibility, remove me sometime later */
         s = g_build_filename (g_get_home_dir (), ".themes", name,
-                              "openbox-3", "themerc", NULL);
+                              "openbox-3", "themerc", nullptr);
         if ((db = themedb_load_file (s))) {
             *path = g_path_get_dirname (s);
         }
@@ -1319,7 +1319,7 @@ loaddb (const gchar *name, gchar **path)
 
         for (it = obt_paths_data_dirs (p); !db && it; it = g_slist_next (it)) {
             s = g_build_filename (it->data, "themes", name,
-                                  "openbox-3", "themerc", NULL);
+                                  "openbox-3", "themerc", nullptr);
             if ((db = themedb_load_file (s))) {
                 *path = g_path_get_dirname (s);
             }
@@ -1327,8 +1327,8 @@ loaddb (const gchar *name, gchar **path)
         }
     }
 
-    if (db == NULL) {
-        s = g_build_filename (name, "themerc", NULL);
+    if (db == nullptr) {
+        s = g_build_filename (name, "themerc", nullptr);
         if ((db = themedb_load_file (s))) {
             *path = g_path_get_dirname (s);
         }
@@ -1338,49 +1338,49 @@ loaddb (const gchar *name, gchar **path)
     return db;
 }
 
-static gboolean
+static bool
 read_int (ThemeDb *db, const gchar *rname, gint *value)
 {
     const gchar *val = themedb_get (db, rname);
-    if (val != NULL) {
+    if (val != nullptr) {
         gchar *end;
         *value = (gint)strtol (val, &end, 10);
         if (end != val) {
-            return TRUE;
+            return true;
         }
     }
-    return FALSE;
+    return false;
 }
 
-static gboolean
+static bool
 read_string (ThemeDb *db, const gchar *rname, const gchar **value)
 {
     const gchar *val = themedb_get (db, rname);
-    if (val != NULL) {
+    if (val != nullptr) {
         *value = val;
-        return TRUE;
+        return true;
     }
-    return FALSE;
+    return false;
 }
 
-static gboolean
+static bool
 read_color (ThemeDb *db, const gchar *rname, RrColor *value)
 {
     const gchar *val = themedb_get (db, rname);
-    if (val != NULL && rr_color_parse (val, value)) {
-        return TRUE;
+    if (val != nullptr && rr_color_parse (val, value)) {
+        return true;
     }
-    return FALSE;
+    return false;
 }
 
 /* Parse a standard XBM bitmap file into width, height, and packed LSB bits. */
-static gboolean
+static bool
 read_xbm_file (const gchar *filepath, gint *out_w, gint *out_h,
                guchar **out_bits)
 {
-    g_autofree gchar *contents = NULL;
-    if (!g_file_get_contents (filepath, &contents, NULL, NULL)) {
-        return FALSE;
+    g_autofree gchar *contents = nullptr;
+    if (!g_file_get_contents (filepath, &contents, nullptr, nullptr)) {
+        return false;
     }
 
     gint w = 0, h = 0;
@@ -1390,7 +1390,7 @@ read_xbm_file (const gchar *filepath, gint *out_w, gint *out_h,
         gsize len = eol ? (gsize)(eol - p) : strlen (p);
         if (g_str_has_prefix (p, "#define")) {
             g_autofree gchar *line = g_strndup (p, len);
-            gchar *tok_name = NULL;
+            gchar *tok_name = nullptr;
             gint val = 0;
             gchar *scan = line + 7;
             while (*scan && g_ascii_isspace (*scan)) {
@@ -1402,7 +1402,7 @@ read_xbm_file (const gchar *filepath, gint *out_w, gint *out_h,
             }
             if (*scan) {
                 *scan++ = '\0';
-                val = (gint)strtol (scan, NULL, 10);
+                val = (gint)strtol (scan, nullptr, 10);
                 if (g_str_has_suffix (tok_name, "_width")) {
                     w = val;
                 } else if (g_str_has_suffix (tok_name, "_height")) {
@@ -1414,18 +1414,18 @@ read_xbm_file (const gchar *filepath, gint *out_w, gint *out_h,
     }
 
     if (w <= 0 || h <= 0) {
-        return FALSE;
+        return false;
     }
 
     gsize row_bytes = ((gsize)w + 7) / 8;
     gsize total_bytes;
     if (!g_size_checked_mul (&total_bytes, row_bytes, (gsize)h)) {
-        return FALSE;
+        return false;
     }
 
     const gchar *brace = strchr (contents, '{');
     if (!brace) {
-        return FALSE;
+        return false;
     }
     p = brace + 1;
 
@@ -1438,11 +1438,11 @@ read_xbm_file (const gchar *filepath, gint *out_w, gint *out_h,
         if (*p == '}' || *p == '\0') {
             break;
         }
-        gchar *end = NULL;
+        gchar *end = nullptr;
         gulong v = strtoul (p, &end, 0);
         if (end == p) {
             g_free (bits);
-            return FALSE;
+            return false;
         }
         bits[idx++] = (guchar)(v & 0xff);
         p = end;
@@ -1450,22 +1450,22 @@ read_xbm_file (const gchar *filepath, gint *out_w, gint *out_h,
 
     if (idx < total_bytes) {
         g_free (bits);
-        return FALSE;
+        return false;
     }
 
     *out_w = w;
     *out_h = h;
     *out_bits = bits;
-    return TRUE;
+    return true;
 }
 
 /* Load a PNG or SVG button mask via gdk-pixbuf into a CAIRO_FORMAT_A8 surface */
 static RrPixmapMask *
 read_pixbuf_mask (const RrInstance *inst, const gchar *filepath)
 {
-    g_autoptr (GdkPixbuf) pb = gdk_pixbuf_new_from_file (filepath, NULL);
+    g_autoptr (GdkPixbuf) pb = gdk_pixbuf_new_from_file (filepath, nullptr);
     if (!pb) {
-        return NULL;
+        return nullptr;
     }
 
     gint w = gdk_pixbuf_get_width (pb);
@@ -1476,13 +1476,13 @@ read_pixbuf_mask (const RrInstance *inst, const gchar *filepath)
 
     if (w <= 0 || h <= 0 || (n_channels != 3 && n_channels != 4) ||
         gdk_pixbuf_get_bits_per_sample (pb) != 8) {
-        return NULL;
+        return nullptr;
     }
 
     cairo_surface_t *surf = cairo_image_surface_create (CAIRO_FORMAT_A8, w, h);
     if (cairo_surface_status (surf) != CAIRO_STATUS_SUCCESS) {
         cairo_surface_destroy (surf);
-        return NULL;
+        return nullptr;
     }
 
     guchar *dst = cairo_image_surface_get_data (surf);
@@ -1509,17 +1509,17 @@ read_pixbuf_mask (const RrInstance *inst, const gchar *filepath)
     return mask;
 }
 
-static gboolean
+static bool
 read_mask (const RrInstance *inst, const gchar *path,
            const gchar *maskname, RrPixmapMask **value)
 {
-    g_autofree gchar *s = g_build_filename (path, maskname, NULL);
+    g_autofree gchar *s = g_build_filename (path, maskname, nullptr);
     gint w, h;
-    g_autofree guchar *bits = NULL;
+    g_autofree guchar *bits = nullptr;
 
     if (read_xbm_file (s, &w, &h, &bits)) {
         *value = rr_pixmap_mask_new (inst, w, h, (const gchar *)bits);
-        return *value != NULL;
+        return *value != nullptr;
     }
 
     /* Optional SVG / PNG button mask fallback when .xbm is absent */
@@ -1528,42 +1528,42 @@ read_mask (const RrInstance *inst, const gchar *path,
         gsize base_len = strlen (maskname) - 4;
         g_autofree gchar *base = g_strndup (maskname, base_len);
         for (gsize i = 0; i < G_N_ELEMENTS (exts); ++i) {
-            g_autofree gchar *alt = g_strconcat (base, exts[i], NULL);
-            g_autofree gchar *alt_path = g_build_filename (path, alt, NULL);
+            g_autofree gchar *alt = g_strconcat (base, exts[i], nullptr);
+            g_autofree gchar *alt_path = g_build_filename (path, alt, nullptr);
             RrPixmapMask *m = read_pixbuf_mask (inst, alt_path);
             if (m) {
                 *value = m;
-                return TRUE;
+                return true;
             }
         }
     }
 
-    return FALSE;
+    return false;
 }
 
 static void
 parse_appearance (const gchar *tex_in, RrSurfaceColorType *grad,
                   RrReliefType *relief, RrBevelType *bevel,
-                  gboolean *interlaced, gboolean *border,
-                  gboolean allow_trans)
+                  bool *interlaced, bool *border,
+                  bool allow_trans)
 {
     g_autofree gchar *tex = g_ascii_strdown (tex_in, -1);
 
-    if (allow_trans && strstr(tex, "parentrelative") != NULL) {
+    if (allow_trans && strstr(tex, "parentrelative") != nullptr) {
         *grad = RR_SURFACE_PARENTREL;
     } else {
-        if (strstr(tex, "gradient") != NULL) {
-            if (strstr(tex, "crossdiagonal") != NULL)
+        if (strstr(tex, "gradient") != nullptr) {
+            if (strstr(tex, "crossdiagonal") != nullptr)
                 *grad = RR_SURFACE_CROSS_DIAGONAL;
-            else if (strstr(tex, "pyramid") != NULL)
+            else if (strstr(tex, "pyramid") != nullptr)
                 *grad = RR_SURFACE_PYRAMID;
-            else if (strstr(tex, "mirrorhorizontal") != NULL)
+            else if (strstr(tex, "mirrorhorizontal") != nullptr)
                 *grad = RR_SURFACE_MIRROR_HORIZONTAL;
-            else if (strstr(tex, "horizontal") != NULL)
+            else if (strstr(tex, "horizontal") != nullptr)
                 *grad = RR_SURFACE_HORIZONTAL;
-            else if (strstr(tex, "splitvertical") != NULL)
+            else if (strstr(tex, "splitvertical") != nullptr)
                 *grad = RR_SURFACE_SPLIT_VERTICAL;
-            else if (strstr(tex, "vertical") != NULL)
+            else if (strstr(tex, "vertical") != nullptr)
                 *grad = RR_SURFACE_VERTICAL;
             else
                 *grad = RR_SURFACE_DIAGONAL;
@@ -1572,52 +1572,52 @@ parse_appearance (const gchar *tex_in, RrSurfaceColorType *grad,
         }
     }
 
-    if (strstr(tex, "sunken") != NULL)
+    if (strstr(tex, "sunken") != nullptr)
         *relief = RR_RELIEF_SUNKEN;
-    else if (strstr(tex, "flat") != NULL)
+    else if (strstr(tex, "flat") != nullptr)
         *relief = RR_RELIEF_FLAT;
-    else if (strstr(tex, "raised") != NULL)
+    else if (strstr(tex, "raised") != nullptr)
         *relief = RR_RELIEF_RAISED;
     else
         *relief = (*grad == RR_SURFACE_PARENTREL) ?
                   RR_RELIEF_FLAT : RR_RELIEF_RAISED;
 
-    *border = FALSE;
+    *border = false;
     if (*relief == RR_RELIEF_FLAT) {
-        if (strstr(tex, "border") != NULL)
-            *border = TRUE;
+        if (strstr(tex, "border") != nullptr)
+            *border = true;
     } else {
-        if (strstr(tex, "bevel2") != NULL)
+        if (strstr(tex, "bevel2") != nullptr)
             *bevel = RR_BEVEL_2;
         else
             *bevel = RR_BEVEL_1;
     }
 
-    if (strstr(tex, "interlaced") != NULL)
-        *interlaced = TRUE;
+    if (strstr(tex, "interlaced") != nullptr)
+        *interlaced = true;
     else
-        *interlaced = FALSE;
+        *interlaced = false;
 }
 
-static gboolean
+static bool
 read_appearance (ThemeDb *db, const gchar *rname, RrAppearance *value,
-                 gboolean allow_trans)
+                 bool allow_trans)
 {
-    gboolean ret = FALSE;
+    bool ret = false;
     const gchar *val;
     gint i;
 
-    g_autofree gchar *cname = g_strconcat (rname, ".color", NULL);
-    g_autofree gchar *ctoname = g_strconcat (rname, ".colorTo", NULL);
-    g_autofree gchar *bcname = g_strconcat (rname, ".border.color", NULL);
-    g_autofree gchar *icname = g_strconcat (rname, ".interlace.color", NULL);
-    g_autofree gchar *hname = g_strconcat (rname, ".highlight", NULL);
-    g_autofree gchar *sname = g_strconcat (rname, ".shadow", NULL);
-    g_autofree gchar *csplitname = g_strconcat (rname, ".color.splitTo", NULL);
+    g_autofree gchar *cname = g_strconcat (rname, ".color", nullptr);
+    g_autofree gchar *ctoname = g_strconcat (rname, ".colorTo", nullptr);
+    g_autofree gchar *bcname = g_strconcat (rname, ".border.color", nullptr);
+    g_autofree gchar *icname = g_strconcat (rname, ".interlace.color", nullptr);
+    g_autofree gchar *hname = g_strconcat (rname, ".highlight", nullptr);
+    g_autofree gchar *sname = g_strconcat (rname, ".shadow", nullptr);
+    g_autofree gchar *csplitname = g_strconcat (rname, ".color.splitTo", nullptr);
     g_autofree gchar *ctosplitname =
-        g_strconcat (rname, ".colorTo.splitTo", NULL);
+        g_strconcat (rname, ".colorTo.splitTo", nullptr);
 
-    if ((val = themedb_get(db, rname)) != NULL) {
+    if ((val = themedb_get(db, rname)) != nullptr) {
         parse_appearance(val,
                          &value->surface.grad,
                          &value->surface.relief,
@@ -1676,7 +1676,7 @@ read_appearance (ThemeDb *db, const gchar *rname, RrAppearance *value,
             }
         }
 
-        ret = TRUE;
+        ret = true;
     }
 
     return ret;
@@ -1701,8 +1701,8 @@ static void set_default_appearance(RrAppearance *a)
     a->surface.grad = RR_SURFACE_SOLID;
     a->surface.relief = RR_RELIEF_FLAT;
     a->surface.bevel = RR_BEVEL_1;
-    a->surface.interlaced = FALSE;
-    a->surface.border = FALSE;
+    a->surface.interlaced = false;
+    a->surface.border = false;
     a->surface.primary = rr_color_rgb(0, 0, 0);
     a->surface.secondary = rr_color_rgb(0, 0, 0);
 }
@@ -1717,16 +1717,16 @@ read_default_win_icon (gint *out_w, gint *out_h)
 {
     g_autoptr (GdkPixbufLoader) loader = gdk_pixbuf_loader_new ();
     if (!gdk_pixbuf_loader_write (loader, default_win_icon_png,
-                                  sizeof (default_win_icon_png), NULL) ||
-        !gdk_pixbuf_loader_close (loader, NULL)) {
+                                  sizeof (default_win_icon_png), nullptr) ||
+        !gdk_pixbuf_loader_close (loader, nullptr)) {
         *out_w = *out_h = 0;
-        return NULL;
+        return nullptr;
     }
 
     GdkPixbuf *pb = gdk_pixbuf_loader_get_pixbuf (loader);
     if (!pb) {
         *out_w = *out_h = 0;
-        return NULL;
+        return nullptr;
     }
 
     gint w = gdk_pixbuf_get_width (pb);
@@ -1739,7 +1739,7 @@ read_default_win_icon (gint *out_w, gint *out_h)
     if (w <= 0 || h <= 0 || (n_channels != 3 && n_channels != 4) ||
         !g_size_checked_mul (&npix, (gsize)w, (gsize)h)) {
         *out_w = *out_h = 0;
-        return NULL;
+        return nullptr;
     }
 
     guint32 *im = g_new (guint32, npix);
@@ -1770,13 +1770,13 @@ static void read_button_styles(ThemeDb *db, const RrInstance *inst,
                                guchar *toggled_mask)
 {
     gchar name[128], name2[128];
-    gboolean userdef = TRUE;
+    bool userdef = true;
 
     g_snprintf(name, 128, "%s.xbm", btnname);
     if (!read_mask(inst, path, name, &btn->unpressed_mask) && normal_mask)
     {
         btn->unpressed_mask = rr_pixmap_mask_new(inst, 6, 6, (gchar*)normal_mask);
-        userdef = FALSE;
+        userdef = false;
     }
     g_snprintf(name, 128, "%s_toggled.xbm", btnname);
     if (toggled_mask && !read_mask(inst, path, name, &btn->unpressed_toggled_mask))
@@ -1806,15 +1806,15 @@ static void read_button_styles(ThemeDb *db, const RrInstance *inst,
     if (fallback) { \
         g_snprintf(name, 128, "window.active.button.%s." typedots ".bg", btnname); \
         g_snprintf(name2, 128, "window.active.button.%s.toggled.bg", btnname); \
-        READ_APPEARANCE_(name, name2, btn->a_focused_##type, TRUE, fbs->focused_##type); \
+        READ_APPEARANCE_(name, name2, btn->a_focused_##type, true, fbs->focused_##type); \
         g_snprintf(name, 128, "window.inactive.button.%s." typedots ".bg", btnname); \
         g_snprintf(name2, 128, "window.inactive.button.%s.toggled.bg", btnname); \
-        READ_APPEARANCE_(name, name2, btn->a_unfocused_##type, TRUE, fbs->unfocused_##type); \
+        READ_APPEARANCE_(name, name2, btn->a_unfocused_##type, true, fbs->unfocused_##type); \
     } else { \
         g_snprintf(name, 128, "window.active.button.%s." typedots ".bg", btnname); \
-        READ_APPEARANCE_COPY(name, btn->a_focused_##type, TRUE, fbs->focused_##type); \
+        READ_APPEARANCE_COPY(name, btn->a_focused_##type, true, fbs->focused_##type); \
         g_snprintf(name, 128, "window.inactive.button.%s." typedots ".bg", btnname); \
-        READ_APPEARANCE_COPY(name, btn->a_unfocused_##type, TRUE, fbs->unfocused_##type); \
+        READ_APPEARANCE_COPY(name, btn->a_unfocused_##type, true, fbs->unfocused_##type); \
     } \
     btn->a_unfocused_##type->texture[0].typ##e = \
       btn->a_focused_##type->texture[0].typ##e = \

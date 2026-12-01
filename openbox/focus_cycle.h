@@ -31,28 +31,28 @@ struct _ObClient;
 /*! The client which appears focused during a focus cycle operation */
 extern struct _ObClient *focus_cycle_target;
 
-void focus_cycle_startup(gboolean reconfig);
-void focus_cycle_shutdown(gboolean reconfig);
+void focus_cycle_startup(bool reconfig);
+void focus_cycle_shutdown(bool reconfig);
 
 /*! Cycle focus amongst windows. */
-struct _ObClient* focus_cycle(gboolean forward, gboolean all_desktops,
-                              gboolean nonhilite_windows,
-                              gboolean dock_windows, gboolean desktop_windows,
-                              gboolean linear, gboolean showbar,
+struct _ObClient* focus_cycle(bool forward, bool all_desktops,
+                              bool nonhilite_windows,
+                              bool dock_windows, bool desktop_windows,
+                              bool linear, bool showbar,
                               ObFocusCyclePopupMode mode,
-                              gboolean done, gboolean cancel);
+                              bool done, bool cancel);
 struct _ObClient* focus_directional_cycle(ObDirection dir,
-                                          gboolean dock_windows,
-                                          gboolean desktop_windows,
-                                          gboolean interactive,
-                                          gboolean showbar,
-                                          gboolean dialog,
-                                          gboolean done, gboolean cancel);
+                                          bool dock_windows,
+                                          bool desktop_windows,
+                                          bool interactive,
+                                          bool showbar,
+                                          bool dialog,
+                                          bool done, bool cancel);
 
 /*! Set @redraw to FALSE if there are more clients to be added/removed first */
-void focus_cycle_addremove(struct _ObClient *ifclient, gboolean redraw);
+void focus_cycle_addremove(struct _ObClient *ifclient, bool redraw);
 void focus_cycle_reorder(void);
 
-gboolean focus_cycle_valid(struct _ObClient *client);
+bool focus_cycle_valid(struct _ObClient *client);
 
 #endif

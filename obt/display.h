@@ -35,25 +35,25 @@
 
 G_BEGIN_DECLS
 
-OBT_API extern gboolean obt_display_error_occured;
+OBT_API extern bool obt_display_error_occured;
 
-OBT_API extern gboolean obt_display_extension_xkb;
+OBT_API extern bool obt_display_extension_xkb;
 OBT_API extern gint     obt_display_extension_xkb_basep;
-OBT_API extern gboolean obt_display_extension_shape;
+OBT_API extern bool obt_display_extension_shape;
 OBT_API extern gint     obt_display_extension_shape_basep;
-OBT_API extern gboolean obt_display_extension_randr;
+OBT_API extern bool obt_display_extension_randr;
 OBT_API extern gint     obt_display_extension_randr_basep;
-OBT_API extern gboolean obt_display_extension_sync;
+OBT_API extern bool obt_display_extension_sync;
 OBT_API extern gint     obt_display_extension_sync_basep;
 
 OBT_API extern Display* obt_display;
 
 /*! Open the X display.  You should call g_set_prgname() before calling this
   function for X Input Methods to work correctly. */
-OBT_API gboolean obt_display_open(const char *display_name);
+OBT_API bool obt_display_open(const char *display_name);
 OBT_API void     obt_display_close(void);
 
-OBT_API void     obt_display_ignore_errors(gboolean ignore);
+OBT_API void     obt_display_ignore_errors(bool ignore);
 
 #define  obt_root(screen) (RootWindow(obt_display, screen))
 

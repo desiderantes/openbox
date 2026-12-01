@@ -41,7 +41,7 @@ typedef struct {
 static GSList *bound_contexts[OB_FRAME_NUM_CONTEXTS];
 /* TRUE when we have a grab on the pointer and need to replay the pointer event
    to send it to other applications */
-static gboolean replay_pointer_needed;
+static bool replay_pointer_needed;
 
 /* this is the static button from mouse_event, moved here so that event.c can clear it */
 guint button;
@@ -101,7 +101,7 @@ ObFrameContext mouse_button_frame_context(ObFrameContext context,
         return x;
 }
 
-void mouse_grab_for_client(ObClient *client, gboolean grab)
+void mouse_grab_for_client(ObClient *client, bool grab)
 {
     gint i;
     GSList *it;
@@ -134,7 +134,7 @@ void mouse_grab_for_client(ObClient *client, gboolean grab)
         }
 }
 
-static void grab_all_clients(gboolean grab)
+static void grab_all_clients(bool grab)
 {
     GList *it;
 
@@ -158,7 +158,7 @@ void mouse_unbind_all(void)
             g_free(b);
         }
         g_slist_free(bound_contexts[i]);
-        bound_contexts[i] = NULL;
+        bound_contexts[i] = nullptr;
     }
 }
 
@@ -176,7 +176,7 @@ static ObUserAction mouse_action_to_user_action(ObMouseAction a)
     }
 }
 
-static gboolean fire_binding(ObMouseAction a, ObFrameContext context,
+static bool fire_binding(ObMouseAction a, ObFrameContext context,
                              ObClient *c, guint state,
                              guint button, gint x, gint y)
 {
@@ -189,11 +189,11 @@ static gboolean fire_binding(ObMouseAction a, ObFrameContext context,
             break;
     }
     /* if not bound, then nothing to do! */
-    if (it == NULL) return FALSE;
+    if (it == nullptr) return false;
 
     actions_run_acts(b->actions[a], mouse_action_to_user_action(a),
                      state, x, y, button, context, c);
-    return TRUE;
+    return true;
 }
 
 void mouse_replay_pointer(void)
@@ -201,21 +201,21 @@ void mouse_replay_pointer(void)
     if (replay_pointer_needed) {
         /* replay the pointer event before any windows move */
         XAllowEvents(obt_display, ReplayPointer, event_time());
-        replay_pointer_needed = FALSE;
+        replay_pointer_needed = false;
     }
 }
 
-gboolean mouse_event(ObClient *client, XEvent *e)
+bool mouse_event(ObClient *client, XEvent *e)
 {
     static Time ltime;
     static guint state = 0, lbutton = 0;
     static Window lwindow = None;
     static gint px, py, pwx = -1, pwy = -1, lx = -10, ly = -10;
-    gboolean used = FALSE;
+    bool used = false;
 
     ObFrameContext context;
-    gboolean click = FALSE;
-    gboolean dclick = FALSE;
+    bool click = false;
+    bool dclick = false;
 
     switch (e->type) {
     case ButtonPress:
@@ -245,7 +245,7 @@ gboolean mouse_event(ObClient *client, XEvent *e)
            the button press until after the actions when possible.)
         */
         if (CLIENT_CONTEXT(context, client))
-            replay_pointer_needed = TRUE;
+            replay_pointer_needed = true;
 
         used = fire_binding(OB_MOUSE_ACTION_PRESS, context,
                             client, e->xbutton.state,
@@ -265,6 +265,7 @@ gboolean mouse_event(ObClient *client, XEvent *e)
            way it is grabbed, so just fake one */
         if (!CLIENT_CONTEXT(context, client))
             break;
+        [[fallthrough]];
 
     case ButtonRelease:
         /* use where the press occured in the window */
@@ -281,17 +282,17 @@ gboolean mouse_event(ObClient *client, XEvent *e)
             Window wjunk;
             guint ujunk, b, w, h;
             /* this can cause errors to occur when the window closes */
-            obt_display_ignore_errors(TRUE);
+            obt_display_ignore_errors(true);
             junk1 = XGetGeometry(obt_display, e->xbutton.window,
                                  &wjunk, &junk1, &junk2, &w, &h, &b, &ujunk);
-            obt_display_ignore_errors(FALSE);
+            obt_display_ignore_errors(false);
             if (junk1) {
                 if (e->xbutton.x >= (signed)-b &&
                     e->xbutton.y >= (signed)-b &&
                     e->xbutton.x < (signed)(w+b) &&
                     e->xbutton.y < (signed)(h+b))
                 {
-                    click = TRUE;
+                    click = true;
                     /* double clicks happen if there were 2 in a row! */
                     if (lbutton == button &&
                         lwindow == e->xbutton.window &&
@@ -300,7 +301,7 @@ gboolean mouse_event(ObClient *client, XEvent *e)
                         ABS(e->xbutton.x - lx) < 8 &&
                         ABS(e->xbutton.y - ly) < 8)
                     {
-                        dclick = TRUE;
+                        dclick = true;
                         lbutton = 0;
                     } else {
                         lbutton = button;
@@ -368,7 +369,7 @@ gboolean mouse_event(ObClient *client, XEvent *e)
     return used;
 }
 
-gboolean mouse_bind(const gchar *buttonstr, ObFrameContext context,
+bool mouse_bind(const gchar *buttonstr, ObFrameContext context,
                     ObMouseAction mact, ObActionsAct *action)
 {
     guint state = 0, button = 0;
@@ -379,14 +380,14 @@ gboolean mouse_bind(const gchar *buttonstr, ObFrameContext context,
 
     if (!translate_button(buttonstr, &state, &button)) {
         g_message(_("Invalid button \"%s\" in mouse binding"), buttonstr);
-        return FALSE;
+        return false;
     }
 
     for (it = bound_contexts[context]; it; it = g_slist_next(it)) {
         b = it->data;
         if (b->state == state && b->button == button) {
             b->actions[mact] = g_slist_append(b->actions[mact], action);
-            return TRUE;
+            return true;
         }
     }
 
@@ -394,19 +395,19 @@ gboolean mouse_bind(const gchar *buttonstr, ObFrameContext context,
     b = g_new0(ObMouseBinding, 1);
     b->state = state;
     b->button = button;
-    b->actions[mact] = g_slist_append(NULL, action);
+    b->actions[mact] = g_slist_append(nullptr, action);
     bound_contexts[context] = g_slist_append(bound_contexts[context], b);
 
-    return TRUE;
+    return true;
 }
 
-void mouse_startup(gboolean reconfig)
+void mouse_startup(bool reconfig)
 {
-    grab_all_clients(TRUE);
+    grab_all_clients(true);
 }
 
-void mouse_shutdown(gboolean reconfig)
+void mouse_shutdown(bool reconfig)
 {
-    grab_all_clients(FALSE);
+    grab_all_clients(false);
     mouse_unbind_all();
 }

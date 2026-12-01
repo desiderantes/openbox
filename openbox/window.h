@@ -70,8 +70,8 @@ struct _ObPrompt;
 #define INTERNAL_AS_WINDOW(intern) ((ObWindow*)intern)
 #define PROMPT_AS_WINDOW(prompt) ((ObWindow*)prompt)
 
-void window_startup (gboolean reconfig);
-void window_shutdown(gboolean reconfig);
+void window_startup (bool reconfig);
+void window_shutdown(bool reconfig);
 
 Window          window_top  (ObWindow *self);
 ObStackingLayer window_layer(ObWindow *self);

@@ -46,7 +46,7 @@ int main(int argc, char **argv)
         Atom act_atom;
         Time timestamp;
 
-        d = XOpenDisplay(NULL);
+        d = XOpenDisplay(nullptr);
         if (!d) {
             fprintf(stderr,
                     "Unable to open the X display specified by the DISPLAY "
@@ -77,7 +77,7 @@ int main(int argc, char **argv)
             XSelectInput(d, win, PropertyChangeMask);
 
             XChangeProperty(d, win, act_atom, act_atom, 8,
-                            PropModeAppend, NULL, 0);
+                            PropModeAppend, nullptr, 0);
             XWindowEvent(d, win, PropertyChangeMask, &event);
 
             XDestroyWindow(d, win);

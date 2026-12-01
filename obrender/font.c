@@ -30,9 +30,9 @@
 static void measure_font(const RrInstance *inst, RrFont *f)
 {
     PangoFontMetrics *metrics;
-    static PangoLanguage *lang = NULL;
+    static PangoLanguage *lang = nullptr;
 
-    if (lang == NULL)
+    if (lang == nullptr)
         lang = pango_language_get_default();
 
     /* measure the ascent and descent */
@@ -47,7 +47,7 @@ void rr_font_description_from_string(RrFont *font, const gchar *description)
 {
     PangoFontDescription *desc;
     desc = pango_font_description_from_string(description);
-    pango_font_description_merge(font->font_desc, desc, TRUE);
+    pango_font_description_merge(font->font_desc, desc, true);
     pango_font_description_free(desc);
     pango_layout_set_font_description(font->layout, font->font_desc);
     measure_font(font->inst, font);
@@ -125,7 +125,7 @@ static void rr_font_free(RrFont *f)
 
 void rr_font_ref(RrFont *f)
 {
-    g_return_if_fail(f != NULL);
+    g_return_if_fail(f != nullptr);
     g_rc_box_acquire(f);
 }
 
@@ -137,36 +137,36 @@ void rr_font_close(RrFont *f)
 
 static void font_measure_full(const RrFont *f, const gchar *str,
                               gint *x, gint *y, gint shadow_x, gint shadow_y,
-                              gboolean flow, gint maxwidth)
+                              bool flow, gint maxwidth)
 {
     PangoRectangle rect;
 
     pango_layout_set_text(f->layout, str, -1);
     if (flow) {
-        pango_layout_set_single_paragraph_mode(f->layout, FALSE);
+        pango_layout_set_single_paragraph_mode(f->layout, false);
         pango_layout_set_width(f->layout, maxwidth * PANGO_SCALE);
         pango_layout_set_ellipsize(f->layout, PANGO_ELLIPSIZE_NONE);
     }
     else {
         /* single line mode */
-        pango_layout_set_single_paragraph_mode(f->layout, TRUE);
+        pango_layout_set_single_paragraph_mode(f->layout, true);
         pango_layout_set_width(f->layout, -1);
         pango_layout_set_ellipsize(f->layout, PANGO_ELLIPSIZE_MIDDLE);
     }
 
     /* pango_layout_get_pixel_extents lies! this is the right way to get the
        size of the text's area */
-    pango_layout_get_extents(f->layout, NULL, &rect);
+    pango_layout_get_extents(f->layout, nullptr, &rect);
     /* pass the logical rect as the ink rect, this is on purpose so we get the
        full area for the text */
-    pango_extents_to_pixels(&rect, NULL);
+    pango_extents_to_pixels(&rect, nullptr);
     *x = rect.width + ABS(shadow_x) + 4 /* we put a 2 px edge on each side */;
     *y = rect.height + ABS(shadow_y);
 }
 
 RrSize rr_font_measure_string(const RrFont *f, const gchar *str,
                              gint shadow_x, gint shadow_y,
-                             gboolean flow, gint maxwidth)
+                             bool flow, gint maxwidth)
 {
     RrSize size;
 
@@ -256,7 +256,7 @@ rr_font_draw (cairo_t *cr, RrTextureText *t, RrRect *area)
     pango_layout_set_ellipsize (t->font->layout, ell);
     pango_layout_set_single_paragraph_mode (t->font->layout, !t->flow);
 
-    pango_layout_get_pixel_extents (t->font->layout, NULL, &rect);
+    pango_layout_get_pixel_extents (t->font->layout, nullptr, &rect);
     mw = rect.width;
 
     switch (t->justify) {

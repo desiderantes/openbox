@@ -5,7 +5,7 @@
 static void test_empty(void)
 {
     BSEARCH_SETUP();
-    int *array = NULL;
+    int *array = nullptr;
     guint array_size = 0;
 
     /* Search in an empty array. */
@@ -248,7 +248,7 @@ static void test_missing_nonzero_start(void)
 
 int main(int argc, char **argv)
 {
-    g_test_init(&argc, &argv, NULL);
+    g_test_init(&argc, &argv, nullptr);
 
     g_test_add_func("/bsearch/empty", test_empty);
     g_test_add_func("/bsearch/single-element", test_single_element);

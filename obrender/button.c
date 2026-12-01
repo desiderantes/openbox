@@ -23,7 +23,7 @@
 
 RrButton *rr_button_new (const RrInstance *inst)
 {
-    RrButton *out = NULL;
+    RrButton *out = nullptr;
 
     /* no need to alloc colors and masks, set them null (for freeing later) */
     out = g_new0(RrButton, 1);

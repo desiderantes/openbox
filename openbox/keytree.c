@@ -30,20 +30,20 @@ void tree_destroy(KeyBindingTree *tree)
         tree_destroy(tree->next_sibling);
         c = tree->first_child;
         g_list_free_full(tree->keylist, g_free);
-        if (c == NULL)
+        if (c == nullptr)
             g_slist_free_full(tree->actions, (GDestroyNotify)actions_act_unref);
         g_free(tree);
         tree = c;
     }
 }
 
-KeyBindingTree *tree_build(GList *keylist, gboolean grab, gboolean no_repeat)
+KeyBindingTree *tree_build(GList *keylist, bool grab, bool no_repeat)
 {
     GList *it;
-    KeyBindingTree *ret = NULL, *p;
+    KeyBindingTree *ret = nullptr, *p;
 
     if (g_list_length(keylist) <= 0)
-        return NULL; /* nothing in the list.. */
+        return nullptr; /* nothing in the list.. */
 
     for (it = g_list_last(keylist); it; it = g_list_previous(it)) {
         GList *kit;
@@ -51,13 +51,13 @@ KeyBindingTree *tree_build(GList *keylist, gboolean grab, gboolean no_repeat)
         p = ret;
         ret = g_new0(KeyBindingTree, 1);
 
-        for (kit = it; kit != NULL; kit = g_list_previous(kit))
+        for (kit = it; kit != nullptr; kit = g_list_previous(kit))
             ret->keylist = g_list_prepend(ret->keylist,
                                           g_strdup(kit->data)); /* deep copy */
         ret->first_child = p;
         ret->grab = grab;
         ret->no_repeat = no_repeat;
-        if (p != NULL) p->parent = ret;
+        if (p != nullptr) p->parent = ret;
         translate_key(it->data, &ret->state, &ret->key);
     }
     return ret;
@@ -67,7 +67,7 @@ void tree_assimilate(KeyBindingTree *node)
 {
     KeyBindingTree *a, *b, *tmp, *last;
 
-    if (keyboard_firstnode == NULL) {
+    if (keyboard_firstnode == nullptr) {
         /* there are no nodes at this level yet */
         keyboard_firstnode = node;
     } else {
@@ -101,11 +101,11 @@ void tree_assimilate(KeyBindingTree *node)
     }
 }
 
-KeyBindingTree *tree_find(KeyBindingTree *search, gboolean *conflict)
+KeyBindingTree *tree_find(KeyBindingTree *search, bool *conflict)
 {
     KeyBindingTree *a, *b;
 
-    *conflict = FALSE;
+    *conflict = false;
 
     a = keyboard_firstnode;
     b = search;
@@ -116,34 +116,34 @@ KeyBindingTree *tree_find(KeyBindingTree *search, gboolean *conflict)
         if (!(a->state == b->state && a->key == b->key && b->key != 0)) {
             a = a->next_sibling;
         } else {
-            if ((a->first_child == NULL) == (b->first_child == NULL)) {
-                if (a->first_child == NULL) {
+            if ((a->first_child == nullptr) == (b->first_child == nullptr)) {
+                if (a->first_child == nullptr) {
                     /* found it! (return the actual node, not the search's) */
                     return a;
                 }
             } else {
-                *conflict = TRUE;
-                return NULL; /* the chain status' don't match (conflict!) */
+                *conflict = true;
+                return nullptr; /* the chain status' don't match (conflict!) */
             }
             b = b->first_child;
             a = a->first_child;
         }
     }
-    return NULL; /* it just isn't in here */
+    return nullptr; /* it just isn't in here */
 }
 
-gboolean tree_chroot(KeyBindingTree *tree, GList *keylist)
+bool tree_chroot(KeyBindingTree *tree, GList *keylist)
 {
     guint key, state;
     translate_key(keylist->data, &state, &key);
-    while (tree != NULL && !(tree->state == state && tree->key == key))
+    while (tree != nullptr && !(tree->state == state && tree->key == key))
         tree = tree->next_sibling;
-    if (tree != NULL) {
-        if (keylist->next == NULL) {
-            tree->chroot = TRUE;
-            return TRUE;
+    if (tree != nullptr) {
+        if (keylist->next == nullptr) {
+            tree->chroot = true;
+            return true;
         } else
             return tree_chroot(tree->first_child, keylist->next);
     }
-    return FALSE;
+    return false;
 }

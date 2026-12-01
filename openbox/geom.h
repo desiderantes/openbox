@@ -25,8 +25,8 @@
 typedef struct _GravityCoord {
     gint pos;
     gint denom;
-    gboolean center;
-    gboolean opposite;
+    bool center;
+    bool opposite;
 } GravityCoord;
 
 typedef struct _GravityPoint {

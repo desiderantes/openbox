@@ -38,7 +38,7 @@ static guint hide_timeout_id;
 
 StrutPartial dock_strut;
 
-static void dock_app_grab_button(ObDockApp *app, gboolean grab)
+static void dock_app_grab_button(ObDockApp *app, bool grab)
 {
     if (grab) {
         grab_button_full(config_dock_app_move_button,
@@ -55,7 +55,7 @@ static void dock_app_grab_button(ObDockApp *app, gboolean grab)
 static guint window_hash(Window *w) { return *w; }
 static gboolean window_comp(Window *w1, Window *w2) { return *w1 == *w2; }
 
-void dock_startup(gboolean reconfig)
+void dock_startup(bool reconfig)
 {
     XSetWindowAttributes attrib;
 
@@ -72,10 +72,10 @@ void dock_startup(gboolean reconfig)
         stacking_add(DOCK_AS_WINDOW(dock));
 
         dock_configure();
-        dock_hide(TRUE);
+        dock_hide(true);
 
         for (it = dock->dock_apps; it; it = g_list_next(it))
-            dock_app_grab_button(it->data, TRUE);
+            dock_app_grab_button(it->data, true);
         return;
     }
 
@@ -85,7 +85,7 @@ void dock_startup(gboolean reconfig)
     dock = g_new0(ObDock, 1);
     dock->obwin.type = OB_WINDOW_CLASS_DOCK;
 
-    dock->hidden = TRUE;
+    dock->hidden = true;
 
     dock->dock_map = g_hash_table_new((GHashFunc)window_hash,
                                       (GEqualFunc)window_comp);
@@ -113,7 +113,7 @@ void dock_startup(gboolean reconfig)
     stacking_add(DOCK_AS_WINDOW(dock));
 }
 
-void dock_shutdown(gboolean reconfig)
+void dock_shutdown(bool reconfig)
 {
     if (reconfig) {
         GList *it;
@@ -121,7 +121,7 @@ void dock_shutdown(gboolean reconfig)
         stacking_remove(DOCK_AS_WINDOW(dock));
 
         for (it = dock->dock_apps; it; it = g_list_next(it))
-            dock_app_grab_button(it->data, FALSE);
+            dock_app_grab_button(it->data, false);
         return;
     }
 
@@ -153,8 +153,8 @@ void dock_manage(Window icon_win, Window name_win)
         g_strfreev(data);
     }
 
-    if (app->name == NULL) app->name = g_strdup("");
-    if (app->class == NULL) app->class = g_strdup("");
+    if (app->name == nullptr) app->name = g_strdup("");
+    if (app->class == nullptr) app->class = g_strdup("");
 
     if (XGetWindowAttributes(obt_display, app->icon_win, &attrib)) {
         app->w = attrib.width;
@@ -190,23 +190,23 @@ void dock_manage(Window icon_win, Window name_win)
 
     XSelectInput(obt_display, app->icon_win, DOCKAPP_EVENT_MASK);
 
-    dock_app_grab_button(app, TRUE);
+    dock_app_grab_button(app, true);
 
     ob_debug("Managed Dock App: 0x%lx 0x%lx (%s)",
              app->icon_win, app->name_win, app->class);
 
-    grab_server(FALSE);
+    grab_server(false);
 }
 
 void dock_unmanage_all(void)
 {
     while (dock->dock_apps)
-        dock_unmanage(dock->dock_apps->data, TRUE);
+        dock_unmanage(dock->dock_apps->data, true);
 }
 
-void dock_unmanage(ObDockApp *app, gboolean reparent)
+void dock_unmanage(ObDockApp *app, bool reparent)
 {
-    dock_app_grab_button(app, FALSE);
+    dock_app_grab_button(app, false);
     XSelectInput(obt_display, app->icon_win, NoEventMask);
     /* remove the window from our save set */
     XChangeSaveSet(obt_display, app->icon_win, SetModeDelete);
@@ -564,11 +564,11 @@ void dock_app_configure(ObDockApp *app, gint w, gint h)
 
 void dock_app_drag(ObDockApp *app, XMotionEvent *e)
 {
-    ObDockApp *over = NULL;
+    ObDockApp *over = nullptr;
     GList *it;
     gint x, y;
-    gboolean after;
-    gboolean stop;
+    bool after;
+    bool stop;
 
     x = e->x_root;
     y = e->y_root;
@@ -584,17 +584,17 @@ void dock_app_drag(ObDockApp *app, XMotionEvent *e)
     y -= dock->area.y;
 
     /* which dock app are we on top of? */
-    stop = FALSE;
+    stop = false;
     for (it = dock->dock_apps; it; it = g_list_next(it)) {
         over = it->data;
         switch (config_dock_orient) {
         case OB_ORIENTATION_HORZ:
             if (x >= over->x && x < over->x + over->w)
-                stop = TRUE;
+                stop = true;
             break;
         case OB_ORIENTATION_VERT:
             if (y >= over->y && y < over->y + over->h)
-                stop = TRUE;
+                stop = true;
             break;
         }
         /* dont go to it->next! */
@@ -628,19 +628,19 @@ void dock_app_drag(ObDockApp *app, XMotionEvent *e)
 static gboolean hide_timeout(gpointer data)
 {
     /* hide */
-    dock->hidden = TRUE;
+    dock->hidden = true;
     dock_configure();
 
-    return FALSE; /* don't repeat */
+    return false; /* don't repeat */
 }
 
 static gboolean show_timeout(gpointer data)
 {
     /* show */
-    dock->hidden = FALSE;
+    dock->hidden = false;
     dock_configure();
 
-    return FALSE; /* don't repeat */
+    return false; /* don't repeat */
 }
 
 static void destroy_timeout(gpointer data)
@@ -649,7 +649,7 @@ static void destroy_timeout(gpointer data)
     *id = 0;
 }
 
-void dock_hide(gboolean hide)
+void dock_hide(bool hide)
 {
     if (!hide) {
         if (dock->hidden && config_dock_hide) {

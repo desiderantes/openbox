@@ -29,22 +29,23 @@
 #include <string.h>
 #include <unistd.h>
 
-static gboolean  enabled_types[OB_DEBUG_TYPE_NUM] = { FALSE };
-static FILE     *log_file = NULL;
-static GList    *prompt_queue = NULL;
-static gboolean  allow_prompts = TRUE;
+static bool  enabled_types[OB_DEBUG_TYPE_NUM] = {};
+static FILE *log_file = nullptr;
+static GList *prompt_queue = nullptr;
+static bool  allow_prompts = true;
 
-static const gchar *const debug_domains[OB_DEBUG_TYPE_NUM] = {
+static const gchar *const debug_domains[] = {
     [OB_DEBUG_NORMAL]   = "Openbox",
     [OB_DEBUG_FOCUS]    = "Openbox-Focus",
     [OB_DEBUG_APP_BUGS] = "Openbox-AppBugs",
     [OB_DEBUG_SM]       = "Openbox-Session",
 };
+static_assert(G_N_ELEMENTS(debug_domains) == OB_DEBUG_TYPE_NUM);
 
-static gboolean is_openbox_domain(const gchar *domain)
+static bool is_openbox_domain(const gchar *domain)
 {
     if (!domain)
-        return FALSE;
+        return false;
     return g_str_equal(domain, "ObRender") ||
            g_str_equal(domain, "Obt") ||
            g_str_equal(domain, "Openbox") ||
@@ -56,8 +57,8 @@ static GLogWriterOutput ob_log_writer(GLogLevelFlags log_level,
                                       gsize n_fields,
                                       gpointer user_data)
 {
-    const gchar *domain = NULL;
-    const gchar *message = NULL;
+    const gchar *domain = nullptr;
+    const gchar *message = nullptr;
 
     for (gsize i = 0; i < n_fields; i++) {
         if (g_str_equal(fields[i].key, "GLIB_DOMAIN"))
@@ -73,7 +74,7 @@ static GLogWriterOutput ob_log_writer(GLogLevelFlags log_level,
         !(log_level & G_LOG_LEVEL_DEBUG) &&
         ob_state() == OB_STATE_RUNNING &&
         allow_prompts &&
-        message != NULL) {
+        message != nullptr) {
         prompt_queue = g_list_prepend(prompt_queue, g_strdup(message));
         return G_LOG_WRITER_HANDLED;
     }
@@ -83,7 +84,7 @@ static GLogWriterOutput ob_log_writer(GLogLevelFlags log_level,
                     ? stderr
                     : stdout;
     g_autofree gchar *formatted =
-        g_log_writer_format_fields(log_level, fields, n_fields, FALSE);
+        g_log_writer_format_fields(log_level, fields, n_fields, false);
 
     fprintf(out, "%s\n", formatted);
     fflush(out);
@@ -99,9 +100,9 @@ void ob_debug_startup(void)
 {
     g_autoptr(ObtPaths) p = obt_paths_new();
     g_autofree gchar *dir = g_build_filename(obt_paths_cache_home(p),
-                                             "openbox", NULL);
+                                             "openbox", nullptr);
 
-    g_log_set_writer_func(ob_log_writer, NULL, NULL);
+    g_log_set_writer_func(ob_log_writer, nullptr, nullptr);
 
     /* log messages to a log file!  fancy, no? */
     if (!obt_paths_mkdir_path(dir, 0777))
@@ -110,7 +111,7 @@ void ob_debug_startup(void)
     else {
         g_autofree gchar *name = g_build_filename(obt_paths_cache_home(p),
                                                   "openbox", "openbox.log",
-                                                  NULL);
+                                                  nullptr);
         /* unlink it before opening to remove competition */
         unlink(name);
         log_file = fopen(name, "w");
@@ -123,11 +124,11 @@ void ob_debug_shutdown(void)
 
     if (log_file) {
         fclose(log_file);
-        log_file = NULL;
+        log_file = nullptr;
     }
 }
 
-void ob_debug_enable(ObDebugType type, gboolean enable)
+void ob_debug_enable(ObDebugType type, bool enable)
 {
     g_assert(type < OB_DEBUG_TYPE_NUM);
     enabled_types[type] = enable;
@@ -161,12 +162,12 @@ void ob_debug_type(ObDebugType type, const gchar *a, ...)
 void ob_debug_show_prompts(void)
 {
     if (prompt_queue) {
-        allow_prompts = FALSE; /* avoid recursive prompts */
+        allow_prompts = false; /* avoid recursive prompts */
         while (prompt_queue) {
             prompt_show_message(prompt_queue->data, "Openbox", _("Close"));
             g_free(prompt_queue->data);
             prompt_queue = g_list_delete_link(prompt_queue, prompt_queue);
         }
-        allow_prompts = TRUE;
+        allow_prompts = true;
     }
 }

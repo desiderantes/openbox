@@ -36,43 +36,43 @@ typedef enum {
     OB_CYCLE_DIRECTIONAL
 } ObCycleType;
 
-ObClient       *focus_cycle_target = NULL;
+ObClient       *focus_cycle_target = nullptr;
 static ObCycleType focus_cycle_type = OB_CYCLE_NONE;
-static gboolean focus_cycle_linear;
-static gboolean focus_cycle_iconic_windows;
-static gboolean focus_cycle_all_desktops;
-static gboolean focus_cycle_nonhilite_windows;
-static gboolean focus_cycle_dock_windows;
-static gboolean focus_cycle_desktop_windows;
+static bool focus_cycle_linear;
+static bool focus_cycle_iconic_windows;
+static bool focus_cycle_all_desktops;
+static bool focus_cycle_nonhilite_windows;
+static bool focus_cycle_dock_windows;
+static bool focus_cycle_desktop_windows;
 
 static ObClient *focus_find_directional(ObClient *c,
                                         ObDirection dir,
-                                        gboolean dock_windows,
-                                        gboolean desktop_windows);
+                                        bool dock_windows,
+                                        bool desktop_windows);
 
-void focus_cycle_startup(gboolean reconfig)
+void focus_cycle_startup(bool reconfig)
 {
     if (reconfig) return;
 }
 
-void focus_cycle_shutdown(gboolean reconfig)
+void focus_cycle_shutdown(bool reconfig)
 {
     if (reconfig) return;
 }
 
-void focus_cycle_addremove(ObClient *c, gboolean redraw)
+void focus_cycle_addremove(ObClient *c, bool redraw)
 {
     if (!focus_cycle_type)
         return;
 
     if (focus_cycle_type == OB_CYCLE_DIRECTIONAL) {
         if (c && focus_cycle_target == c) {
-            focus_directional_cycle(0, TRUE, TRUE, TRUE, TRUE,
-                                    TRUE, TRUE, TRUE);
+            focus_directional_cycle(0, true, true, true, true,
+                                    true, true, true);
         }
     }
     else if (c && redraw) {
-        gboolean v, s;
+        bool v, s;
 
         v = focus_cycle_valid(c);
         s = focus_cycle_popup_is_showing(c) || c == focus_cycle_target;
@@ -89,30 +89,30 @@ void focus_cycle_reorder()
 {
     if (focus_cycle_type == OB_CYCLE_NORMAL) {
         focus_cycle_target = focus_cycle_popup_refresh(focus_cycle_target,
-                                                       TRUE,
+                                                       true,
                                                        focus_cycle_linear);
         focus_cycle_update_indicator(focus_cycle_target);
         if (!focus_cycle_target)
-            focus_cycle(TRUE, TRUE, TRUE, TRUE, TRUE, TRUE,
-                        TRUE, OB_FOCUS_CYCLE_POPUP_MODE_NONE,
-                        TRUE, TRUE);
+            focus_cycle(true, true, true, true, true, true,
+                        true, OB_FOCUS_CYCLE_POPUP_MODE_NONE,
+                        true, true);
     }
 }
 
-ObClient* focus_cycle(gboolean forward, gboolean all_desktops,
-                      gboolean nonhilite_windows,
-                      gboolean dock_windows, gboolean desktop_windows,
-                      gboolean linear, gboolean showbar,
+ObClient* focus_cycle(bool forward, bool all_desktops,
+                      bool nonhilite_windows,
+                      bool dock_windows, bool desktop_windows,
+                      bool linear, bool showbar,
                       ObFocusCyclePopupMode mode,
-                      gboolean done, gboolean cancel)
+                      bool done, bool cancel)
 {
-    static GList *order = NULL;
+    static GList *order = nullptr;
     GList *it, *start, *list;
-    ObClient *ft = NULL;
-    ObClient *ret = NULL;
+    ObClient *ft = nullptr;
+    ObClient *ret = nullptr;
 
     if (cancel) {
-        focus_cycle_target = NULL;
+        focus_cycle_target = nullptr;
         goto done_cycle;
     } else if (done)
         goto done_cycle;
@@ -123,9 +123,9 @@ ObClient* focus_cycle(gboolean forward, gboolean all_desktops,
     if (linear) list = client_list;
     else        list = focus_order;
 
-    if (focus_cycle_target == NULL) {
+    if (focus_cycle_target == nullptr) {
         focus_cycle_linear = linear;
-        focus_cycle_iconic_windows = TRUE;
+        focus_cycle_iconic_windows = true;
         focus_cycle_all_desktops = all_desktops;
         focus_cycle_nonhilite_windows = nonhilite_windows;
         focus_cycle_dock_windows = dock_windows;
@@ -141,17 +141,17 @@ ObClient* focus_cycle(gboolean forward, gboolean all_desktops,
     do {
         if (forward) {
             it = it->next;
-            if (it == NULL) it = g_list_first(list);
+            if (it == nullptr) it = g_list_first(list);
         } else {
             it = it->prev;
-            if (it == NULL) it = g_list_last(list);
+            if (it == nullptr) it = g_list_last(list);
         }
         ft = it->data;
         if (focus_cycle_valid(ft)) {
             if (ft != focus_cycle_target) { /* prevents flicker */
                 focus_cycle_target = ft;
                 focus_cycle_type = OB_CYCLE_NORMAL;
-                focus_cycle_draw_indicator(showbar ? ft : NULL);
+                focus_cycle_draw_indicator(showbar ? ft : nullptr);
             }
             /* same arguments as focus_target_valid */
             focus_cycle_popup_show(ft, mode, focus_cycle_linear);
@@ -162,12 +162,12 @@ ObClient* focus_cycle(gboolean forward, gboolean all_desktops,
 done_cycle:
     if (done && !cancel) ret = focus_cycle_target;
 
-    focus_cycle_target = NULL;
+    focus_cycle_target = nullptr;
     focus_cycle_type = OB_CYCLE_NONE;
     g_list_free(order);
-    order = NULL;
+    order = nullptr;
 
-    focus_cycle_draw_indicator(NULL);
+    focus_cycle_draw_indicator(nullptr);
     focus_cycle_popup_hide();
 
     return ret;
@@ -175,8 +175,8 @@ done_cycle:
 
 /* this be mostly ripped from fvwm */
 static ObClient *focus_find_directional(ObClient *c, ObDirection dir,
-                                        gboolean dock_windows,
-                                        gboolean desktop_windows)
+                                        bool dock_windows,
+                                        bool desktop_windows)
 {
     gint my_cx, my_cy, his_cx, his_cy;
     gint offset = 0;
@@ -186,7 +186,7 @@ static ObClient *focus_find_directional(ObClient *c, ObDirection dir,
     GList *it;
 
     if (!client_list)
-        return NULL;
+        return nullptr;
 
     /* first, find the centre coords of the currently focused window */
     my_cx = c->frame->area.x + c->frame->area.width / 2;
@@ -269,18 +269,18 @@ static ObClient *focus_find_directional(ObClient *c, ObDirection dir,
     return best_client;
 }
 
-ObClient* focus_directional_cycle(ObDirection dir, gboolean dock_windows,
-                                  gboolean desktop_windows,
-                                  gboolean interactive,
-                                  gboolean showbar, gboolean dialog,
-                                  gboolean done, gboolean cancel)
+ObClient* focus_directional_cycle(ObDirection dir, bool dock_windows,
+                                  bool desktop_windows,
+                                  bool interactive,
+                                  bool showbar, bool dialog,
+                                  bool done, bool cancel)
 {
-    static ObClient *first = NULL;
-    ObClient *ft = NULL;
-    ObClient *ret = NULL;
+    static ObClient *first = nullptr;
+    ObClient *ft = nullptr;
+    ObClient *ret = nullptr;
 
     if (cancel) {
-        focus_cycle_target = NULL;
+        focus_cycle_target = nullptr;
         goto done_cycle;
     } else if (done && interactive)
         goto done_cycle;
@@ -288,11 +288,11 @@ ObClient* focus_directional_cycle(ObDirection dir, gboolean dock_windows,
     if (!focus_order)
         goto done_cycle;
 
-    if (focus_cycle_target == NULL) {
-        focus_cycle_linear = FALSE;
-        focus_cycle_iconic_windows = FALSE;
-        focus_cycle_all_desktops = FALSE;
-        focus_cycle_nonhilite_windows = TRUE;
+    if (focus_cycle_target == nullptr) {
+        focus_cycle_linear = false;
+        focus_cycle_iconic_windows = false;
+        focus_cycle_all_desktops = false;
+        focus_cycle_nonhilite_windows = true;
         focus_cycle_dock_windows = dock_windows;
         focus_cycle_desktop_windows = desktop_windows;
     }
@@ -319,7 +319,7 @@ ObClient* focus_directional_cycle(ObDirection dir, gboolean dock_windows,
         focus_cycle_type = OB_CYCLE_DIRECTIONAL;
         if (!interactive)
             goto done_cycle;
-        focus_cycle_draw_indicator(showbar ? ft : NULL);
+        focus_cycle_draw_indicator(showbar ? ft : nullptr);
     }
     if (focus_cycle_target && dialog)
         /* same arguments as focus_target_valid */
@@ -329,23 +329,23 @@ ObClient* focus_directional_cycle(ObDirection dir, gboolean dock_windows,
 done_cycle:
     if (done && !cancel) ret = focus_cycle_target;
 
-    first = NULL;
-    focus_cycle_target = NULL;
+    first = nullptr;
+    focus_cycle_target = nullptr;
     focus_cycle_type = OB_CYCLE_NONE;
 
-    focus_cycle_draw_indicator(NULL);
+    focus_cycle_draw_indicator(nullptr);
     focus_cycle_popup_single_hide();
 
     return ret;
 }
 
-gboolean focus_cycle_valid(struct _ObClient *client)
+bool focus_cycle_valid(struct _ObClient *client)
 {
-    return focus_valid_target(client, screen_desktop, TRUE,
+    return focus_valid_target(client, screen_desktop, true,
                               focus_cycle_iconic_windows,
                               focus_cycle_all_desktops,
                               focus_cycle_nonhilite_windows,
                               focus_cycle_dock_windows,
                               focus_cycle_desktop_windows,
-                              FALSE);
+                              false);
 }

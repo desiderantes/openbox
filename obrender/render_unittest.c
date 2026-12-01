@@ -53,7 +53,7 @@ static void test_font_and_text_render (void)
     g_autoptr (RrFont) font = rr_font_open_default (inst);
     g_assert_nonnull (font);
 
-    RrSize sz = rr_font_measure_string (font, "Openbox", 1, 1, FALSE, 0);
+    RrSize sz = rr_font_measure_string (font, "Openbox", 1, 1, false, 0);
     g_assert_cmpint (sz.width, >, 0);
     g_assert_cmpint (sz.height, >, 0);
     gint base_h = rr_font_height (font, 0);
@@ -78,7 +78,7 @@ static void test_font_and_text_render (void)
     a->texture[0].data.text.shadow_offset_y = 1;
     a->texture[0].data.text.shadow_alpha = 128;
     a->texture[0].data.text.string = "Openbox";
-    a->texture[0].data.text.shortcut = TRUE;
+    a->texture[0].data.text.shortcut = true;
     a->texture[0].data.text.shortcut_pos = 0;
 
     g_assert_true (rr_appearance_render (a, 120, 28));
@@ -88,10 +88,10 @@ static void test_font_and_text_render (void)
     const guint32 *pixels =
         (const guint32 *)cairo_image_surface_get_data (a->surface.surface);
     guint32 bg = pixels[0] & 0x00ffffffU;
-    gboolean drew_text = FALSE;
+    bool drew_text = false;
     for (gint i = 0; i < 120 * 28; ++i) {
         if ((pixels[i] & 0x00ffffffU) != bg) {
-            drew_text = TRUE;
+            drew_text = true;
             break;
         }
     }
@@ -135,15 +135,15 @@ static void test_mask_and_lineart_render (void)
 
     const guint32 *pixels =
         (const guint32 *)cairo_image_surface_get_data (a->surface.surface);
-    gboolean found_red = FALSE;
-    gboolean found_green = FALSE;
+    bool found_red = false;
+    bool found_green = false;
     for (gint i = 0; i < 16 * 16; ++i) {
         guint32 px = pixels[i] & 0x00ffffffU;
         if (px == 0x00ff0000U) {
-            found_red = TRUE;
+            found_red = true;
         }
         if (px == 0x0000ff00U) {
-            found_green = TRUE;
+            found_green = true;
         }
     }
     g_assert_true (found_red);
@@ -155,7 +155,7 @@ static void test_mask_and_lineart_render (void)
     g_assert_false (rr_appearance_render (orphan, 16, 16));
 
     /* NULL-safe button free */
-    rr_button_free (NULL);
+    rr_button_free (nullptr);
 }
 
 static void test_gradients_render (void)
@@ -190,9 +190,9 @@ static void test_gradients_render (void)
 
 static void test_image_load_png (void)
 {
-    g_autofree gchar *tmp_dir = g_dir_make_tmp ("obrender-test-XXXXXX", NULL);
+    g_autofree gchar *tmp_dir = g_dir_make_tmp ("obrender-test-XXXXXX", nullptr);
     g_assert_nonnull (tmp_dir);
-    g_autofree gchar *png_path = g_build_filename (tmp_dir, "icon.png", NULL);
+    g_autofree gchar *png_path = g_build_filename (tmp_dir, "icon.png", nullptr);
 
     cairo_surface_t *surf =
         cairo_image_surface_create (CAIRO_FORMAT_ARGB32, 8, 8);
@@ -271,9 +271,9 @@ static void test_theme_load_all (void)
 
     for (gsize i = 0; i < G_N_ELEMENTS (themes); ++i) {
         g_autofree gchar *tdir =
-            g_build_filename (THEMES_SRCDIR, themes[i], NULL);
+            g_build_filename (THEMES_SRCDIR, themes[i], nullptr);
         g_autoptr (RrTheme) theme = rr_theme_new (
-            inst, tdir, FALSE, font, font, font, font, font, font);
+            inst, tdir, false, font, font, font, font, font, font);
         g_assert_nonnull (theme);
         g_assert_nonnull (theme->def_win_icon);
         g_assert_cmpint (theme->def_win_icon_w, ==, 48);
@@ -307,12 +307,12 @@ static void test_theme_load_all (void)
 
 static void test_theme_wildcards_and_png_mask (void)
 {
-    g_autofree gchar *tmp_dir = g_dir_make_tmp ("obrender-theme-XXXXXX", NULL);
+    g_autofree gchar *tmp_dir = g_dir_make_tmp ("obrender-theme-XXXXXX", nullptr);
     g_assert_nonnull (tmp_dir);
-    g_autofree gchar *ob3_dir = g_build_filename (tmp_dir, "openbox-3", NULL);
+    g_autofree gchar *ob3_dir = g_build_filename (tmp_dir, "openbox-3", nullptr);
     g_assert_cmpint (g_mkdir_with_parents (ob3_dir, 0700), ==, 0);
 
-    g_autofree gchar *themerc_path = g_build_filename (ob3_dir, "themerc", NULL);
+    g_autofree gchar *themerc_path = g_build_filename (ob3_dir, "themerc", nullptr);
     const gchar *themerc =
         "! bang comment\n"
         "# hash comment\n"
@@ -325,10 +325,10 @@ static void test_theme_wildcards_and_png_mask (void)
         "window.active.title.bg.color: #445566\n"
         "window.active.button.unpressed.image.color: #ff0000\n"
         "border.width: 2\n";
-    g_assert_true (g_file_set_contents (themerc_path, themerc, -1, NULL));
+    g_assert_true (g_file_set_contents (themerc_path, themerc, -1, nullptr));
 
     /* Write a solid-alpha 8x8 PNG as close.png (no close.xbm) */
-    g_autofree gchar *png_path = g_build_filename (ob3_dir, "close.png", NULL);
+    g_autofree gchar *png_path = g_build_filename (ob3_dir, "close.png", nullptr);
     cairo_surface_t *surf =
         cairo_image_surface_create (CAIRO_FORMAT_ARGB32, 8, 8);
     cairo_t *cr = cairo_create (surf);
@@ -342,7 +342,7 @@ static void test_theme_wildcards_and_png_mask (void)
     g_autoptr (RrInstance) inst = rr_instance_new_headless ();
     g_autoptr (RrFont) font = rr_font_open_default (inst);
     g_autoptr (RrTheme) theme =
-        rr_theme_new (inst, tmp_dir, FALSE, font, font, font, font, font, font);
+        rr_theme_new (inst, tmp_dir, false, font, font, font, font, font, font);
     g_assert_nonnull (theme);
 
     /* Exact match beats wildcards */
@@ -380,7 +380,7 @@ static void test_theme_wildcards_and_png_mask (void)
 
 int main (int argc, char **argv)
 {
-    g_test_init (&argc, &argv, NULL);
+    g_test_init (&argc, &argv, nullptr);
 
     g_test_add_func ("/obrender/color-parse", test_color_parse);
     g_test_add_func ("/obrender/font-and-text", test_font_and_text_render);

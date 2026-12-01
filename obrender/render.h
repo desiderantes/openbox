@@ -129,8 +129,8 @@ struct _RrSurface {
     RrColor secondary;
     RrColor border_color;
     RrColor interlace_color;
-    gboolean interlaced;
-    gboolean border;
+    bool interlaced;
+    bool border;
     RrAppearance *parent;
     gint parentx;
     gint parenty;
@@ -149,10 +149,10 @@ struct _RrTextureText {
     gint shadow_offset_x;
     gint shadow_offset_y;
     RrColor shadow_color;
-    gboolean shortcut; /*!< Underline a character */
+    bool shortcut; /*!< Underline a character */
     guint shortcut_pos; /*!< Position in bytes of the character to underline */
     RrEllipsizeMode ellipsize;
-    gboolean flow; /* allow multiple lines.  must set maxwidth below */
+    bool flow; /* allow multiple lines.  must set maxwidth below */
     gint maxwidth;
     guchar shadow_alpha; /* at the bottom to improve alignment */
 };
@@ -272,8 +272,8 @@ struct _RrButton {
 #define RrDefaultFontWeight       RR_FONTWEIGHT_NORMAL
 #define RrDefaultFontSlant        RR_FONTSLANT_NORMAL
 
-RR_API RrInstance *rr_instance_new_headless (void);
-RR_API RrInstance* rr_instance_new (Display *display, gint screen);
+[[nodiscard]] RR_API RrInstance *rr_instance_new_headless (void);
+[[nodiscard]] RR_API RrInstance* rr_instance_new (Display *display, gint screen);
 RR_API void        rr_instance_free (RrInstance *inst);
 
 RR_API Display* rr_display      (const RrInstance *inst);
@@ -291,7 +291,7 @@ RR_API gint     rr_blue_shift    (const RrInstance *inst);
 
 RR_API RrColor  rr_color_rgba       (double red, double green, double blue, double alpha);
 RR_API RrColor  rr_color_rgb        (gint r, gint g, gint b);
-RR_API gboolean rr_color_parse      (const gchar *colorname, RrColor *out);
+RR_API bool rr_color_parse      (const gchar *colorname, RrColor *out);
 
 RR_API gint     rr_color_red        (RrColor c);
 RR_API gint     rr_color_green      (RrColor c);
@@ -299,32 +299,32 @@ RR_API gint     rr_color_blue       (RrColor c);
 RR_API void     rr_color_set_source (cairo_t *cr, RrColor c);
 RR_API gulong   rr_color_to_pixel   (const RrInstance *inst, RrColor c);
 
-RR_API RrAppearance *rr_appearance_new  (const RrInstance *inst, gint numtex);
-RR_API RrAppearance *rr_appearance_copy (RrAppearance *a);
+[[nodiscard]] RR_API RrAppearance *rr_appearance_new  (const RrInstance *inst, gint numtex);
+[[nodiscard]] RR_API RrAppearance *rr_appearance_copy (RrAppearance *a);
 RR_API void          rr_appearance_free (RrAppearance *a);
 RR_API void          rr_appearance_remove_textures(RrAppearance *a);
 RR_API void          rr_appearance_add_textures(RrAppearance *a, gint numtex);
 /*! Always call this when changing the type of a texture in an appearance */
 RR_API void          rr_appearance_clear_textures(RrAppearance *a);
 
-RR_API RrButton *rr_button_new (const RrInstance *inst);
+[[nodiscard]] RR_API RrButton *rr_button_new (const RrInstance *inst);
 RR_API void      rr_button_free(RrButton *b);
 
-RR_API RrFont *rr_font_open          (const RrInstance *inst, const gchar *name,
+[[nodiscard]] RR_API RrFont *rr_font_open          (const RrInstance *inst, const gchar *name,
                                     gint size, RrFontWeight weight, RrFontSlant slant);
-RR_API RrFont *rr_font_open_default   (const RrInstance *inst);
+[[nodiscard]] RR_API RrFont *rr_font_open_default   (const RrInstance *inst);
 RR_API void    rr_font_close         (RrFont *f);
 RR_API RrSize  rr_font_measure_string (const RrFont *f, const gchar *str,
                                        gint shadow_offset_x,
                                        gint shadow_offset_y,
-                                       gboolean flow, gint maxwidth);
+                                       bool flow, gint maxwidth);
 RR_API gint    rr_font_height        (const RrFont *f, gint shadow_offset_y);
 RR_API gint    rr_font_max_char_width  (const RrFont *f);
 /*! Select a font from a pango description string */
 RR_API void    rr_font_description_from_string (RrFont *font,
                                                 const gchar *description);
 
-RR_API gboolean rr_appearance_render (RrAppearance *a, gint w, gint h);
+RR_API bool rr_appearance_render (RrAppearance *a, gint w, gint h);
 /* Paint into the appearance. The old pixmap is returned (if there was one). It
    is the responsibility of the caller to call XFreePixmap on the return when
    it is non-null. */
@@ -343,7 +343,7 @@ RR_API cairo_surface_t *rr_pixmap_to_surface (const RrInstance *inst,
 /*! Create a new image cache for RrImages.
   @param max_resized_saved The number of resized copies of an image to save
 */
-RR_API RrImageCache* rr_image_cache_new(gint max_resized_saved);
+[[nodiscard]] RR_API RrImageCache* rr_image_cache_new(gint max_resized_saved);
 RR_API void          rr_image_cache_ref(RrImageCache *self);
 RR_API void          rr_image_cache_unref(RrImageCache *self);
 
@@ -357,7 +357,7 @@ RR_API void          rr_image_cache_unref(RrImageCache *self);
   @return Returns NULL if unable to load an image by the name and it is not in
     the cache already
 */
-RR_API RrImage* rr_image_new_from_name(RrImageCache *cache, const gchar *name);
+[[nodiscard]] RR_API RrImage* rr_image_new_from_name(RrImageCache *cache, const gchar *name);
 
 /*! Create a new image, or return one from the cache that matches.
   @param cache The image cache.
@@ -368,12 +368,12 @@ RR_API RrImage* rr_image_new_from_name(RrImageCache *cache, const gchar *name);
   @return Returns NULL if unable to load an image by the name and it is not in
     the cache already
 */
-RR_API RrImage *rr_image_new_from_data (RrImageCache *cache,
-                                        const guint32 *data, gint w, gint h);
+[[nodiscard]] RR_API RrImage *rr_image_new_from_data (RrImageCache *cache,
+                                                      const guint32 *data, gint w, gint h);
 RR_API void rr_image_add_from_data (RrImage *image,
                                     const guint32 *data, gint w, gint h);
-RR_API RrImage *rr_image_new_from_surface (RrImageCache *cache,
-                                           cairo_surface_t *surface);
+[[nodiscard]] RR_API RrImage *rr_image_new_from_surface (RrImageCache *cache,
+                                                         cairo_surface_t *surface);
 RR_API void rr_image_add_from_surface (RrImage *image,
                                        cairo_surface_t *surface);
 

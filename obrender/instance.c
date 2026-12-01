@@ -20,7 +20,7 @@
 #include "render.h"
 #include "instance.h"
 
-static RrInstance *definst = NULL;
+static RrInstance *definst = nullptr;
 
 static void rr_true_color_setup (RrInstance *inst);
 
@@ -64,7 +64,7 @@ RrInstance* rr_instance_new (Display *display, gint screen)
     g_critical("Unsupported visual class");
     g_object_unref(definst->pango);
     g_free(definst);
-    return definst = NULL;
+    return definst = nullptr;
 }
 
 static void rr_true_color_setup (RrInstance *inst)
@@ -108,7 +108,7 @@ static void rr_true_color_setup (RrInstance *inst)
 void rr_instance_free (RrInstance *inst)
 {
     if (inst) {
-        if (inst == definst) definst = NULL;
+        if (inst == definst) definst = nullptr;
         g_object_unref(inst->pango);
         g_free(inst);
     }

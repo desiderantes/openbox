@@ -53,7 +53,7 @@ static char* get_display_number(void)
     char *retval;
     char *p;
 
-    display_name = XDisplayName(NULL);
+    display_name = XDisplayName(nullptr);
 
     p = strchr(display_name, ':');
     if (!p)
@@ -64,7 +64,7 @@ static char* get_display_number(void)
     retval = g_strdup (p);
 
     p = strchr (retval, '.');
-    if (p != NULL)
+    if (p != nullptr)
         *p = '\0';
 
     return retval;
@@ -77,16 +77,16 @@ static char* gdm_send_protocol_msg (const char *msg)
     char    *p;
     int      len;
 
-    p = g_strconcat(msg, "\n", NULL);
+    p = g_strconcat(msg, "\n", nullptr);
     if (write (fd, p, strlen(p)) < 0) {
         g_free (p);
 
         g_warning ("Failed to send message to GDM: %s",
                    g_strerror (errno));
-        return NULL;
+        return nullptr;
     }
     g_clear_pointer(&p, g_free);
-    retval = NULL;
+    retval = nullptr;
     while ((len = read(fd, buf, sizeof(buf) - 1)) > 0) {
         buf[len] = '\0';
 
@@ -101,24 +101,24 @@ static char* gdm_send_protocol_msg (const char *msg)
 
     if (p) *p = '\0';
 
-    return retval ? g_string_free_and_steal(retval) : NULL;
+    return retval ? g_string_free_and_steal(retval) : nullptr;
 }
 
-static gboolean gdm_authenticate()
+static bool gdm_authenticate()
 {
     FILE       *f;
     Xauth      *xau;
     const char *xau_path;
     char       *display_number;
-    gboolean    retval;
+    bool    retval;
 
     if (!(xau_path = XauFileName()))
-        return FALSE;
+        return false;
 
     if (!(f = fopen(xau_path, "r")))
-        return FALSE;
+        return false;
 
-    retval = FALSE;
+    retval = false;
     display_number = get_display_number();
 
     while ((xau = XauReadAuth(f))) {
@@ -148,7 +148,7 @@ static gboolean gdm_authenticate()
         if (response && !strcmp(response, "OK")) {
             /*auth_cookie = g_strdup(buffer);*/
             g_free(response);
-            retval = TRUE;
+            retval = true;
             break;
         }
 
@@ -159,7 +159,7 @@ static gboolean gdm_authenticate()
     return retval;
 }
 
-static gboolean gdm_connect()
+static bool gdm_connect()
 {
     struct sockaddr_un  addr;
     char               *response;
@@ -170,7 +170,7 @@ static gboolean gdm_connect()
     if (fd < 0) {
         g_warning("Failed to create GDM socket: %s", g_strerror (errno));
         gdm_disconnect();
-        return FALSE;
+        return false;
     }
 
     if (g_file_test(GDM_PROTOCOL_SOCKET_PATH1, G_FILE_TEST_EXISTS))
@@ -184,7 +184,7 @@ static gboolean gdm_connect()
         g_warning("Failed to establish a connection with GDM: %s",
                   g_strerror(errno));
         gdm_disconnect();
-        return FALSE;
+        return false;
     }
 
     response = gdm_send_protocol_msg(GDM_PROTOCOL_MSG_VERSION);
@@ -193,17 +193,17 @@ static gboolean gdm_connect()
 
         g_warning("Failed to get protocol version from GDM");
         gdm_disconnect();
-        return FALSE;
+        return false;
     }
     g_free(response);
 
     if (!gdm_authenticate()) {
         g_warning("Failed to authenticate with GDM");
         gdm_disconnect();
-        return FALSE;
+        return false;
     }
 
-    return TRUE;
+    return true;
 }
 
 int main(int argc, char **argv)
@@ -254,7 +254,7 @@ int main(int argc, char **argv)
         char *d, *response;
         const char *action_string;
 
-        d = XDisplayName(NULL);
+        d = XDisplayName(nullptr);
         if (!d) {
             fprintf(stderr,
                     "Unable to find the X display specified by the DISPLAY "

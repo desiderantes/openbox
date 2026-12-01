@@ -24,17 +24,17 @@
 #include <string.h>
 
 Atom prop_atoms[OBT_PROP_NUM_ATOMS];
-gboolean prop_started = FALSE;
+bool prop_started = false;
 
 #define CREATE_NAME(var, name) (prop_atoms[OBT_PROP_##var] = \
-                                XInternAtom((obt_display), (name), FALSE))
+                                XInternAtom((obt_display), (name), false))
 #define CREATE(var) CREATE_NAME(var, #var)
 #define CREATE_(var) CREATE_NAME(var, "_" #var)
 
 void obt_prop_startup(void)
 {
     if (prop_started) return;
-    prop_started = TRUE;
+    prop_started = true;
 
     g_assert(obt_display);
 
@@ -208,19 +208,19 @@ Atom obt_prop_atom(ObtPropAtom a)
     return prop_atoms[a];
 }
 
-static gboolean get_prealloc(Window win, Atom prop, Atom type, gint size,
+static bool get_prealloc(Window win, Atom prop, Atom type, gint size,
                              guchar *data, gulong num)
 {
-    gboolean ret = FALSE;
+    bool ret = false;
     gint res;
-    guchar *xdata = NULL;
+    guchar *xdata = nullptr;
     Atom ret_type;
     gint ret_size;
     gulong ret_items, bytes_left;
     glong num32 = 32 / size * num; /* num in 32-bit elements */
 
     res = XGetWindowProperty(obt_display, win, prop, 0l, num32,
-                             FALSE, type, &ret_type, &ret_size,
+                             false, type, &ret_type, &ret_size,
                              &ret_items, &bytes_left, &xdata);
     if (res == Success && ret_items && xdata) {
         if (ret_size == size && ret_items >= num) {
@@ -239,25 +239,25 @@ static gboolean get_prealloc(Window win, Atom prop, Atom type, gint size,
                 default:
                     g_assert_not_reached(); /* unhandled size */
                 }
-            ret = TRUE;
+            ret = true;
         }
         XFree(xdata);
     }
     return ret;
 }
 
-static gboolean get_all(Window win, Atom prop, Atom type, gint size,
+static bool get_all(Window win, Atom prop, Atom type, gint size,
                         guchar **data, guint *num)
 {
-    gboolean ret = FALSE;
+    bool ret = false;
     gint res;
-    guchar *xdata = NULL;
+    guchar *xdata = nullptr;
     Atom ret_type;
     gint ret_size;
     gulong ret_items, bytes_left;
 
     res = XGetWindowProperty(obt_display, win, prop, 0l, G_MAXLONG,
-                             FALSE, type, &ret_type, &ret_size,
+                             false, type, &ret_type, &ret_size,
                              &ret_items, &bytes_left, &xdata);
     if (res == Success) {
         if (ret_size == size && ret_items > 0) {
@@ -279,7 +279,7 @@ static gboolean get_all(Window win, Atom prop, Atom type, gint size,
                     g_assert_not_reached(); /* unhandled size */
                 }
             *num = ret_items;
-            ret = TRUE;
+            ret = true;
         }
         XFree(xdata);
     }
@@ -295,13 +295,13 @@ static gboolean get_all(Window win, Atom prop, Atom type, gint size,
   @return TRUE if the text was read and validated against the @type, and FALSE
     otherwise.
 */
-static gboolean get_text_property(Window win, Atom prop,
+static bool get_text_property(Window win, Atom prop,
                                   XTextProperty *tprop, ObtPropTextType type)
 {
     if (!(XGetTextProperty(obt_display, win, tprop, prop) && tprop->nitems))
-        return FALSE;
+        return false;
     if (!type)
-        return TRUE; /* no type checking */
+        return true; /* no type checking */
     switch (type) {
     case OBT_PROP_TEXT_STRING:
     case OBT_PROP_TEXT_STRING_XPCS:
@@ -313,7 +313,7 @@ static gboolean get_text_property(Window win, Atom prop,
         return tprop->encoding == OBT_PROP_ATOM(UTF8_STRING);
     default:
         g_assert_not_reached();
-        return FALSE;
+        return false;
     }
 }
 
@@ -334,10 +334,10 @@ static void* convert_text_property(XTextProperty *tprop,
         UTF8,
         LOCALE
     } encoding;
-    const gboolean return_single = (max == 1);
-    gboolean ok = FALSE;
-    gchar **strlist = NULL;
-    gchar *single[1] = { NULL };
+    const bool return_single = (max == 1);
+    bool ok = false;
+    gchar **strlist = nullptr;
+    gchar *single[1] = { nullptr };
     gchar **retlist = single; /* single is used when max == 1 */
     gint i, n_strs;
 
@@ -371,7 +371,7 @@ static void* convert_text_property(XTextProperty *tprop,
             encoding = LATIN1;
         else
             encoding = UTF8;
-        ok = TRUE;
+        ok = true;
 
         /* First, count the number of strings. Then make a structure for them
            and copy pointers to them into it. */
@@ -397,7 +397,7 @@ static void* convert_text_property(XTextProperty *tprop,
 
     if (!(ok && retlist)) {
         if (strlist) XFreeStringList(strlist);
-        return NULL;
+        return nullptr;
     }
 
     /* convert each element in retlist to UTF-8, and replace it. */
@@ -413,9 +413,9 @@ static void* convert_text_property(XTextProperty *tprop,
                              string */
             gchar *utf; /* the string converted into utf8 */
 
-            utf = g_locale_to_utf8(retlist[i], -1, &nvalid, NULL, NULL);
+            utf = g_locale_to_utf8(retlist[i], -1, &nvalid, nullptr, nullptr);
             if (!utf)
-                utf = g_locale_to_utf8(retlist[i], nvalid, NULL, NULL, NULL);
+                utf = g_locale_to_utf8(retlist[i], nvalid, nullptr, nullptr, nullptr);
             g_assert(utf);
             retlist[i] = utf;
         }
@@ -437,7 +437,7 @@ static void* convert_text_property(XTextProperty *tprop,
                    which we must explicitly exclude, as the g_convert function
                    will happily take them.
                 */
-                const register guchar c = (guchar)*p; /* unsigned value at p */
+                const guchar c = (guchar)*p; /* unsigned value at p */
                 if ((c < 32 && c != 9 && c != 10) || (c >= 127 && c <= 160))
                     break; /* found a control character that isn't allowed */
 
@@ -445,7 +445,7 @@ static void* convert_text_property(XTextProperty *tprop,
                     break; /* absolutely no control characters are allowed */
 
                 if (type == OBT_PROP_TEXT_STRING_XPCS) {
-                    const gboolean valid = (
+                    const bool valid = (
                         (c >= 32 && c < 128) || c == 9 || c == 10);
                     if (!valid)
                         break; /* strict whitelisting for XPCS */
@@ -453,10 +453,10 @@ static void* convert_text_property(XTextProperty *tprop,
             }
             /* look for invalid latin1 characters */
             utf = g_convert(retlist[i], nvalid, "utf-8", "iso-8859-1",
-                            &nvalid, NULL, NULL);
+                            &nvalid, nullptr, nullptr);
             if (!utf)
                 utf = g_convert(retlist[i], nvalid, "utf-8", "iso-8859-1",
-                                NULL, NULL, NULL);
+                                nullptr, nullptr, nullptr);
             g_assert(utf);
             retlist[i] = utf;
         }
@@ -469,50 +469,50 @@ static void* convert_text_property(XTextProperty *tprop,
         return retlist;
 }
 
-gboolean obt_prop_get32(Window win, Atom prop, Atom type, guint32 *ret)
+bool obt_prop_get32(Window win, Atom prop, Atom type, guint32 *ret)
 {
     return get_prealloc(win, prop, type, 32, (guchar*)ret, 1);
 }
 
-gboolean obt_prop_get_array32(Window win, Atom prop, Atom type, guint32 **ret,
+bool obt_prop_get_array32(Window win, Atom prop, Atom type, guint32 **ret,
                               guint *nret)
 {
     return get_all(win, prop, type, 32, (guchar**)ret, nret);
 }
 
-gboolean obt_prop_get_text(Window win, Atom prop, ObtPropTextType type,
+bool obt_prop_get_text(Window win, Atom prop, ObtPropTextType type,
                            gchar **ret_string)
 {
     XTextProperty tprop;
     gchar *str;
-    gboolean ret = FALSE;
+    bool ret = false;
 
     if (get_text_property(win, prop, &tprop, type)) {
         str = (gchar*)convert_text_property(&tprop, type, 1);
 
         if (str) {
             *ret_string = str;
-            ret = TRUE;
+            ret = true;
         }
     }
     XFree(tprop.value);
     return ret;
 }
 
-gboolean obt_prop_get_array_text(Window win, Atom prop,
+bool obt_prop_get_array_text(Window win, Atom prop,
                                  ObtPropTextType type,
                                  gchar ***ret_strings)
 {
     XTextProperty tprop;
     gchar **strs;
-    gboolean ret = FALSE;
+    bool ret = false;
 
     if (get_text_property(win, prop, &tprop, type)) {
         strs = (gchar**)convert_text_property(&tprop, type, -1);
 
         if (strs) {
             *ret_strings = strs;
-            ret = TRUE;
+            ret = true;
         }
     }
     XFree(tprop.value);
@@ -550,7 +550,7 @@ void obt_prop_set_array_text(Window win, Atom prop, const gchar *const *strs)
     }
     XChangeProperty(obt_display, win, prop, OBT_PROP_ATOM(UTF8_STRING), 8,
                     PropModeReplace, (guchar*)str->str, str->len);
-    g_string_free(str, TRUE);
+    g_string_free(str, true);
 }
 
 void obt_prop_erase(Window win, Atom prop)
@@ -582,5 +582,5 @@ void obt_prop_message_to(Window to, Window about,
     ce.xclient.data.l[2] = data2;
     ce.xclient.data.l[3] = data3;
     ce.xclient.data.l[4] = data4;
-    XSendEvent(obt_display, to, FALSE, mask, &ce);
+    XSendEvent(obt_display, to, false, mask, &ce);
 }

@@ -31,8 +31,8 @@ struct _ObClient;
 /*! The last user-interaction time, as given by the clients */
 extern Time event_last_user_time;
 
-void event_startup(gboolean reconfig);
-void event_shutdown(gboolean reconfig);
+void event_startup(bool reconfig);
+void event_shutdown(bool reconfig);
 
 /*! Make as if the mouse just entered the client, use only when using focus
     follows mouse */
@@ -62,7 +62,7 @@ void event_halt_focus_delay(void);
 
 /*! Compare t1 and t2, taking into account wraparound. True if t1
     comes at the same time or later than t2. */
-gboolean event_time_after(guint32 t1, guint32 t2);
+bool event_time_after(guint32 t1, guint32 t2);
 
 /*! Time at which the current event occured.  If this is not known, this
   is a time at or after it, but at or before any other events we will process

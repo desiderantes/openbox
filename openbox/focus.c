@@ -36,10 +36,10 @@
 
 #define FOCUS_INDICATOR_WIDTH 6
 
-ObClient *focus_client = NULL;
-GList *focus_order = NULL;
+ObClient *focus_client = nullptr;
+GList *focus_order = nullptr;
 
-void focus_startup(gboolean reconfig)
+void focus_startup(bool reconfig)
 {
     if (reconfig) return;
 
@@ -47,7 +47,7 @@ void focus_startup(gboolean reconfig)
     focus_nothing();
 }
 
-void focus_shutdown(gboolean reconfig)
+void focus_shutdown(bool reconfig)
 {
     if (reconfig) return;
 
@@ -80,16 +80,16 @@ void focus_set_client(ObClient *client)
         return;
 
     /* uninstall the old colormap, and install the new one */
-    screen_install_colormap(focus_client, FALSE);
-    screen_install_colormap(client, TRUE);
+    screen_install_colormap(focus_client, false);
+    screen_install_colormap(client, true);
 
     focus_client = client;
 
-    if (client != NULL) {
+    if (client != nullptr) {
         /* move to the top of the list */
         push_to_top(client);
         /* remove hiliting from the window when it gets focused */
-        client_hilite(client, FALSE);
+        client_hilite(client, false);
 
         /* make sure the focus cycle popup shows things in the right order */
         focus_cycle_reorder();
@@ -106,9 +106,9 @@ void focus_set_client(ObClient *client)
     event_reset_user_time();
 }
 
-static ObClient* focus_fallback_target(gboolean allow_refocus,
-                                       gboolean allow_pointer,
-                                       gboolean allow_omnipresent,
+static ObClient* focus_fallback_target(bool allow_refocus,
+                                       bool allow_pointer,
+                                       bool allow_omnipresent,
                                        ObClient *old)
 {
     GList *it;
@@ -137,8 +137,8 @@ static ObClient* focus_fallback_target(gboolean allow_refocus,
         */
         if ((allow_omnipresent || c->desktop == screen_desktop) &&
             focus_valid_target(c, screen_desktop,
-                               TRUE, FALSE, FALSE, TRUE, FALSE, FALSE,
-                               FALSE) &&
+                               true, false, false, true, false, false,
+                               false) &&
             !c->shaded &&
             (allow_refocus || client_focus_target(c) != old) &&
             client_focus(c))
@@ -159,7 +159,7 @@ static ObClient* focus_fallback_target(gboolean allow_refocus,
            backup fallback though)
         */
         if (focus_valid_target(c, screen_desktop,
-                               TRUE, FALSE, FALSE, TRUE, FALSE, TRUE, FALSE) &&
+                               true, false, false, true, false, true, false) &&
             (allow_refocus || client_focus_target(c) != old) &&
             client_focus(c))
         {
@@ -168,11 +168,11 @@ static ObClient* focus_fallback_target(gboolean allow_refocus,
         }
     }
 
-    return NULL;
+    return nullptr;
 }
 
-ObClient* focus_fallback(gboolean allow_refocus, gboolean allow_pointer,
-                         gboolean allow_omnipresent, gboolean focus_lost)
+ObClient* focus_fallback(bool allow_refocus, bool allow_pointer,
+                         bool allow_omnipresent, bool focus_lost)
 {
     ObClient *new;
     ObClient *old = focus_client;
@@ -194,7 +194,7 @@ ObClient* focus_fallback(gboolean allow_refocus, gboolean allow_pointer,
 void focus_nothing(void)
 {
     /* nothing is focused, update the colormap and _the root property_ */
-    focus_set_client(NULL);
+    focus_set_client(nullptr);
 
     /* when nothing will be focused, send focus to the backup target */
     XSetInputFocus(obt_display, screen_support_win, RevertToPointerRoot,
@@ -215,14 +215,14 @@ void focus_order_add_new(ObClient *c)
             focus_order = g_list_insert(focus_order, c, 1);
     }
 
-    focus_cycle_addremove(c, TRUE);
+    focus_cycle_addremove(c, true);
 }
 
 void focus_order_remove(ObClient *c)
 {
     focus_order = g_list_remove(focus_order, c);
 
-    focus_cycle_addremove(c, TRUE);
+    focus_cycle_addremove(c, true);
 }
 
 void focus_order_like_new(struct _ObClient *c)
@@ -273,52 +273,52 @@ ObClient *focus_order_find_first(guint desktop)
         if (c->desktop == desktop || c->desktop == DESKTOP_ALL)
             return c;
     }
-    return NULL;
+    return nullptr;
 }
 
 /*! Returns if a focus target has valid group siblings that can be cycled
   to in its place */
-static gboolean focus_target_has_siblings(ObClient *ft,
-                                          gboolean iconic_windows,
-                                          gboolean all_desktops)
+static bool focus_target_has_siblings(ObClient *ft,
+                                          bool iconic_windows,
+                                          bool all_desktops)
 
 {
     GSList *it;
 
-    if (!ft->group) return FALSE;
+    if (!ft->group) return false;
 
     for (it = ft->group->members; it; it = g_slist_next(it)) {
         ObClient *c = it->data;
         /* check that it's not a helper window to avoid infinite recursion */
         if (c != ft && c->type == OB_CLIENT_TYPE_NORMAL &&
             focus_valid_target(c, screen_desktop,
-                               TRUE, iconic_windows, all_desktops,
-                               TRUE, FALSE, FALSE, FALSE))
+                               true, iconic_windows, all_desktops,
+                               true, false, false, false))
         {
-            return TRUE;
+            return true;
         }
     }
-    return FALSE;
+    return false;
 }
 
-gboolean focus_valid_target(ObClient *ft,
+bool focus_valid_target(ObClient *ft,
                             guint    desktop,
-                            gboolean helper_windows,
-                            gboolean iconic_windows,
-                            gboolean all_desktops,
-                            gboolean nonhilite_windows,
-                            gboolean dock_windows,
-                            gboolean desktop_windows,
-                            gboolean user_request)
+                            bool helper_windows,
+                            bool iconic_windows,
+                            bool all_desktops,
+                            bool nonhilite_windows,
+                            bool dock_windows,
+                            bool desktop_windows,
+                            bool user_request)
 {
     /* NOTE: if any of these things change on a client, then they should call
        focus_cycle_addremove() to make sure the client is not shown/hidden
        when it should not be */
 
-    gboolean ok = FALSE;
+    bool ok = false;
 
     /* see if the window is still managed or is going away */
-    if (!ft->managed) return FALSE;
+    if (!ft->managed) return false;
 
     /* it's on this desktop unless you want all desktops.
 
@@ -376,13 +376,13 @@ gboolean focus_valid_target(ObClient *ft,
         ObClient *cft = client_focus_target(ft);
         ok = ok && (ft == cft || !focus_valid_target(cft,
                                                      screen_desktop,
-                                                     TRUE,
+                                                     true,
                                                      iconic_windows,
                                                      all_desktops,
                                                      nonhilite_windows,
                                                      dock_windows,
                                                      desktop_windows,
-                                                     FALSE));
+                                                     false));
     }
 
     return ok;

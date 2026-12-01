@@ -41,7 +41,7 @@ struct _ObDock
     /* actual position (when not auto-hidden) */
     Rect area;
 
-    gboolean hidden;
+    bool hidden;
 
     GList *dock_apps;
     GHashTable *dock_map;
@@ -64,16 +64,16 @@ struct _ObDockApp {
 
 extern StrutPartial dock_strut;
 
-void dock_startup(gboolean reconfig);
-void dock_shutdown(gboolean reconfig);
+void dock_startup(bool reconfig);
+void dock_shutdown(bool reconfig);
 
 void dock_configure(void);
-void dock_hide(gboolean hide);
+void dock_hide(bool hide);
 
 void dock_manage(Window icon_win, Window name_win);
 
 void dock_unmanage_all(void);
-void dock_unmanage(ObDockApp *app, gboolean reparent);
+void dock_unmanage(ObDockApp *app, bool reparent);
 
 void dock_app_drag(ObDockApp *app, XMotionEvent *e);
 void dock_app_configure(ObDockApp *app, gint w, gint h);

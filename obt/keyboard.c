@@ -36,31 +36,31 @@ struct _ObtIC
         ShiftMask (1<<0), LockMask (1<<1), ControlMask (1<<2), Mod1Mask (1<<3),
         Mod2Mask (1<<4), Mod3Mask (1<<5), Mod4Mask (1<<6), Mod5Mask (1<<7)
 */
-#define ALL_MASKS 0xff /* an or'ing of all 8 keyboard masks */
+constexpr guchar ALL_MASKS = 0xff; /* an or'ing of all 8 keyboard masks */
 
 static void set_modkey_mask(guchar mask, KeySym sym);
 static void xim_init(void);
 static void obt_keyboard_context_renew(ObtIC *ic);
 
-static XkbDescPtr xkb = NULL;
+static XkbDescPtr xkb = nullptr;
 /*! This is a bitmask of the different masks for each modifier key */
 static guchar modkeys_keys[OBT_KEYBOARD_NUM_MODKEYS];
 
-static gboolean alt_l = FALSE;
-static gboolean meta_l = FALSE;
-static gboolean super_l = FALSE;
-static gboolean hyper_l = FALSE;
+static bool alt_l = false;
+static bool meta_l = false;
+static bool super_l = false;
+static bool hyper_l = false;
 
-static gboolean started = FALSE;
+static bool started = false;
 
-static XIM xim = NULL;
+static XIM xim = nullptr;
 static XIMStyle xim_style = 0;
-static GSList *xic_all = NULL;
+static GSList *xic_all = nullptr;
 
 void obt_keyboard_reload(void)
 {
     if (started) obt_keyboard_shutdown(); /* free stuff */
-    started = TRUE;
+    started = true;
 
     xim_init();
 
@@ -68,7 +68,7 @@ void obt_keyboard_reload(void)
     for (gint i = 0; i < OBT_KEYBOARD_NUM_MODKEYS; ++i)
         modkeys_keys[i] = 0;
 
-    alt_l = meta_l = super_l = hyper_l = FALSE;
+    alt_l = meta_l = super_l = hyper_l = false;
 
     if (obt_display_extension_xkb) {
         xkb = XkbGetMap(obt_display, XkbKeySymsMask | XkbModifierMapMask,
@@ -113,13 +113,13 @@ void obt_keyboard_shutdown(void)
         ObtIC* ic = it->data;
         if (ic->xic) {
             XDestroyIC(ic->xic);
-            ic->xic = NULL;
+            ic->xic = nullptr;
         }
     }
     if (xim) XCloseIM(xim);
-    xim = NULL;
+    xim = nullptr;
     xim_style = 0;
-    started = FALSE;
+    started = false;
 }
 
 void xim_init(void)
@@ -134,16 +134,16 @@ void xim_init(void)
     if (g_ascii_islower(aclass[0]))
         aclass[0] = g_ascii_toupper(aclass[0]);
 
-    xim = XOpenIM(obt_display, NULL, aname, aclass);
+    xim = XOpenIM(obt_display, nullptr, aname, aclass);
 
     if (!xim)
         g_message("Failed to open an Input Method");
     else {
-        XIMStyles *xim_styles = NULL;
+        XIMStyles *xim_styles = nullptr;
         char *r;
 
         /* get the input method styles */
-        r = XGetIMValues(xim, XNQueryInputStyle, &xim_styles, NULL);
+        r = XGetIMValues(xim, XNQueryInputStyle, &xim_styles, nullptr);
         if (r || !xim_styles)
             g_message("Input Method does not support any styles");
         if (xim_styles) {
@@ -165,7 +165,7 @@ void xim_init(void)
             g_message("Input Method does not support a usable style");
 
             XCloseIM(xim);
-            xim = NULL;
+            xim = nullptr;
         }
     }
 
@@ -224,28 +224,28 @@ static void set_modkey_mask(guchar mask, KeySym sym)
     else if (sym == XK_Super_L && !super_l)
         /* left takes precident over right, so erase any masks the right
            key may have set */
-        modkeys_keys[OBT_KEYBOARD_MODKEY_SUPER] = mask, super_l = TRUE;
+        modkeys_keys[OBT_KEYBOARD_MODKEY_SUPER] = mask, super_l = true;
     else if (sym == XK_Super_R && !super_l)
         modkeys_keys[OBT_KEYBOARD_MODKEY_SUPER] |= mask;
 
     else if (sym == XK_Hyper_L && hyper_l)
         modkeys_keys[OBT_KEYBOARD_MODKEY_HYPER] |= mask;
     else if (sym == XK_Hyper_L && !hyper_l)
-        modkeys_keys[OBT_KEYBOARD_MODKEY_HYPER] = mask, hyper_l = TRUE;
+        modkeys_keys[OBT_KEYBOARD_MODKEY_HYPER] = mask, hyper_l = true;
     else if (sym == XK_Hyper_R && !hyper_l)
         modkeys_keys[OBT_KEYBOARD_MODKEY_HYPER] |= mask;
 
     else if (sym == XK_Alt_L && alt_l)
         modkeys_keys[OBT_KEYBOARD_MODKEY_ALT] |= mask;
     else if (sym == XK_Alt_L && !alt_l)
-        modkeys_keys[OBT_KEYBOARD_MODKEY_ALT] = mask, alt_l = TRUE;
+        modkeys_keys[OBT_KEYBOARD_MODKEY_ALT] = mask, alt_l = true;
     else if (sym == XK_Alt_R && !alt_l)
         modkeys_keys[OBT_KEYBOARD_MODKEY_ALT] |= mask;
 
     else if (sym == XK_Meta_L && meta_l)
         modkeys_keys[OBT_KEYBOARD_MODKEY_META] |= mask;
     else if (sym == XK_Meta_L && !meta_l)
-        modkeys_keys[OBT_KEYBOARD_MODKEY_META] = mask, meta_l = TRUE;
+        modkeys_keys[OBT_KEYBOARD_MODKEY_META] = mask, meta_l = true;
     else if (sym == XK_Meta_R && !meta_l)
         modkeys_keys[OBT_KEYBOARD_MODKEY_META] |= mask;
 
@@ -254,7 +254,7 @@ static void set_modkey_mask(guchar mask, KeySym sym)
 
 KeyCode* obt_keyboard_keysym_to_keycode(KeySym sym)
 {
-    GArray *ret = g_array_new(TRUE, FALSE, sizeof(KeyCode));
+    GArray *ret = g_array_new(true, false, sizeof(KeyCode));
 
     if (xkb && xkb->map) {
         /* go through each keycode and look for the keysym */
@@ -275,7 +275,7 @@ KeyCode* obt_keyboard_keysym_to_keycode(KeySym sym)
         }
     }
 
-    return (KeyCode *)g_array_free(ret, FALSE);
+    return (KeyCode *)g_array_free(ret, false);
 }
 
 gunichar obt_keyboard_keypress_to_unichar(ObtIC *ic, XEvent *ev)
@@ -285,7 +285,7 @@ gunichar obt_keyboard_keypress_to_unichar(ObtIC *ic, XEvent *ev)
     Status status;
     gchar *buf, fixbuf[4]; /* 4 is enough for a utf8 char */
     gint len, bufsz;
-    gboolean got_string = FALSE;
+    bool got_string = false;
 
     g_return_val_if_fail(ev->type == KeyPress, 0);
 
@@ -321,11 +321,11 @@ gunichar obt_keyboard_keypress_to_unichar(ObtIC *ic, XEvent *ev)
 #ifndef X_HAVE_UTF8_STRING
                 /* convert to utf8 */
                 gchar *buf2 = buf;
-                buf = g_locale_to_utf8(buf2, len, NULL, NULL, NULL);
+                buf = g_locale_to_utf8(buf2, len, nullptr, nullptr, nullptr);
                 g_free(buf2);
 #endif
 
-                got_string = TRUE;
+                got_string = true;
             }
         }
         else if (status == XLookupKeySym)
@@ -342,9 +342,9 @@ gunichar obt_keyboard_keypress_to_unichar(ObtIC *ic, XEvent *ev)
     else {
         buf = fixbuf;
         bufsz = sizeof(fixbuf);
-        len = XLookupString(&ev->xkey, buf, bufsz, &sym, NULL);
+        len = XLookupString(&ev->xkey, buf, bufsz, &sym, nullptr);
         if (len > 0 && (guchar)buf[0] >= 32) /* not an ascii control character */
-            got_string = TRUE;
+            got_string = true;
     }
 
     if (got_string) {
@@ -366,11 +366,11 @@ KeySym obt_keyboard_keypress_to_keysym(XEvent *ev)
 
     if (obt_display_extension_xkb) {
         if (!XkbLookupKeySym(obt_display, ev->xkey.keycode, ev->xkey.state,
-                             NULL, &sym))
+                             nullptr, &sym))
             return None;
     }
     else {
-        XLookupString(&ev->xkey, NULL, 0, &sym, NULL);
+        XLookupString(&ev->xkey, nullptr, 0, &sym, nullptr);
     }
     return sym;
 }
@@ -382,7 +382,7 @@ static void obt_keyboard_context_renew(ObtIC *ic)
                             XNInputStyle, xim_style,
                             XNClientWindow, ic->client,
                             XNFocusWindow, ic->focus,
-                            NULL);
+                            nullptr);
         if (!ic->xic)
             g_message("Error creating Input Context for window 0x%x 0x%x",
                       (guint)ic->client, (guint)ic->focus);
@@ -400,7 +400,7 @@ ObtIC* obt_keyboard_context_new(Window client, Window focus)
 {
     ObtIC *ic;
 
-    g_return_val_if_fail(client != None && focus != None, NULL);
+    g_return_val_if_fail(client != None && focus != None, nullptr);
 
     ic = g_rc_box_new0(ObtIC);
     ic->client = client;
@@ -414,7 +414,7 @@ ObtIC* obt_keyboard_context_new(Window client, Window focus)
 
 void obt_keyboard_context_ref(ObtIC *ic)
 {
-    g_return_if_fail(ic != NULL);
+    g_return_if_fail(ic != nullptr);
     g_rc_box_acquire(ic);
 }
 

@@ -37,7 +37,7 @@ typedef struct _ObSeparatorMenuEntry ObSeparatorMenuEntry;
 
 typedef void (*ObMenuShowFunc)(struct _ObMenuFrame *frame, gpointer data);
 typedef void (*ObMenuHideFunc)(struct _ObMenuFrame *frame, gpointer data);
-typedef gboolean (*ObMenuUpdateFunc)(struct _ObMenuFrame *frame,
+typedef bool (*ObMenuUpdateFunc)(struct _ObMenuFrame *frame,
                                      gpointer data);
 typedef void (*ObMenuExecuteFunc)(struct _ObMenuEntry *entry,
                                   struct _ObMenuFrame *frame,
@@ -51,7 +51,7 @@ typedef void (*ObMenuDestroyFunc)(struct _ObMenu *menu, gpointer data);
              for the menu
 */
 typedef void (*ObMenuPlaceFunc)(struct _ObMenuFrame *frame, gint *x, gint *y,
-                                gboolean mouse, gpointer data);
+                                bool mouse, gpointer data);
 
 struct _ObMenu
 {
@@ -66,11 +66,11 @@ struct _ObMenu
     /*! The shortcut's position in the string */
     guint shortcut_position;
     /*! If the shortcut was specified by & and should always be drawn */
-    gboolean shortcut_always_show;
+    bool shortcut_always_show;
 
     /*! If the shortcut key should be shown in menu entries even when it
       is the first character in the string */
-    gboolean show_all_shortcuts;
+    bool show_all_shortcuts;
 
     /* Command to execute to rebuild the menu */
     gchar *execute;
@@ -115,10 +115,10 @@ struct _ObNormalMenuEntry {
     /*! The shortcut's position in the string */
     guint shortcut_position;
     /*! If the shortcut was specified by & and should always be drawn */
-    gboolean shortcut_always_show;
+    bool shortcut_always_show;
 
     /* state */
-    gboolean enabled;
+    bool enabled;
 
     /* List of ObActions */
     GSList *actions;
@@ -162,14 +162,14 @@ struct _ObMenuEntry
     } data;
 };
 
-void menu_startup(gboolean reconfig);
-void menu_shutdown(gboolean reconfig);
+void menu_startup(bool reconfig);
+void menu_shutdown(bool reconfig);
 
 void menu_entry_ref(ObMenuEntry *self);
 void menu_entry_unref(ObMenuEntry *self);
 
 ObMenu* menu_new(const gchar *name, const gchar *title,
-                 gboolean allow_shortcut_selection, gpointer data);
+                 bool allow_shortcut_selection, gpointer data);
 void menu_free(ObMenu *menu);
 
 /*! Repopulate a pipe-menu by running its command */
@@ -177,12 +177,12 @@ void menu_pipe_execute(ObMenu *self);
 /*! Clear a pipe-menu's entries */
 void menu_clear_pipe_caches(void);
 
-void menu_show_all_shortcuts(ObMenu *self, gboolean show);
+void menu_show_all_shortcuts(ObMenu *self, bool show);
 
 void menu_show(gchar *name, const GravityPoint *pos, gint monitor,
-               gboolean mouse, gboolean user_positioned,
+               bool mouse, bool user_positioned,
                struct _ObClient *client);
-gboolean menu_hide_delay_reached(void);
+bool menu_hide_delay_reached(void);
 void menu_hide_delay_reset(void);
 
 /*! The show function is called right after a menu is shown */
@@ -209,7 +209,7 @@ void menu_set_place_func(ObMenu *menu, ObMenuPlaceFunc func);
 /*! @param allow_shortcut this should be false when the label is coming from
            outside data like window or desktop titles */
 ObMenuEntry* menu_add_normal(ObMenu *menu, gint id, const gchar *label,
-                             GSList *actions, gboolean allow_shortcut);
+                             GSList *actions, bool allow_shortcut);
 ObMenuEntry* menu_add_submenu(ObMenu *menu, gint id, const gchar *submenu);
 ObMenuEntry* menu_add_separator(ObMenu *menu, gint id, const gchar *label);
 
@@ -220,7 +220,7 @@ void menu_clear_entries(ObMenu *self);
 void menu_entry_remove(ObMenuEntry *self);
 
 void menu_entry_set_label(ObMenuEntry *self, const gchar *label,
-                          gboolean allow_shortcut);
+                          bool allow_shortcut);
 
 ObMenuEntry* menu_find_entry_id(ObMenu *self, gint id);
 

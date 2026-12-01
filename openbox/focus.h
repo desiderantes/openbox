@@ -33,8 +33,8 @@ extern struct _ObClient *focus_client;
 /*! The recent focus order on each desktop */
 extern GList *focus_order;
 
-void focus_startup(gboolean reconfig);
-void focus_shutdown(gboolean reconfig);
+void focus_startup(bool reconfig);
+void focus_shutdown(bool reconfig);
 
 /*! Specify which client is currently focused, this doesn't actually
   send focus anywhere, its called by the Focus event handlers */
@@ -44,10 +44,10 @@ void focus_set_client(struct _ObClient *client);
 void focus_nothing(void);
 
 /*! Call this when you need to focus something! */
-struct _ObClient* focus_fallback(gboolean allow_refocus,
-                                 gboolean allow_pointer,
-                                 gboolean allow_omnipresent,
-                                 gboolean focus_lost);
+struct _ObClient* focus_fallback(bool allow_refocus,
+                                 bool allow_pointer,
+                                 bool allow_omnipresent,
+                                 bool focus_lost);
 
 /*! Add a new client into the focus order */
 void focus_order_add_new(struct _ObClient *c);
@@ -68,14 +68,14 @@ void focus_order_to_bottom(struct _ObClient *c);
 
 struct _ObClient *focus_order_find_first(guint desktop);
 
-gboolean focus_valid_target(struct _ObClient *ft,
+bool focus_valid_target(struct _ObClient *ft,
                             guint    desktop,
-                            gboolean helper_windows,
-                            gboolean iconic_windows,
-                            gboolean all_desktops,
-                            gboolean nonhilite_windows,
-                            gboolean dock_windows,
-                            gboolean desktop_windows,
-                            gboolean user_request);
+                            bool helper_windows,
+                            bool iconic_windows,
+                            bool all_desktops,
+                            bool nonhilite_windows,
+                            bool dock_windows,
+                            bool desktop_windows,
+                            bool user_request);
 
 #endif

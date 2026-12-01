@@ -22,10 +22,10 @@
 #include <glib.h>
 #include <X11/Xlib.h>
 
-void sn_startup(gboolean reconfig);
-void sn_shutdown(gboolean reconfig);
+void sn_startup(bool reconfig);
+void sn_shutdown(bool reconfig);
 
-gboolean sn_app_starting(void);
+bool sn_app_starting(void);
 
 /*! Notify that an app has started
   @param wmclass the WM_CLASS[1] hint
@@ -35,7 +35,7 @@ Time sn_app_started(const gchar *id, const gchar *wmclass, const gchar *name);
 
 /*! Get the desktop requested via the startup-notiication protocol if one
   was requested */
-gboolean sn_get_desktop(gchar *id, guint *desktop);
+bool sn_get_desktop(gchar *id, guint *desktop);
 
 /* Get the environment to run the program in, with startup notification */
 void sn_setup_spawn_environment(const gchar *program, const gchar *name,

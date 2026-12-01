@@ -58,7 +58,7 @@
 
 typedef struct
 {
-    gboolean ignored;
+    bool ignored;
 } ObEventData;
 
 typedef struct
@@ -76,14 +76,14 @@ typedef struct
 
 static void event_process(const XEvent *e, gpointer data);
 static void event_handle_root(XEvent *e);
-static gboolean event_handle_menu_input(XEvent *e);
+static bool event_handle_menu_input(XEvent *e);
 static void event_handle_menu(ObMenuFrame *frame, XEvent *e);
-static gboolean event_handle_prompt(ObPrompt *p, XEvent *e);
+static bool event_handle_prompt(ObPrompt *p, XEvent *e);
 static void event_handle_dock(ObDock *s, XEvent *e);
 static void event_handle_dockapp(ObDockApp *app, XEvent *e);
 static void event_handle_client(ObClient *c, XEvent *e);
-static gboolean event_handle_user_input(ObClient *client, XEvent *e);
-static gboolean is_enter_focus_event_ignored(gulong serial);
+static bool event_handle_user_input(ObClient *client, XEvent *e);
+static bool is_enter_focus_event_ignored(gulong serial);
 static void event_ignore_enter_range(gulong start, gulong end);
 
 static void focus_delay_dest(gpointer data);
@@ -102,14 +102,14 @@ static Time event_sourcetime = CurrentTime;
 
 /*! The serial of the current X event */
 static gulong event_curserial;
-static gboolean focus_left_screen = FALSE;
-static gboolean waiting_for_focusin = FALSE;
+static bool focus_left_screen = false;
+static bool waiting_for_focusin = false;
 /*! A list of ObSerialRanges which are to be ignored for mouse enter events */
-static GSList *ignore_serials = NULL;
+static GSList *ignore_serials = nullptr;
 static guint focus_delay_timeout_id = 0;
-static ObClient *focus_delay_timeout_client = NULL;
+static ObClient *focus_delay_timeout_client = nullptr;
 static guint unfocus_delay_timeout_id = 0;
-static ObClient *unfocus_delay_timeout_client = NULL;
+static ObClient *unfocus_delay_timeout_client = nullptr;
 
 extern guint button;
 
@@ -118,8 +118,8 @@ static gboolean ice_handler(GIOChannel *source, GIOCondition cond,
                             gpointer conn)
 {
     Bool b;
-    IceProcessMessages(conn, NULL, &b);
-    return TRUE; /* don't remove the event source */
+    IceProcessMessages(conn, nullptr, &b);
+    return true; /* don't remove the event source */
 }
 
 static void ice_watch(IceConn conn, IcePointer data, Bool opening,
@@ -139,32 +139,32 @@ static void ice_watch(IceConn conn, IcePointer data, Bool opening,
 }
 #endif
 
-void event_startup(gboolean reconfig)
+void event_startup(bool reconfig)
 {
     if (reconfig) return;
 
-    obt_xqueue_add_callback(event_process, NULL);
+    obt_xqueue_add_callback(event_process, nullptr);
 
 #ifdef USE_SM
-    IceAddConnectionWatch(ice_watch, NULL);
+    IceAddConnectionWatch(ice_watch, nullptr);
 #endif
 
     if (obt_display_extension_xkb) {
-        XkbSetDetectableAutoRepeat(obt_display, True, NULL);
+        XkbSetDetectableAutoRepeat(obt_display, True, nullptr);
         XkbSelectEvents(obt_display, XkbUseCoreKbd,
                         XkbMapNotifyMask | XkbNewKeyboardNotifyMask,
                         XkbMapNotifyMask | XkbNewKeyboardNotifyMask);
     }
 
-    client_add_destroy_notify(focus_delay_client_dest, NULL);
+    client_add_destroy_notify(focus_delay_client_dest, nullptr);
 }
 
-void event_shutdown(gboolean reconfig)
+void event_shutdown(bool reconfig)
 {
     if (reconfig) return;
 
 #ifdef USE_SM
-    IceRemoveConnectionWatch(ice_watch, NULL);
+    IceRemoveConnectionWatch(ice_watch, nullptr);
 #endif
 
     client_remove_destroy_notify(focus_delay_client_dest);
@@ -314,7 +314,7 @@ static void event_compress_motion(XEvent *e)
     }
 }
 
-static gboolean wanted_focusevent(XEvent *e, gboolean in_client_only)
+static bool wanted_focusevent(XEvent *e, bool in_client_only)
 {
     gint mode = e->xfocus.mode;
     gint detail = e->xfocus.detail;
@@ -325,10 +325,10 @@ static gboolean wanted_focusevent(XEvent *e, gboolean in_client_only)
 
         /* This means focus was given by a keyboard/mouse grab. */
         if (mode == NotifyGrab)
-            return FALSE;
+            return false;
         /* This means focus was given back from a keyboard/mouse grab. */
         if (mode == NotifyUngrab)
-            return FALSE;
+            return false;
 
         /* These are the ones we want.. */
 
@@ -336,16 +336,16 @@ static gboolean wanted_focusevent(XEvent *e, gboolean in_client_only)
             /* If looking for a focus in on a client, then always return
                FALSE for focus in's to the root window */
             if (in_client_only)
-                return FALSE;
+                return false;
             /* This means focus reverted off of a client */
             else if (detail == NotifyPointerRoot ||
                      detail == NotifyDetailNone ||
                      detail == NotifyInferior ||
                      /* This means focus got here from another screen */
                      detail == NotifyNonlinear)
-                return TRUE;
+                return true;
             else
-                return FALSE;
+                return false;
         }
 
         /* It was on a client, was it a valid one?
@@ -355,24 +355,24 @@ static gboolean wanted_focusevent(XEvent *e, gboolean in_client_only)
         if (in_client_only) {
             ObWindow *w = window_find(e->xfocus.window);
             if (!w || !WINDOW_IS_CLIENT(w))
-                return FALSE;
+                return false;
         }
         else {
             /* This means focus reverted to parent from the client (this
                happens often during iconify animation) */
             if (detail == NotifyInferior)
-                return TRUE;
+                return true;
         }
 
         /* This means focus moved from the root window to a client */
         if (detail == NotifyVirtual)
-            return TRUE;
+            return true;
         /* This means focus moved from one client to another */
         if (detail == NotifyNonlinearVirtual)
-            return TRUE;
+            return true;
 
         /* Otherwise.. */
-        return FALSE;
+        return false;
     } else {
         g_assert(e->type == FocusOut);
 
@@ -380,37 +380,37 @@ static gboolean wanted_focusevent(XEvent *e, gboolean in_client_only)
 
         /* This means focus was taken by a keyboard/mouse grab. */
         if (mode == NotifyGrab)
-            return FALSE;
+            return false;
         /* This means focus was grabbed on a window and it was released. */
         if (mode == NotifyUngrab)
-            return FALSE;
+            return false;
 
         /* Focus left the root window revertedto state */
         if (win == obt_root(ob_screen))
-            return FALSE;
+            return false;
 
         /* These are the ones we want.. */
 
         /* This means focus moved from a client to the root window */
         if (detail == NotifyVirtual)
-            return TRUE;
+            return true;
         /* This means focus moved from one client to another */
         if (detail == NotifyNonlinearVirtual)
-            return TRUE;
+            return true;
 
         /* Otherwise.. */
-        return FALSE;
+        return false;
     }
 }
 
-static gboolean event_look_for_focusin(XEvent *e, gpointer data)
+static bool event_look_for_focusin(XEvent *e, gpointer data)
 {
-    return e->type == FocusIn && wanted_focusevent(e, FALSE);
+    return e->type == FocusIn && wanted_focusevent(e, false);
 }
 
-static gboolean event_look_for_focusin_client(XEvent *e, gpointer data)
+static bool event_look_for_focusin_client(XEvent *e, gpointer data)
 {
-    return e->type == FocusIn && wanted_focusevent(e, TRUE);
+    return e->type == FocusIn && wanted_focusevent(e, true);
 }
 
 static void print_focusevent(XEvent *e)
@@ -455,13 +455,13 @@ static void event_process(const XEvent *ec, gpointer data)
 {
     XEvent ee, *e;
     Window window;
-    ObClient *client = NULL;
-    ObDock *dock = NULL;
-    ObDockApp *dockapp = NULL;
-    ObWindow *obwin = NULL;
-    ObMenuFrame *menu = NULL;
-    ObPrompt *prompt = NULL;
-    gboolean used;
+    ObClient *client = nullptr;
+    ObDock *dock = nullptr;
+    ObDockApp *dockapp = nullptr;
+    ObWindow *obwin = nullptr;
+    ObMenuFrame *menu = nullptr;
+    ObPrompt *prompt = nullptr;
+    bool used;
 
     /* make a copy we can mangle */
     ee = *ec;
@@ -503,27 +503,27 @@ static void event_process(const XEvent *ec, gpointer data)
 
     if (e->type == FocusIn) {
         print_focusevent(e);
-        if (!wanted_focusevent(e, FALSE)) {
+        if (!wanted_focusevent(e, false)) {
             if (waiting_for_focusin) {
                 /* We were waiting for this FocusIn, since we got a FocusOut
                    earlier, but it went to a window that isn't a client. */
                 ob_debug_type(OB_DEBUG_FOCUS,
                               "Focus went to an unmanaged window 0x%lx !",
                               e->xfocus.window);
-                focus_fallback(TRUE, config_focus_under_mouse, TRUE, TRUE);
+                focus_fallback(true, config_focus_under_mouse, true, true);
             }
         }
         else if (client && e->xfocus.detail == NotifyInferior) {
             ob_debug_type(OB_DEBUG_FOCUS, "Focus went to the frame window");
 
-            focus_left_screen = FALSE;
+            focus_left_screen = false;
 
-            focus_fallback(FALSE, config_focus_under_mouse, TRUE, TRUE);
+            focus_fallback(false, config_focus_under_mouse, true, true);
 
             /* We don't get a FocusOut for this case, because it's just moving
                from our Inferior up to us. This happens when iconifying a
                window with RevertToParent focus */
-            frame_adjust_focus(client->frame, FALSE);
+            frame_adjust_focus(client->frame, false);
             /* focus_set_client(NULL) has already been called */
         }
         else if (e->xfocus.detail == NotifyPointerRoot ||
@@ -537,7 +537,7 @@ static void event_process(const XEvent *ec, gpointer data)
             if (e->xfocus.detail == NotifyInferior ||
                 e->xfocus.detail == NotifyNonlinear)
             {
-                focus_left_screen = FALSE;
+                focus_left_screen = false;
             }
 
             /* If another FocusIn is in the queue then don't fallback yet. This
@@ -553,7 +553,7 @@ static void event_process(const XEvent *ec, gpointer data)
                But if the other focus in is something like PointerRoot then we
                still want to fall back.
             */
-            if (obt_xqueue_exists_local(event_look_for_focusin_client, NULL)) {
+            if (obt_xqueue_exists_local(event_look_for_focusin_client, nullptr)) {
                 ob_debug_type(OB_DEBUG_FOCUS,
                               "  but another FocusIn is coming");
             } else {
@@ -564,8 +564,8 @@ static void event_process(const XEvent *ec, gpointer data)
                 */
 
                 if (!focus_left_screen)
-                    focus_fallback(FALSE, config_focus_under_mouse,
-                                   TRUE, TRUE);
+                    focus_fallback(false, config_focus_under_mouse,
+                                   true, true);
             }
         }
         else if (!client)
@@ -577,54 +577,54 @@ static void event_process(const XEvent *ec, gpointer data)
                get the FocusIn for it, after it is unmanaged.
                Just wait for the next FocusOut/FocusIn pair, but make note that
                the window that was focused no longer is. */
-            focus_set_client(NULL);
+            focus_set_client(nullptr);
         }
         else if (client != focus_client) {
-            focus_left_screen = FALSE;
-            frame_adjust_focus(client->frame, TRUE);
+            focus_left_screen = false;
+            frame_adjust_focus(client->frame, true);
             focus_set_client(client);
             client_calc_layer(client);
             client_bring_helper_windows(client);
         }
 
-        waiting_for_focusin = FALSE;
+        waiting_for_focusin = false;
     } else if (e->type == FocusOut) {
         print_focusevent(e);
-        if (!wanted_focusevent(e, FALSE))
+        if (!wanted_focusevent(e, false))
             ; /* skip this one */
         /* Look for the followup FocusIn */
-        else if (!obt_xqueue_exists_local(event_look_for_focusin, NULL)) {
+        else if (!obt_xqueue_exists_local(event_look_for_focusin, nullptr)) {
             /* There is no FocusIn, this means focus went to a window that
                is not being managed, or a window on another screen. */
             Window win, root;
             gint i;
             guint u;
-            obt_display_ignore_errors(TRUE);
+            obt_display_ignore_errors(true);
             if (XGetInputFocus(obt_display, &win, &i) &&
                 XGetGeometry(obt_display, win, &root, &i,&i,&u,&u,&u,&u) &&
                 root != obt_root(ob_screen))
             {
                 ob_debug_type(OB_DEBUG_FOCUS,
                               "Focus went to another screen !");
-                focus_left_screen = TRUE;
+                focus_left_screen = true;
             }
             else
                 ob_debug_type(OB_DEBUG_FOCUS,
                               "Focus went to a black hole !");
-            obt_display_ignore_errors(FALSE);
+            obt_display_ignore_errors(false);
             /* nothing is focused */
-            focus_set_client(NULL);
+            focus_set_client(nullptr);
         } else {
             /* Focus moved, so mark that we are waiting to process that
                FocusIn */
-            waiting_for_focusin = TRUE;
+            waiting_for_focusin = true;
 
             /* nothing is focused right now, but will be again shortly */
-            focus_set_client(NULL);
+            focus_set_client(nullptr);
         }
 
         if (client && client != focus_client)
-            frame_adjust_focus(client->frame, FALSE);
+            frame_adjust_focus(client->frame, false);
     }
     else if (client)
         event_handle_client(client, e);
@@ -697,10 +697,10 @@ static void event_process(const XEvent *ec, gpointer data)
 
         /* we are not to be held responsible if someone sends us an
            invalid request! */
-        obt_display_ignore_errors(TRUE);
+        obt_display_ignore_errors(true);
         XConfigureWindow(obt_display, window,
                          e->xconfigurerequest.value_mask, &xwc);
-        obt_display_ignore_errors(FALSE);
+        obt_display_ignore_errors(false);
     }
 #ifdef SYNC
     else if (obt_display_extension_sync &&
@@ -786,7 +786,7 @@ static void event_handle_root(XEvent *e)
                                   "a timestamp");
                 else
                     event_sourcetime = e->xclient.data.l[1];
-                screen_set_desktop(d, TRUE);
+                screen_set_desktop(d, true);
             }
         } else if (msgtype == OBT_PROP_ATOM(NET_NUMBER_OF_DESKTOPS)) {
             guint d = e->xclient.data.l[0];
@@ -798,7 +798,7 @@ static void event_handle_root(XEvent *e)
                 show_mode = SCREEN_SHOW_DESKTOP_UNTIL_WINDOW;
             else
                 show_mode = SCREEN_SHOW_DESKTOP_NO;
-            screen_show_desktop(show_mode, NULL);
+            screen_show_desktop(show_mode, nullptr);
         } else if (msgtype == OBT_PROP_ATOM(OB_CONTROL)) {
             ob_debug("OB_CONTROL: %ld", e->xclient.data.l[0]);
             if (e->xclient.data.l[0] == 1)
@@ -914,7 +914,7 @@ void event_leave_client(ObClient *client)
     }
 }
 
-static gboolean *context_to_button(ObFrame *f, ObFrameContext con, gboolean press)
+static bool *context_to_button(ObFrame *f, ObFrameContext con, bool press)
 {
     if (press) {
         switch (con) {
@@ -929,7 +929,7 @@ static gboolean *context_to_button(ObFrame *f, ObFrameContext con, gboolean pres
         case OB_FRAME_CONTEXT_SHADE:
             return &f->shade_press;
         default:
-            return NULL;
+            return nullptr;
         }
     } else {
         switch (con) {
@@ -944,12 +944,12 @@ static gboolean *context_to_button(ObFrame *f, ObFrameContext con, gboolean pres
         case OB_FRAME_CONTEXT_SHADE:
             return &f->shade_hover;
         default:
-            return NULL;
+            return nullptr;
         }
     }
 }
 
-static gboolean more_client_message_event(Window window, Atom msgtype)
+static bool more_client_message_event(Window window, Atom msgtype)
 {
     ObtXQueueWindowMessage wm;
     wm.window = window;
@@ -962,7 +962,7 @@ struct ObSkipPropertyChange {
     Atom prop;
 };
 
-static gboolean skip_property_change(XEvent *e, gpointer data)
+static bool skip_property_change(XEvent *e, gpointer data)
 {
     const struct ObSkipPropertyChange s = *(struct ObSkipPropertyChange*)data;
 
@@ -981,19 +981,19 @@ static gboolean skip_property_change(XEvent *e, gpointer data)
              b == OBT_PROP_ATOM(NET_WM_ICON_NAME) ||
              b == OBT_PROP_ATOM(WM_ICON_NAME)))
         {
-            return TRUE;
+            return true;
         }
         else if (a == b && a == OBT_PROP_ATOM(NET_WM_ICON))
-            return TRUE;
+            return true;
     }
-    return FALSE;
+    return false;
 }
 
 static void event_handle_client(ObClient *client, XEvent *e)
 {
     Atom msgtype;
     ObFrameContext con;
-    gboolean *but;
+    bool *but;
     static gint px = -1, py = -1;
     static guint pb = 0;
     static ObFrameContext pcon = OB_FRAME_CONTEXT_NONE;
@@ -1010,6 +1010,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
             pcon = mouse_button_frame_context(pcon, e->xbutton.button,
                                               e->xbutton.state);
         }
+        [[fallthrough]];
     case ButtonRelease:
         /* Wheel buttons don't draw because they are an instant click, so it
            is a waste of resources to go drawing it.
@@ -1031,7 +1032,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
                 e->xbutton.button == pb)
                 pb = 0, px = py = -1, pcon = OB_FRAME_CONTEXT_NONE;
 
-            but = context_to_button(client->frame, con, TRUE);
+            but = context_to_button(client->frame, con, true);
             if (but) {
                 *but = (e->type == ButtonPress);
                 frame_adjust_state(client->frame);
@@ -1058,14 +1059,14 @@ static void event_handle_client(ObClient *client, XEvent *e)
                     client->frame->desk_hover =
                     client->frame->shade_hover =
                     client->frame->iconify_hover =
-                    client->frame->close_hover = FALSE;
+                    client->frame->close_hover = false;
                 frame_adjust_state(client->frame);
             }
             break;
         default:
-            but = context_to_button(client->frame, con, FALSE);
+            but = context_to_button(client->frame, con, false);
             if (but && !*but && !pb) {
-                *but = TRUE;
+                *but = true;
                 frame_adjust_state(client->frame);
             }
             break;
@@ -1083,13 +1084,13 @@ static void event_handle_client(ObClient *client, XEvent *e)
                 client->frame->desk_hover =
                 client->frame->shade_hover =
                 client->frame->iconify_hover =
-                client->frame->close_hover = FALSE;
+                client->frame->close_hover = false;
             if (e->xcrossing.mode == NotifyGrab) {
                 client->frame->max_press =
                     client->frame->desk_press =
                     client->frame->shade_press =
                     client->frame->iconify_press =
-                    client->frame->close_press = FALSE;
+                    client->frame->close_press = false;
             }
             break;
         case OB_FRAME_CONTEXT_FRAME:
@@ -1119,12 +1120,12 @@ static void event_handle_client(ObClient *client, XEvent *e)
             }
             break;
         default:
-            but = context_to_button(client->frame, con, FALSE);
+            but = context_to_button(client->frame, con, false);
             if (but) {
-                *but = FALSE;
+                *but = false;
                 if (e->xcrossing.mode == NotifyGrab) {
-                    but = context_to_button(client->frame, con, TRUE);
-                    *but = FALSE;
+                    but = context_to_button(client->frame, con, true);
+                    *but = false;
                 }
                 frame_adjust_state(client->frame);
             }
@@ -1172,11 +1173,11 @@ static void event_handle_client(ObClient *client, XEvent *e)
             }
             break;
         default:
-            but = context_to_button(client->frame, con, FALSE);
+            but = context_to_button(client->frame, con, false);
             if (but) {
-                *but = TRUE;
+                *but = true;
                 if (e->xcrossing.mode == NotifyUngrab) {
-                    but = context_to_button(client->frame, con, TRUE);
+                    but = context_to_button(client->frame, con, true);
                     *but = (con == pcon);
                 }
                 frame_adjust_state(client->frame);
@@ -1194,8 +1195,8 @@ static void event_handle_client(ObClient *client, XEvent *e)
         */
 
         gint x, y, w, h;
-        gboolean move = FALSE;
-        gboolean resize = FALSE;
+        bool move = false;
+        bool resize = false;
 
         /* get the current area */
         RECT_TO_DIMS(client->area, x, y, w, h);
@@ -1216,13 +1217,13 @@ static void event_handle_client(ObClient *client, XEvent *e)
                    the client's border, so it will change their root
                    coordinates (since they include the border width) and
                    we need to a notify then */
-                move = TRUE;
+                move = true;
             }
 
         if (e->xconfigurerequest.value_mask & CWStackMode) {
-            ObWindow *sibling = NULL;
+            ObWindow *sibling = nullptr;
             gulong ignore_start;
-            gboolean ok = TRUE;
+            bool ok = true;
 
             /* get the sibling */
             if (e->xconfigurerequest.value_mask & CWSibling) {
@@ -1240,7 +1241,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
                 else
                     /* an invalid sibling was specified so don't restack at
                        all, it won't make sense no matter what we do */
-                    ok = FALSE;
+                    ok = false;
             }
 
             if (ok) {
@@ -1253,7 +1254,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
             }
 
             /* a stacking change moves the window without resizing */
-            move = TRUE;
+            move = true;
         }
 
         if ((e->xconfigurerequest.value_mask & CWX) ||
@@ -1266,21 +1267,21 @@ static void event_handle_client(ObClient *client, XEvent *e)
             if (e->xconfigurerequest.value_mask & CWX) {
                 if (!client->shaded)
                     x = e->xconfigurerequest.x;
-                move = TRUE;
+                move = true;
             }
             if (e->xconfigurerequest.value_mask & CWY) {
                 if (!client->shaded)
                     y = e->xconfigurerequest.y;
-                move = TRUE;
+                move = true;
             }
 
             if (e->xconfigurerequest.value_mask & CWWidth) {
                 w = e->xconfigurerequest.width;
-                resize = TRUE;
+                resize = true;
             }
             if (e->xconfigurerequest.value_mask & CWHeight) {
                 h = e->xconfigurerequest.height;
-                resize = TRUE;
+                resize = true;
             }
         }
 
@@ -1337,7 +1338,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
                 Rect *r;
 
                 r = screen_area(client->desktop, SCREEN_AREA_ALL_MONITORS,
-                                NULL);
+                                nullptr);
                 if (r->x || r->y) {
                     /* move the window only to the corner outside struts */
                     x = r->x;
@@ -1362,7 +1363,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
         {
             gint lw, lh;
 
-            client_try_configure(client, &x, &y, &w, &h, &lw, &lh, FALSE);
+            client_try_configure(client, &x, &y, &w, &h, &lw, &lh, false);
 
             /* if x was not given, then use gravity to figure out the new
                x.  the reference point should not be moved */
@@ -1374,11 +1375,11 @@ static void event_handle_client(ObClient *client, XEvent *e)
                  !(e->xconfigurerequest.value_mask & CWY)))
                 client_gravity_resize_h(client, &y, client->area.height,h);
 
-            client_find_onscreen(client, &x, &y, w, h, FALSE);
+            client_find_onscreen(client, &x, &y, w, h, false);
 
             ob_debug("Granting ConfigureRequest x %d y %d w %d h %d",
                      x, y, w, h);
-            client_configure(client, x, y, w, h, FALSE, TRUE, TRUE);
+            client_configure(client, x, y, w, h, false, true, true);
         }
         break;
     }
@@ -1418,7 +1419,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
                                        it can happen now when the window is on
                                        another desktop, but we still don't
                                        want it! */
-        client_activate(client, FALSE, FALSE, TRUE, TRUE, TRUE);
+        client_activate(client, false, false, true, true, true);
         break;
     case ClientMessage:
         /* validate cuz we query stuff off the client here */
@@ -1436,7 +1437,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
                  (unsigned)e->xclient.data.l[0] == DESKTOP_ALL))
             {
                 client_set_desktop(client, (unsigned)e->xclient.data.l[0],
-                                   FALSE, FALSE);
+                                   false, false);
             }
         } else if (msgtype == OBT_PROP_ATOM(NET_WM_STATE)) {
             gulong ignore_start;
@@ -1494,7 +1495,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
                (including panels such as xfce4-panel and gnome-panel).
                So we are left just assuming all activations are from the user.
             */
-            client_activate(client, FALSE, FALSE, TRUE, TRUE, TRUE);
+            client_activate(client, false, false, true, true, true);
         } else if (msgtype == OBT_PROP_ATOM(NET_WM_MOVERESIZE)) {
             ob_debug("net_wm_moveresize for 0x%lx direction %ld",
                      client->window, e->xclient.data.l[2]);
@@ -1530,7 +1531,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
             else if ((Atom)e->xclient.data.l[2] ==
                      OBT_PROP_ATOM(NET_WM_MOVERESIZE_CANCEL))
                 if (moveresize_client)
-                    moveresize_end(TRUE);
+                    moveresize_end(true);
         } else if (msgtype == OBT_PROP_ATOM(NET_MOVERESIZE_WINDOW)) {
             gint ograv, x, y, w, h;
 
@@ -1574,9 +1575,9 @@ static void event_handle_client(ObClient *client, XEvent *e)
                      e->xclient.data.l[0] & 1 << 9, y,
                      client->gravity);
 
-            client_find_onscreen(client, &x, &y, w, h, FALSE);
+            client_find_onscreen(client, &x, &y, w, h, false);
 
-            client_configure(client, x, y, w, h, FALSE, TRUE, FALSE);
+            client_configure(client, x, y, w, h, false, true, false);
 
             client->gravity = ograv;
         } else if (msgtype == OBT_PROP_ATOM(NET_RESTACK_WINDOW)) {
@@ -1586,7 +1587,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
                               "invalid source indication %ld",
                               client->title, e->xclient.data.l[0]);
             } else {
-                ObWindow *sibling = NULL;
+                ObWindow *sibling = nullptr;
                 if (e->xclient.data.l[1]) {
                     ObWindow *win = window_find(e->xclient.data.l[1]);
                     if (WINDOW_IS_CLIENT(win) &&
@@ -1598,7 +1599,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
                     {
                         sibling = win;
                     }
-                    if (sibling == NULL)
+                    if (sibling == nullptr)
                         ob_debug_type(OB_DEBUG_APP_BUGS,
                                       "_NET_RESTACK_WINDOW sent for window %s "
                                       "with invalid sibling 0x%lx",
@@ -1622,7 +1623,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
 
                     /* send a synthetic ConfigureNotify, cuz this is supposed
                        to be like a ConfigureRequest. */
-                    client_reconfigure(client, TRUE);
+                    client_reconfigure(client, true);
                 } else
                     ob_debug_type(OB_DEBUG_APP_BUGS,
                                   "_NET_RESTACK_WINDOW sent for window %s "
@@ -1654,7 +1655,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
             ob_debug("Update NORMAL hints");
             client_update_normal_hints(client);
             /* normal hints can make a window non-resizable */
-            client_setup_decor_and_functions(client, FALSE);
+            client_setup_decor_and_functions(client, false);
 
             x = client->area.x;
             y = client->area.y;
@@ -1662,24 +1663,24 @@ static void event_handle_client(ObClient *client, XEvent *e)
             h = client->area.height;
 
             /* apply the new normal hints */
-            client_try_configure(client, &x, &y, &w, &h, &lw, &lh, FALSE);
+            client_try_configure(client, &x, &y, &w, &h, &lw, &lh, false);
             /* make sure the window is visible, and if the window is resized
                off-screen due to the normal hints changing then this will push
                it back onto the screen. */
-            client_find_onscreen(client, &x, &y, w, h, FALSE);
+            client_find_onscreen(client, &x, &y, w, h, false);
 
             /* make sure the client's sizes are within its bounds, but don't
                make it reply with a configurenotify unless something changed.
                emacs will update its normal hints every time it receives a
                configurenotify */
-            client_configure(client, x, y, w, h, FALSE, TRUE, FALSE);
+            client_configure(client, x, y, w, h, false, true, false);
         } else if (msgtype == OBT_PROP_ATOM(MOTIF_WM_HINTS)) {
             client_get_mwm_hints(client);
             /* This can override some mwm hints */
             client_get_type_and_transientness(client);
 
             /* Apply the changes to the window */
-            client_setup_decor_and_functions(client, TRUE);
+            client_setup_decor_and_functions(client, true);
         } else if (msgtype == XA_WM_HINTS) {
             client_update_wmhints(client);
         } else if (msgtype == XA_WM_TRANSIENT_FOR) {
@@ -1690,7 +1691,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
             client_update_transient_for(client);
             /* type may have changed, so update the layer */
             client_calc_layer(client);
-            client_setup_decor_and_functions(client, TRUE);
+            client_setup_decor_and_functions(client, true);
         } else if (msgtype == OBT_PROP_ATOM(NET_WM_NAME) ||
                    msgtype == OBT_PROP_ATOM(WM_NAME) ||
                    msgtype == OBT_PROP_ATOM(NET_WM_ICON_NAME) ||
@@ -1730,7 +1731,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
                this better by resetting a new XSync alarm and stuff on the
                new counter, but I expect it will never happen */
             if (moveresize_client == client)
-                moveresize_end(FALSE);
+                moveresize_end(false);
             client_update_sync_request_counter(client);
         }
 #endif
@@ -1772,12 +1773,12 @@ static void event_handle_dock(ObDock *s, XEvent *e)
 {
     switch (e->type) {
     case EnterNotify:
-        dock_hide(FALSE);
+        dock_hide(false);
         break;
     case LeaveNotify:
         /* don't hide when moving into a dock app */
         if (e->xcrossing.detail != NotifyInferior)
-            dock_hide(TRUE);
+            dock_hide(true);
         break;
     }
 }
@@ -1793,11 +1794,11 @@ static void event_handle_dockapp(ObDockApp *app, XEvent *e)
             app->ignore_unmaps--;
             break;
         }
-        dock_unmanage(app, TRUE);
+        dock_unmanage(app, true);
         break;
     case DestroyNotify:
     case ReparentNotify:
-        dock_unmanage(app, FALSE);
+        dock_unmanage(app, false);
         break;
     case ConfigureNotify:
         dock_app_configure(app, e->xconfigure.width, e->xconfigure.height);
@@ -1808,20 +1809,20 @@ static void event_handle_dockapp(ObDockApp *app, XEvent *e)
 static ObMenuFrame* find_active_menu(void)
 {
     GList *it;
-    ObMenuFrame *ret = NULL;
+    ObMenuFrame *ret = nullptr;
 
     for (it = menu_frame_visible; it; it = g_list_next(it)) {
         ret = it->data;
         if (ret->selected)
             break;
-        ret = NULL;
+        ret = nullptr;
     }
     return ret;
 }
 
 static ObMenuFrame* find_active_or_last_menu(void)
 {
-    ObMenuFrame *ret = NULL;
+    ObMenuFrame *ret = nullptr;
 
     ret = find_active_menu();
     if (!ret && menu_frame_visible)
@@ -1829,7 +1830,7 @@ static ObMenuFrame* find_active_or_last_menu(void)
     return ret;
 }
 
-static gboolean event_handle_prompt(ObPrompt *p, XEvent *e)
+static bool event_handle_prompt(ObPrompt *p, XEvent *e)
 {
     switch (e->type) {
     case ButtonPress:
@@ -1841,12 +1842,12 @@ static gboolean event_handle_prompt(ObPrompt *p, XEvent *e)
         return prompt_key_event(p, e);
         break;
     }
-    return FALSE;
+    return false;
 }
 
-static gboolean event_handle_menu_input(XEvent *ev)
+static bool event_handle_menu_input(XEvent *ev)
 {
-    gboolean ret = FALSE;
+    bool ret = false;
 
     if (ev->type == ButtonRelease || ev->type == ButtonPress) {
         ObMenuEntryFrame *e;
@@ -1864,16 +1865,16 @@ static gboolean event_handle_menu_input(XEvent *ev)
                     menu_hide_delay_reset();
 
                     if (e->frame->child)
-                        menu_frame_select(e->frame->child, NULL, TRUE);
+                        menu_frame_select(e->frame->child, nullptr, true);
                 }
-                menu_frame_select(e->frame, e, TRUE);
+                menu_frame_select(e->frame, e, true);
                 if (ev->type == ButtonRelease)
                     menu_entry_frame_execute(e, ev->xbutton.state);
             }
             else
                 menu_frame_hide_all();
         }
-        ret = TRUE;
+        ret = true;
     }
     else if (ev->type == KeyPress || ev->type == KeyRelease) {
         guint mods;
@@ -1883,7 +1884,7 @@ static gboolean event_handle_menu_input(XEvent *ev)
         mods = obt_keyboard_only_modmasks(ev->xkey.state);
 
         frame = find_active_or_last_menu();
-        if (frame == NULL)
+        if (frame == nullptr)
             g_assert_not_reached(); /* there is no active menu */
 
         /* Allow control while going thru the menu */
@@ -1891,27 +1892,27 @@ static gboolean event_handle_menu_input(XEvent *ev)
             gunichar unikey;
             KeySym sym;
 
-            frame->got_press = TRUE;
+            frame->got_press = true;
             frame->press_keycode = ev->xkey.keycode;
-            frame->press_doexec = FALSE;
+            frame->press_doexec = false;
 
             sym = obt_keyboard_keypress_to_keysym(ev);
 
             if (sym == XK_Escape) {
                 menu_frame_hide_all();
-                ret = TRUE;
+                ret = true;
             }
 
             else if (sym == XK_Left) {
                 /* Left goes to the parent menu */
                 if (frame->parent) {
                     /* remove focus from the child */
-                    menu_frame_select(frame, NULL, TRUE);
+                    menu_frame_select(frame, nullptr, true);
                     /* and put it in the parent */
                     menu_frame_select(frame->parent, frame->parent->selected,
-                                      TRUE);
+                                      true);
                 }
-                ret = TRUE;
+                ret = true;
             }
 
             else if (sym == XK_Right || sym == XK_Return || sym == XK_KP_Enter)
@@ -1924,35 +1925,35 @@ static gboolean event_handle_menu_input(XEvent *ev)
 
                     if (t == OB_MENU_ENTRY_TYPE_SUBMENU) {
                         /* make sure it is visible */
-                        menu_frame_select(frame, frame->selected, TRUE);
+                        menu_frame_select(frame, frame->selected, true);
                         /* move focus to the child menu */
                         menu_frame_select_next(frame->child);
                     }
                     else if (sym != XK_Right) {
-                        frame->press_doexec = TRUE;
+                        frame->press_doexec = true;
                     }
                 }
-                ret = TRUE;
+                ret = true;
             }
 
             else if (sym == XK_Up) {
                 menu_frame_select_previous(frame);
-                ret = TRUE;
+                ret = true;
             }
 
             else if (sym == XK_Down) {
                 menu_frame_select_next(frame);
-                ret = TRUE;
+                ret = true;
             }
 
             else if (sym == XK_Home) {
                 menu_frame_select_first(frame);
-                ret = TRUE;
+                ret = true;
             }
 
             else if (sym == XK_End) {
                 menu_frame_select_last(frame);
-                ret = TRUE;
+                ret = true;
             }
 
             /* keyboard accelerator shortcuts. (if it was a valid key) */
@@ -1963,7 +1964,7 @@ static gboolean event_handle_menu_input(XEvent *ev)
             {
                 GList *start;
                 GList *it;
-                ObMenuEntryFrame *found = NULL;
+                ObMenuEntryFrame *found = nullptr;
                 guint num_found = 0;
 
                 /* start after the selected one */
@@ -1971,10 +1972,10 @@ static gboolean event_handle_menu_input(XEvent *ev)
                 if (frame->selected) {
                     for (it = start; frame->selected != it->data;
                          it = g_list_next(it))
-                        g_assert(it != NULL); /* nothing was selected? */
+                        g_assert(it != nullptr); /* nothing was selected? */
                     /* next with wraparound */
                     start = g_list_next(it);
-                    if (start == NULL) start = frame->entries;
+                    if (start == nullptr) start = frame->entries;
                 }
 
                 it = start;
@@ -1988,17 +1989,17 @@ static gboolean event_handle_menu_input(XEvent *ev)
                         entrykey = e->entry->data.submenu.submenu->shortcut;
 
                     if (unikey == entrykey) {
-                        if (found == NULL) found = e;
+                        if (found == nullptr) found = e;
                         ++num_found;
                     }
 
                     /* next with wraparound */
                     it = g_list_next(it);
-                    if (it == NULL) it = frame->entries;
+                    if (it == nullptr) it = frame->entries;
                 } while (it != start);
 
                 if (found) {
-                    menu_frame_select(frame, found, TRUE);
+                    menu_frame_select(frame, found, true);
 
                     if (num_found == 1) {
                         if (found->entry->type == OB_MENU_ENTRY_TYPE_SUBMENU) {
@@ -2006,10 +2007,10 @@ static gboolean event_handle_menu_input(XEvent *ev)
                             menu_frame_select_next(frame->child);
                         }
                         else {
-                            frame->press_doexec = TRUE;
+                            frame->press_doexec = true;
                         }
                     }
-                    ret = TRUE;
+                    ret = true;
                 }
             }
         }
@@ -2032,7 +2033,7 @@ static gboolean event_handle_menu_input(XEvent *ev)
     return ret;
 }
 
-static gboolean event_look_for_menu_enter(XEvent *ev, gpointer data)
+static bool event_look_for_menu_enter(XEvent *ev, gpointer data)
 {
     const ObMenuFrame *f = (ObMenuFrame*)data;
     ObMenuEntryFrame *e;
@@ -2058,7 +2059,7 @@ static void event_handle_menu(ObMenuFrame *frame, XEvent *ev)
                      f == e->frame ||
                      f->parent == e->frame ||
                      f->child == e->frame)
-                menu_frame_select(e->frame, e, FALSE);
+                menu_frame_select(e->frame, e, false);
         }
         break;
     case EnterNotify:
@@ -2069,7 +2070,7 @@ static void event_handle_menu(ObMenuFrame *frame, XEvent *ev)
                      f == e->frame ||
                      f->parent == e->frame ||
                      f->child == e->frame)
-                menu_frame_select(e->frame, e, FALSE);
+                menu_frame_select(e->frame, e, false);
         }
         break;
     case LeaveNotify:
@@ -2081,13 +2082,13 @@ static void event_handle_menu(ObMenuFrame *frame, XEvent *ev)
             /* check if an EnterNotify event is coming, and if not, then select
                nothing in the menu */
             if (!obt_xqueue_exists_local(event_look_for_menu_enter, e->frame))
-                menu_frame_select(e->frame, NULL, FALSE);
+                menu_frame_select(e->frame, nullptr, false);
         }
         break;
     }
 }
 
-static gboolean event_handle_user_input(ObClient *client, XEvent *e)
+static bool event_handle_user_input(ObClient *client, XEvent *e)
 {
     g_assert(e->type == ButtonPress || e->type == ButtonRelease ||
              e->type == MotionNotify || e->type == KeyPress ||
@@ -2098,13 +2099,13 @@ static gboolean event_handle_user_input(ObClient *client, XEvent *e)
             /* don't use the event if the menu used it, but if the menu
                didn't use it and it's a keypress that is bound, it will
                close the menu and be used */
-            return TRUE;
+            return true;
     }
 
     /* if the keyboard interactive action uses the event then dont
        use it for bindings. likewise is moveresize uses the event. */
     if (actions_interactive_input_event(e) || moveresize_event(e))
-        return TRUE;
+        return true;
 
     if (moveresize_in_progress)
         /* make further actions work on the client being
@@ -2123,21 +2124,21 @@ static gboolean event_handle_user_input(ObClient *client, XEvent *e)
         return keyboard_event((focus_cycle_target ? focus_cycle_target :
                                (client ? client : focus_client)), e);
 
-    return FALSE;
+    return false;
 }
 
 static void focus_delay_dest(gpointer data)
 {
     g_free(data);
     focus_delay_timeout_id = 0;
-    focus_delay_timeout_client = NULL;
+    focus_delay_timeout_client = nullptr;
 }
 
 static void unfocus_delay_dest(gpointer data)
 {
     g_free(data);
     unfocus_delay_timeout_id = 0;
-    unfocus_delay_timeout_client = NULL;
+    unfocus_delay_timeout_client = nullptr;
 }
 
 static gboolean focus_delay_func(gpointer data)
@@ -2151,7 +2152,7 @@ static gboolean focus_delay_func(gpointer data)
         stacking_raise(CLIENT_AS_WINDOW(d->client));
     event_curtime = old;
 
-    return FALSE; /* no repeat */
+    return false; /* no repeat */
 }
 
 static gboolean unfocus_delay_func(gpointer data)
@@ -2164,7 +2165,7 @@ static gboolean unfocus_delay_func(gpointer data)
     focus_nothing();
     event_curtime = old;
 
-    return FALSE; /* no repeat */
+    return false; /* no repeat */
 }
 
 static void focus_delay_client_dest(ObClient *client, gpointer data)
@@ -2218,7 +2219,7 @@ void event_end_ignore_all_enters(gulong start)
     event_ignore_enter_range(start, NextRequest(obt_display)-1);
 }
 
-static gboolean is_enter_focus_event_ignored(gulong serial)
+static bool is_enter_focus_event_ignored(gulong serial)
 {
     GSList *it, *next;
 
@@ -2233,9 +2234,9 @@ static gboolean is_enter_focus_event_ignored(gulong serial)
             g_free(r);
         }
         else if ((glong)(serial - r->start) >= 0)
-            return TRUE;
+            return true;
     }
-    return FALSE;
+    return false;
 }
 
 void event_cancel_all_key_grabs(void)
@@ -2249,7 +2250,7 @@ void event_cancel_all_key_grabs(void)
         ob_debug("KILLED open menus");
     }
     else if (moveresize_in_progress) {
-        moveresize_end(TRUE);
+        moveresize_end(true);
         ob_debug("KILLED interactive moveresize");
     }
     else if (grab_on_keyboard()) {
@@ -2259,10 +2260,10 @@ void event_cancel_all_key_grabs(void)
     else
         ungrab_passive_key();
 
-    XSync(obt_display, FALSE);
+    XSync(obt_display, false);
 }
 
-gboolean event_time_after(guint32 t1, guint32 t2)
+bool event_time_after(guint32 t1, guint32 t2)
 {
     g_assert(t1 != CurrentTime);
     g_assert(t2 != CurrentTime);
@@ -2289,15 +2290,15 @@ gboolean event_time_after(guint32 t1, guint32 t2)
         return t1 >= t2 && t1 < (t2 + TIME_HALF);
 }
 
-gboolean find_timestamp(XEvent *e, gpointer data)
+bool find_timestamp(XEvent *e, gpointer data)
 {
     const Time t = event_get_timestamp(e);
     if (t && t >= event_curtime) {
         event_curtime = t;
-        return TRUE;
+        return true;
     }
     else
-        return FALSE;
+        return false;
 }
 
 static Time next_time(void)
@@ -2309,10 +2310,10 @@ static Time next_time(void)
        eventually */
     XChangeProperty(obt_display, screen_support_win,
                     OBT_PROP_ATOM(WM_CLASS), OBT_PROP_ATOM(STRING),
-                    8, PropModeAppend, NULL, 0);
+                    8, PropModeAppend, nullptr, 0);
 
     /* Grab the first timestamp available */
-    obt_xqueue_exists(find_timestamp, NULL);
+    obt_xqueue_exists(find_timestamp, nullptr);
 
     /*g_assert(event_curtime != CurrentTime);*/
 

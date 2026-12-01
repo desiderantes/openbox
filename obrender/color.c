@@ -24,51 +24,51 @@
 
 #include <string.h>
 
-static gboolean
+static bool
 rr_color_parse_hex_component (const gchar *s, gint *out)
 {
     gsize len = strlen (s);
-    gchar *end = NULL;
+    gchar *end = nullptr;
     guint64 val;
 
     if (len < 1 || len > 4) {
-        return FALSE;
+        return false;
     }
 
     val = g_ascii_strtoull (s, &end, 16);
     if (!end || *end != '\0') {
-        return FALSE;
+        return false;
     }
 
     /* Scale 4/8/12/16-bit X11 rgb: components to 8-bit [0..255]. */
     switch (len) {
     case 1:
         *out = (gint)((val << 4) | val);
-        return TRUE;
+        return true;
     case 2:
         *out = (gint)val;
-        return TRUE;
+        return true;
     case 3:
         *out = (gint)(val >> 4);
-        return TRUE;
+        return true;
     case 4:
         *out = (gint)(val >> 8);
-        return TRUE;
+        return true;
     default:
-        return FALSE;
+        return false;
     }
 }
 
-static gboolean
+static bool
 rr_color_parse_rgb_spec (const gchar *spec, gint *r, gint *g, gint *b)
 {
     if (!g_str_has_prefix (spec, "rgb:")) {
-        return FALSE;
+        return false;
     }
 
     g_auto (GStrv) parts = g_strsplit (spec + 4, "/", -1);
-    if (!parts || !parts[0] || !parts[1] || !parts[2] || parts[3] != NULL) {
-        return FALSE;
+    if (!parts || !parts[0] || !parts[1] || !parts[2] || parts[3] != nullptr) {
+        return false;
     }
 
     return rr_color_parse_hex_component (parts[0], r) &&
@@ -97,28 +97,28 @@ rr_color_rgb (gint r, gint g, gint b)
     return rr_color_rgba (r / 255.0, g / 255.0, b / 255.0, 1.0);
 }
 
-gboolean
+bool
 rr_color_parse (const gchar *colorname, RrColor *out)
 {
     PangoColor pcol;
     gint r, g, b;
 
-    g_assert (colorname != NULL);
-    g_assert (out != NULL);
+    g_assert (colorname != nullptr);
+    g_assert (out != nullptr);
 
     if (pango_color_parse (&pcol, colorname)) {
         *out = rr_color_rgba (pcol.red / 65535.0, pcol.green / 65535.0,
                               pcol.blue / 65535.0, 1.0);
-        return TRUE;
+        return true;
     }
 
     if (rr_color_parse_rgb_spec (colorname, &r, &g, &b)) {
         *out = rr_color_rgb (r, g, b);
-        return TRUE;
+        return true;
     }
 
     g_message ("Unable to parse color '%s'", colorname);
-    return FALSE;
+    return false;
 }
 
 gint

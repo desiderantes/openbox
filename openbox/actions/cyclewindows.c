@@ -8,21 +8,21 @@
 #include "obt/keyboard.h"
 
 typedef struct {
-    gboolean linear;
-    gboolean dock_windows;
-    gboolean desktop_windows;
-    gboolean only_hilite_windows;
-    gboolean all_desktops;
-    gboolean forward;
-    gboolean bar;
-    gboolean raise;
-    gboolean interactive;
+    bool linear;
+    bool dock_windows;
+    bool desktop_windows;
+    bool only_hilite_windows;
+    bool all_desktops;
+    bool forward;
+    bool bar;
+    bool raise;
+    bool interactive;
     ObFocusCyclePopupMode dialog_mode;
     GSList *actions;
 
 
     /* options for after we're done */
-    gboolean cancel; /* did the user cancel or not */
+    bool cancel; /* did the user cancel or not */
     guint state;     /* keyboard state when finished */
 } Options;
 
@@ -42,12 +42,12 @@ static gpointer setup_backward_func(xmlNodePtr node,
                                     ObActionsICancelFunc *c,
                                     ObActionsIPostFunc *post);
 static void     free_func(gpointer options);
-static gboolean run_func(ObActionsData *data, gpointer options);
-static gboolean i_input_func(guint initial_state,
+static bool run_func(ObActionsData *data, gpointer options);
+static bool i_input_func(guint initial_state,
                              XEvent *e,
                              ObtIC *ic,
                              gpointer options,
-                             gboolean *used);
+                             bool *used);
 static void     i_cancel_func(gpointer options);
 static void     i_post_func(gpointer options);
 
@@ -68,9 +68,9 @@ static gpointer setup_func(xmlNodePtr node,
     Options *o;
 
     o = g_new0(Options, 1);
-    o->bar = TRUE;
+    o->bar = true;
     o->dialog_mode = OB_FOCUS_CYCLE_POPUP_MODE_LIST;
-    o->interactive = TRUE;
+    o->interactive = true;
 
     if ((n = obt_xml_find_node(node, "linear")))
         o->linear = obt_xml_node_bool(n);
@@ -129,7 +129,7 @@ static gpointer setup_forward_func(xmlNodePtr node,
                                    ObActionsIPostFunc *post)
 {
     Options *o = setup_func(node, pre, input, cancel, post);
-    o->forward = TRUE;
+    o->forward = true;
     return o;
 }
 
@@ -140,7 +140,7 @@ static gpointer setup_backward_func(xmlNodePtr node,
                                     ObActionsIPostFunc *post)
 {
     Options *o = setup_func(node, pre, input, cancel, post);
-    o->forward = FALSE;
+    o->forward = false;
     return o;
 }
 
@@ -153,13 +153,13 @@ static void free_func(gpointer options)
     g_free(o);
 }
 
-static gboolean run_func(ObActionsData *data, gpointer options)
+static bool run_func(ObActionsData *data, gpointer options)
 {
     Options *o = options;
     struct _ObClient *ft;
 
-    gboolean done = FALSE;
-    gboolean cancel = FALSE;
+    bool done = false;
+    bool cancel = false;
 
     ft = focus_cycle(
         o->forward,
@@ -168,7 +168,7 @@ static gboolean run_func(ObActionsData *data, gpointer options)
         o->dock_windows,
         o->desktop_windows,
         o->linear,
-        (o->interactive ? o->bar : FALSE),
+        (o->interactive ? o->bar : false),
         (o->interactive ? o->dialog_mode : OB_FOCUS_CYCLE_POPUP_MODE_NONE),
         done, cancel);
 
@@ -178,11 +178,11 @@ static gboolean run_func(ObActionsData *data, gpointer options)
     return o->interactive;
 }
 
-static gboolean i_input_func(guint initial_state,
+static bool i_input_func(guint initial_state,
                              XEvent *e,
                              ObtIC *ic,
                              gpointer options,
-                             gboolean *used)
+                             bool *used)
 {
     Options *o = options;
     guint mods, initial_mods;
@@ -200,33 +200,33 @@ static gboolean i_input_func(guint initial_state,
 
         /* Escape cancels no matter what */
         if (sym == XK_Escape) {
-            o->cancel = TRUE;
+            o->cancel = true;
             o->state = e->xkey.state;
-            return FALSE;
+            return false;
         }
 
         /* There were no modifiers and they pressed enter */
         else if ((sym == XK_Return || sym == XK_KP_Enter) && !initial_mods) {
-            o->cancel = FALSE;
+            o->cancel = false;
             o->state = e->xkey.state;
-            return FALSE;
+            return false;
         }
     }
     /* They released the modifiers */
     else if (e->type == KeyRelease && initial_mods && !(mods & initial_mods))
     {
-        o->cancel = FALSE;
+        o->cancel = false;
         o->state = e->xkey.state;
-        return FALSE;
+        return false;
     }
 
-    return TRUE;
+    return true;
 }
 
 static void i_cancel_func(gpointer options)
 {
     Options *o = options;
-    o->cancel = TRUE;
+    o->cancel = true;
     o->state = 0;
 }
 
@@ -235,7 +235,7 @@ static void i_post_func(gpointer options)
     Options *o = options;
     struct _ObClient *ft;
 
-    gboolean done = TRUE;
+    bool done = true;
 
     ft = focus_cycle(o->forward,
                      o->all_desktops,

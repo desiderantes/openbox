@@ -24,7 +24,7 @@ static GHashTable *group_map;
 static guint window_hash(Window *w) { return *w; }
 static gboolean window_comp(Window *w1, Window *w2) { return *w1 == *w2; }
 
-void group_startup(gboolean reconfig)
+void group_startup(bool reconfig)
 {
     if (reconfig) return;
 
@@ -32,7 +32,7 @@ void group_startup(gboolean reconfig)
                                  (GEqualFunc)window_comp);
 }
 
-void group_shutdown(gboolean reconfig)
+void group_shutdown(bool reconfig)
 {
     if (reconfig) return;
 
@@ -44,10 +44,10 @@ ObGroup *group_add(Window leader, ObClient *client)
     ObGroup *self;
 
     self = g_hash_table_lookup(group_map, &leader);
-    if (self == NULL) {
+    if (self == nullptr) {
         self = g_new(ObGroup, 1);
         self->leader = leader;
-        self->members = NULL;
+        self->members = nullptr;
         g_hash_table_insert(group_map, &self->leader, self);
     }
 
@@ -59,7 +59,7 @@ ObGroup *group_add(Window leader, ObClient *client)
 void group_remove(ObGroup *self, ObClient *client)
 {
     self->members = g_slist_remove(self->members, client);
-    if (self->members == NULL) {
+    if (self->members == nullptr) {
         g_hash_table_remove(group_map, &self->leader);
         g_free(self);
     }

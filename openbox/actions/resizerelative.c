@@ -17,7 +17,7 @@ typedef struct {
 
 static gpointer setup_func(xmlNodePtr node);
 static void     free_func(gpointer options);
-static gboolean run_func(ObActionsData *data, gpointer options);
+static bool run_func(ObActionsData *data, gpointer options);
 
 void action_resizerelative_startup(void)
 {
@@ -60,7 +60,7 @@ static void free_func(gpointer o)
 }
 
 /* Always return FALSE because its not interactive */
-static gboolean run_func(ObActionsData *data, gpointer options)
+static bool run_func(ObActionsData *data, gpointer options)
 {
     Options *o = options;
 
@@ -99,16 +99,16 @@ static gboolean run_func(ObActionsData *data, gpointer options)
         yoff = -top;
         nh = oh + bottom + top;
 
-        client_try_configure(c, &x, &y, &nw, &nh, &lw, &lh, TRUE);
+        client_try_configure(c, &x, &y, &nw, &nh, &lw, &lh, true);
         xoff = xoff == 0 ? 0 :
             (xoff < 0 ? MAX(xoff, ow-nw) : MIN(xoff, ow-nw));
         yoff = yoff == 0 ? 0 :
             (yoff < 0 ? MAX(yoff, oh-nh) : MIN(yoff, oh-nh));
 
-        actions_client_move(data, TRUE);
+        actions_client_move(data, true);
         client_move_resize(c, x + xoff, y + yoff, nw, nh);
-        actions_client_move(data, FALSE);
+        actions_client_move(data, false);
     }
 
-    return FALSE;
+    return false;
 }

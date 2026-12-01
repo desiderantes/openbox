@@ -6,14 +6,14 @@
 static gchar *write_desktop_file(const gchar *dir, const gchar *name,
                                  const gchar *contents)
 {
-    gchar *path = g_build_filename(dir, name, NULL);
-    g_assert_true(g_file_set_contents(path, contents, -1, NULL));
+    gchar *path = g_build_filename(dir, name, nullptr);
+    g_assert_true(g_file_set_contents(path, contents, -1, nullptr));
     return path;
 }
 
 static void test_application_entry(void)
 {
-    g_autofree gchar *tmp = g_dir_make_tmp("obt-link-test-XXXXXX", NULL);
+    g_autofree gchar *tmp = g_dir_make_tmp("obt-link-test-XXXXXX", nullptr);
     g_autofree gchar *path = write_desktop_file(
         tmp, "app.desktop",
         "[Desktop Entry]\n"
@@ -32,7 +32,7 @@ static void test_application_entry(void)
         "MimeType=text/plain;text/html;\n"
         "OnlyShowIn=OPENBOX;XFCE;\n");
 
-    GSList *search = g_slist_append(NULL, tmp);
+    GSList *search = g_slist_append(nullptr, tmp);
     g_autoptr(ObtLink) link = obt_link_from_ddfile("app.desktop", search);
     g_slist_free(search);
 
@@ -63,7 +63,7 @@ static void test_application_entry(void)
     g_assert_cmpstr(mimes[1], ==, "text/html");
     g_assert_null(mimes[2]);
 
-    g_assert_false(obt_link_display(link, NULL));
+    g_assert_false(obt_link_display(link, nullptr));
     g_assert_false(obt_link_display(link, "GNOME"));
     g_assert_true(obt_link_display(link, "OPENBOX"));
     g_assert_true(obt_link_display(link, "GNOME:XFCE"));
@@ -78,7 +78,7 @@ static void test_application_entry(void)
 
 static void test_url_entry(void)
 {
-    g_autofree gchar *tmp = g_dir_make_tmp("obt-link-test-XXXXXX", NULL);
+    g_autofree gchar *tmp = g_dir_make_tmp("obt-link-test-XXXXXX", nullptr);
     g_autofree gchar *path = write_desktop_file(
         tmp, "url.desktop",
         "[Desktop Entry]\n"
@@ -87,11 +87,11 @@ static void test_url_entry(void)
         "URL=https://openbox.org\n"
         "NotShowIn=GNOME;KDE;\n");
 
-    g_autoptr(ObtLink) url = obt_link_from_ddfile(path, NULL);
+    g_autoptr(ObtLink) url = obt_link_from_ddfile(path, nullptr);
     g_assert_nonnull(url);
     g_assert_cmpint(obt_link_type(url), ==, OBT_LINK_TYPE_URL);
     g_assert_cmpstr(obt_link_url_path(url), ==, "https://openbox.org");
-    g_assert_true(obt_link_display(url, NULL));
+    g_assert_true(obt_link_display(url, nullptr));
     g_assert_true(obt_link_display(url, "OPENBOX"));
     g_assert_false(obt_link_display(url, "GNOME"));
     g_assert_false(obt_link_display(url, "OPENBOX:KDE"));
@@ -102,7 +102,7 @@ static void test_url_entry(void)
 
 static void test_directory_and_hidden(void)
 {
-    g_autofree gchar *tmp = g_dir_make_tmp("obt-link-test-XXXXXX", NULL);
+    g_autofree gchar *tmp = g_dir_make_tmp("obt-link-test-XXXXXX", nullptr);
 
     g_autofree gchar *dir_path = write_desktop_file(
         tmp, "dir.desktop",
@@ -110,7 +110,7 @@ static void test_directory_and_hidden(void)
         "Type=Directory\n"
         "Name=Games\n"
         "NoDisplay=true\n");
-    g_autoptr(ObtLink) dir = obt_link_from_ddfile(dir_path, NULL);
+    g_autoptr(ObtLink) dir = obt_link_from_ddfile(dir_path, nullptr);
     g_assert_nonnull(dir);
     g_assert_cmpint(obt_link_type(dir), ==, OBT_LINK_TYPE_DIRECTORY);
     g_assert_false(obt_link_display(dir, "OPENBOX"));
@@ -119,7 +119,7 @@ static void test_directory_and_hidden(void)
         tmp, "hidden.desktop",
         "[Desktop Entry]\n"
         "Hidden=true\n");
-    g_autoptr(ObtLink) hidden = obt_link_from_ddfile(hidden_path, NULL);
+    g_autoptr(ObtLink) hidden = obt_link_from_ddfile(hidden_path, nullptr);
     g_assert_nonnull(hidden);
     g_assert_true(obt_link_deleted(hidden));
     g_assert_false(obt_link_display(hidden, "OPENBOX"));
@@ -131,7 +131,7 @@ static void test_directory_and_hidden(void)
 
 static void test_try_exec(void)
 {
-    g_autofree gchar *tmp = g_dir_make_tmp("obt-link-test-XXXXXX", NULL);
+    g_autofree gchar *tmp = g_dir_make_tmp("obt-link-test-XXXXXX", nullptr);
     g_autofree gchar *path = write_desktop_file(
         tmp, "missing-bin.desktop",
         "[Desktop Entry]\n"
@@ -140,7 +140,7 @@ static void test_try_exec(void)
         "Exec=missing-bin\n"
         "TryExec=obt-definitely-nonexistent-bin\n");
 
-    g_autoptr(ObtLink) missing = obt_link_from_ddfile(path, NULL);
+    g_autoptr(ObtLink) missing = obt_link_from_ddfile(path, nullptr);
     g_assert_nonnull(missing);
     g_assert_false(obt_link_display(missing, "OPENBOX"));
     g_assert_cmpint(obt_link_app_startup_notify(missing), ==,
@@ -152,7 +152,7 @@ static void test_try_exec(void)
 
 static void test_invalid_entries(void)
 {
-    g_autofree gchar *tmp = g_dir_make_tmp("obt-link-test-XXXXXX", NULL);
+    g_autofree gchar *tmp = g_dir_make_tmp("obt-link-test-XXXXXX", nullptr);
 
     g_autofree gchar *no_exec_path = write_desktop_file(
         tmp, "no-exec.desktop",
@@ -160,7 +160,7 @@ static void test_invalid_entries(void)
         "Type=Application\n"
         "Name=NoExec\n");
     g_test_expect_message("Obt", G_LOG_LEVEL_WARNING, "*Missing Exec key*");
-    g_autoptr(ObtLink) no_exec = obt_link_from_ddfile(no_exec_path, NULL);
+    g_autoptr(ObtLink) no_exec = obt_link_from_ddfile(no_exec_path, nullptr);
     g_test_assert_expected_messages();
     g_assert_null(no_exec);
 
@@ -170,15 +170,15 @@ static void test_invalid_entries(void)
         "Type=Link\n"
         "Name=NoURL\n");
     g_test_expect_message("Obt", G_LOG_LEVEL_WARNING, "*Missing URL key*");
-    g_autoptr(ObtLink) no_url = obt_link_from_ddfile(no_url_path, NULL);
+    g_autoptr(ObtLink) no_url = obt_link_from_ddfile(no_url_path, nullptr);
     g_test_assert_expected_messages();
     g_assert_null(no_url);
 
-    g_autofree gchar *nope_path = g_build_filename(tmp, "nope.desktop", NULL);
-    g_autoptr(ObtLink) nope = obt_link_from_ddfile(nope_path, NULL);
+    g_autofree gchar *nope_path = g_build_filename(tmp, "nope.desktop", nullptr);
+    g_autoptr(ObtLink) nope = obt_link_from_ddfile(nope_path, nullptr);
     g_assert_null(nope);
 
-    obt_link_unref(NULL);
+    obt_link_unref(nullptr);
 
     g_unlink(no_exec_path);
     g_unlink(no_url_path);
@@ -187,7 +187,7 @@ static void test_invalid_entries(void)
 
 int main(int argc, char **argv)
 {
-    g_test_init(&argc, &argv, G_TEST_OPTION_ISOLATE_DIRS, NULL);
+    g_test_init(&argc, &argv, G_TEST_OPTION_ISOLATE_DIRS, nullptr);
 
     g_test_add_func("/link/application", test_application_entry);
     g_test_add_func("/link/url", test_url_entry);

@@ -28,23 +28,23 @@ static void test_xdg_dirs(void)
     g_assert_cmpuint(g_slist_length(autostart_dirs), ==,
                      g_slist_length(config_dirs));
     g_autofree gchar *expected_autostart =
-        g_build_filename(config_home, "autostart", NULL);
+        g_build_filename(config_home, "autostart", nullptr);
     g_assert_cmpstr((const gchar *)autostart_dirs->data, ==,
                     expected_autostart);
 
     /* Ref/unref balance */
     obt_paths_ref(p);
     obt_paths_unref(p);
-    obt_paths_unref(NULL);
+    obt_paths_unref(nullptr);
 }
 
 static void test_expand_tilde(void)
 {
     const gchar *home = g_get_home_dir();
-    g_autofree gchar *s = NULL;
-    g_autofree gchar *expected = NULL;
+    g_autofree gchar *s = nullptr;
+    g_autofree gchar *expected = nullptr;
 
-    g_assert_null(obt_paths_expand_tilde(NULL));
+    g_assert_null(obt_paths_expand_tilde(nullptr));
 
     s = obt_paths_expand_tilde("~");
     g_assert_cmpstr(s, ==, home);
@@ -68,22 +68,22 @@ static void test_expand_tilde(void)
 
 static void test_mkdir_and_try_exec(void)
 {
-    g_autofree gchar *tmp = g_dir_make_tmp("obt-paths-test-XXXXXX", NULL);
+    g_autofree gchar *tmp = g_dir_make_tmp("obt-paths-test-XXXXXX", nullptr);
     g_assert_nonnull(tmp);
 
-    g_autofree gchar *sub = g_build_filename(tmp, "a", NULL);
+    g_autofree gchar *sub = g_build_filename(tmp, "a", nullptr);
     g_assert_true(obt_paths_mkdir(sub, 0700));
     g_assert_true(obt_paths_mkdir(sub, 0700)); /* idempotent */
     g_assert_true(g_file_test(sub, G_FILE_TEST_IS_DIR));
 
-    g_autofree gchar *nested = g_build_filename(tmp, "b", "c", "d", NULL);
+    g_autofree gchar *nested = g_build_filename(tmp, "b", "c", "d", nullptr);
     g_assert_true(obt_paths_mkdir_path(nested, 0700));
     g_assert_true(obt_paths_mkdir_path(nested, 0700));
     g_assert_true(g_file_test(nested, G_FILE_TEST_IS_DIR));
 
     /* A regular file blocks mkdir and is checked by try_exec */
-    g_autofree gchar *file = g_build_filename(tmp, "tool", NULL);
-    g_assert_true(g_file_set_contents(file, "#!/bin/sh\n", -1, NULL));
+    g_autofree gchar *file = g_build_filename(tmp, "tool", nullptr);
+    g_assert_true(g_file_set_contents(file, "#!/bin/sh\n", -1, nullptr));
     g_assert_false(obt_paths_mkdir(file, 0700));
     g_assert_false(obt_paths_mkdir_path(file, 0700));
 
@@ -104,8 +104,8 @@ static void test_mkdir_and_try_exec(void)
     /* Cleanup */
     g_unlink(file);
     g_rmdir(nested);
-    g_autofree gchar *bc = g_build_filename(tmp, "b", "c", NULL);
-    g_autofree gchar *b = g_build_filename(tmp, "b", NULL);
+    g_autofree gchar *bc = g_build_filename(tmp, "b", "c", nullptr);
+    g_autofree gchar *b = g_build_filename(tmp, "b", nullptr);
     g_rmdir(bc);
     g_rmdir(b);
     g_rmdir(sub);
@@ -114,7 +114,7 @@ static void test_mkdir_and_try_exec(void)
 
 int main(int argc, char **argv)
 {
-    g_test_init(&argc, &argv, G_TEST_OPTION_ISOLATE_DIRS, NULL);
+    g_test_init(&argc, &argv, G_TEST_OPTION_ISOLATE_DIRS, nullptr);
 
     g_test_add_func("/paths/xdg-dirs", test_xdg_dirs);
     g_test_add_func("/paths/expand-tilde", test_expand_tilde);

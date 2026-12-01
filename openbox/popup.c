@@ -48,7 +48,7 @@ ObPopup *popup_new(void)
 
     self->text = XCreateWindow(obt_display, self->bg,
                                0, 0, 1, 1, 0, rr_depth(ob_rr_inst),
-                               InputOutput, rr_visual(ob_rr_inst), 0, NULL);
+                               InputOutput, rr_visual(ob_rr_inst), 0, nullptr);
 
     XSetWindowBorderWidth(obt_display, self->bg, ob_rr_theme->obwidth);
     XSetWindowBorder(obt_display, self->bg,
@@ -144,11 +144,11 @@ static gboolean popup_show_timeout(gpointer data)
 
     XMapWindow(obt_display, self->bg);
     stacking_raise(INTERNAL_AS_WINDOW(self));
-    self->mapped = TRUE;
-    self->delay_mapped = FALSE;
+    self->mapped = true;
+    self->delay_mapped = false;
     self->delay_timer = 0;
 
-    return FALSE; /* don't repeat */
+    return false; /* don't repeat */
 }
 
 void popup_delay_show(ObPopup *self, gulong msec, gchar *text)
@@ -161,7 +161,7 @@ void popup_delay_show(ObPopup *self, gulong msec, gchar *text)
     gint iconx, icony, iconw, iconh;
     const Rect *area;
     Rect mon;
-    gboolean hasicon = self->hasicon;
+    bool hasicon = self->hasicon;
 
     /* when there is no icon and the text is not parent relative, then
        fill the whole dialog with the text appearance, don't use the bg at all
@@ -307,7 +307,7 @@ void popup_delay_show(ObPopup *self, gulong msec, gchar *text)
             if (!self->delay_mapped) {
                 self->delay_timer =
                     g_timeout_add(msec, popup_show_timeout, self);
-                self->delay_mapped = TRUE;
+                self->delay_mapped = true;
             }
         } else {
             popup_show_timeout(self);
@@ -324,12 +324,12 @@ void popup_hide(ObPopup *self)
         ignore_start = event_start_ignore_all_enters();
 
         XUnmapWindow(obt_display, self->bg);
-        self->mapped = FALSE;
+        self->mapped = false;
 
         event_end_ignore_all_enters(ignore_start);
     } else if (self->delay_mapped) {
         g_clear_handle_id(&self->delay_timer, g_source_remove);
-        self->delay_mapped = FALSE;
+        self->delay_mapped = false;
     }
 }
 
@@ -354,10 +354,10 @@ ObIconPopup *icon_popup_new(void)
     self->icon = XCreateWindow(obt_display, self->popup->bg,
                                0, 0, 1, 1, 0,
                                rr_depth(ob_rr_inst), InputOutput,
-                               rr_visual(ob_rr_inst), 0, NULL);
+                               rr_visual(ob_rr_inst), 0, nullptr);
     XMapWindow(obt_display, self->icon);
 
-    self->popup->hasicon = TRUE;
+    self->popup->hasicon = true;
     self->popup->draw_icon = icon_popup_draw_icon;
     self->popup->draw_icon_data = self;
 
@@ -515,7 +515,7 @@ ObPagerPopup *pager_popup_new(void)
     self->hilight = rr_appearance_copy(ob_rr_theme->osd_hilite_bg);
     self->unhilight = rr_appearance_copy(ob_rr_theme->osd_unhilite_bg);
 
-    self->popup->hasicon = TRUE;
+    self->popup->hasicon = true;
     self->popup->draw_icon = pager_popup_draw_icon;
     self->popup->draw_icon_data = self;
 

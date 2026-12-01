@@ -33,7 +33,7 @@ static gboolean timeout_fail_cb(gpointer data)
 
 static void run_signal_delivery_test(gint sig)
 {
-    g_autoptr(GMainLoop) loop = g_main_loop_new(NULL, FALSE);
+    g_autoptr(GMainLoop) loop = g_main_loop_new(nullptr, false);
     SignalTestState state = { .loop = loop, .received_sig = 0, .count = 0 };
 
     obt_signal_listen();
@@ -64,7 +64,7 @@ static void test_pipe_fallback_signal(void)
 
 int main(int argc, char **argv)
 {
-    g_test_init(&argc, &argv, NULL);
+    g_test_init(&argc, &argv, nullptr);
 
     g_test_add_func("/signal/glib-unix-sigusr1", test_glib_unix_signal);
     g_test_add_func("/signal/pipe-fallback-sigpipe", test_pipe_fallback_signal);

@@ -40,7 +40,7 @@ struct _ObPopup
 
     Window text;
 
-    gboolean hasicon;
+    bool hasicon;
     RrAppearance *a_bg;
     RrAppearance *a_text;
     gint gravity;
@@ -52,8 +52,8 @@ struct _ObPopup
     gint maxw;
     guint iconwm; /* icon width multiplier. multiplied by the normal width */
     guint iconhm; /* icon height multiplier. multipled by the normal height */
-    gboolean mapped;
-    gboolean delay_mapped;
+    bool mapped;
+    bool delay_mapped;
     guint delay_timer;
 
     void (*draw_icon)(gint x, gint y, gint w, gint h, gpointer data);

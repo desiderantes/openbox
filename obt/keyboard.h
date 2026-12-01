@@ -74,7 +74,7 @@ OBT_API KeySym obt_keyboard_keypress_to_keysym(XEvent *ev);
     @client The top-level client window for the input context.
     @focus The subwindow within the client for the input context.
 */
-OBT_API ObtIC* obt_keyboard_context_new(Window client, Window focus);
+[[nodiscard]] OBT_API ObtIC* obt_keyboard_context_new(Window client, Window focus);
 
 OBT_API void obt_keyboard_context_ref(ObtIC *ic);
 OBT_API void obt_keyboard_context_unref(ObtIC *ic);

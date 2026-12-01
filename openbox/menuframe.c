@@ -74,11 +74,11 @@ static void client_dest(ObClient *client, gpointer data)
     for (it = menu_frame_visible; it; it = g_list_next(it)) {
         ObMenuFrame *f = it->data;
         if (f->client == client)
-            f->client = NULL;
+            f->client = nullptr;
     }
 }
 
-void menu_frame_startup(gboolean reconfig)
+void menu_frame_startup(bool reconfig)
 {
     gint i;
 
@@ -92,11 +92,11 @@ void menu_frame_startup(gboolean reconfig)
 
     if (reconfig) return;
 
-    client_add_destroy_notify(client_dest, NULL);
+    client_add_destroy_notify(client_dest, nullptr);
     menu_frame_map = g_hash_table_new(g_int_hash, g_int_equal);
 }
 
-void menu_frame_shutdown(gboolean reconfig)
+void menu_frame_shutdown(bool reconfig)
 {
     rr_appearance_free(a_sep);
 
@@ -114,9 +114,9 @@ ObMenuFrame* menu_frame_new(ObMenu *menu, guint show_from, ObClient *client)
     self = g_new0(ObMenuFrame, 1);
     self->obwin.type = OB_WINDOW_CLASS_MENUFRAME;
     self->menu = menu;
-    self->selected = NULL;
+    self->selected = nullptr;
     self->client = client;
-    self->direction_right = TRUE;
+    self->direction_right = true;
     self->show_from = show_from;
 
     attr.event_mask = FRAME_EVENTMASK;
@@ -176,16 +176,16 @@ static ObMenuEntryFrame* menu_entry_frame_new(ObMenuEntry *entry,
 
     attr.event_mask = ENTRY_EVENTMASK;
     self->window = createWindow(self->frame->window, CWEventMask, &attr);
-    self->text = createWindow(self->window, 0, NULL);
+    self->text = createWindow(self->window, 0, nullptr);
     g_hash_table_insert(menu_frame_map, &self->window, self);
     g_hash_table_insert(menu_frame_map, &self->text, self);
     if ((entry->type == OB_MENU_ENTRY_TYPE_NORMAL) ||
         (entry->type == OB_MENU_ENTRY_TYPE_SUBMENU)) {
-        self->icon = createWindow(self->window, 0, NULL);
+        self->icon = createWindow(self->window, 0, nullptr);
         g_hash_table_insert(menu_frame_map, &self->icon, self);
     }
     if (entry->type == OB_MENU_ENTRY_TYPE_SUBMENU) {
-        self->bullet = createWindow(self->window, 0, NULL);
+        self->bullet = createWindow(self->window, 0, nullptr);
         g_hash_table_insert(menu_frame_map, &self->bullet, self);
     }
 
@@ -230,7 +230,7 @@ void menu_frame_move(ObMenuFrame *self, gint x, gint y)
 
 static void menu_frame_place_topmenu(ObMenuFrame *self, const GravityPoint *pos,
                                      gint *x, gint *y, gint monitor,
-                                     gboolean user_positioned)
+                                     bool user_positioned)
 {
     gint dx, dy;
 
@@ -248,18 +248,18 @@ static void menu_frame_place_topmenu(ObMenuFrame *self, const GravityPoint *pos,
 
         /* try to the right of the cursor */
         menu_frame_move_on_screen(self, myx, *y, &dx, &dy);
-        self->direction_right = TRUE;
+        self->direction_right = true;
         if (dx != 0) {
             /* try to the left of the cursor */
             myx = *x - self->area.width;
             menu_frame_move_on_screen(self, myx, *y, &dx, &dy);
-            self->direction_right = FALSE;
+            self->direction_right = false;
         }
         if (dx != 0) {
             /* if didnt fit on either side so just use what it says */
             myx = *x;
             menu_frame_move_on_screen(self, myx, *y, &dx, &dy);
-            self->direction_right = TRUE;
+            self->direction_right = true;
         }
         *x = myx + dx;
         *y += dy;
@@ -271,34 +271,34 @@ static void menu_frame_place_topmenu(ObMenuFrame *self, const GravityPoint *pos,
 
         /* try to the bottom right of the cursor */
         menu_frame_move_on_screen(self, myx, myy, &dx, &dy);
-        self->direction_right = TRUE;
+        self->direction_right = true;
         if (dx != 0 || dy != 0) {
             /* try to the bottom left of the cursor */
             myx = *x - self->area.width;
             myy = *y;
             menu_frame_move_on_screen(self, myx, myy, &dx, &dy);
-            self->direction_right = FALSE;
+            self->direction_right = false;
         }
         if (dx != 0 || dy != 0) {
             /* try to the top right of the cursor */
             myx = *x;
             myy = *y - self->area.height;
             menu_frame_move_on_screen(self, myx, myy, &dx, &dy);
-            self->direction_right = TRUE;
+            self->direction_right = true;
         }
         if (dx != 0 || dy != 0) {
             /* try to the top left of the cursor */
             myx = *x - self->area.width;
             myy = *y - self->area.height;
             menu_frame_move_on_screen(self, myx, myy, &dx, &dy);
-            self->direction_right = FALSE;
+            self->direction_right = false;
         }
         if (dx != 0 || dy != 0) {
             /* if didnt fit on either side so just use what it says */
             myx = *x;
             myy = *y;
             menu_frame_move_on_screen(self, myx, myy, &dx, &dy);
-            self->direction_right = TRUE;
+            self->direction_right = true;
         }
         *x = myx + dx;
         *y = myy + dy;
@@ -330,7 +330,7 @@ static void menu_frame_place_submenu(ObMenuFrame *self, gint *x, gint *y)
 void menu_frame_move_on_screen(ObMenuFrame *self, gint x, gint y,
                                gint *dx, gint *dy)
 {
-    const Rect *a = NULL;
+    const Rect *a = nullptr;
     Rect search = self->area;
     gint pos, half, monitor;
 
@@ -425,11 +425,11 @@ static void menu_entry_frame_render(ObMenuEntryFrame *self)
              self->entry->data.normal.shortcut_always_show ||
              self->entry->data.normal.shortcut_position > 0))
         {
-            text_a->texture[0].data.text.shortcut = TRUE;
+            text_a->texture[0].data.text.shortcut = true;
             text_a->texture[0].data.text.shortcut_pos =
                 self->entry->data.normal.shortcut_position;
         } else
-            text_a->texture[0].data.text.shortcut = FALSE;
+            text_a->texture[0].data.text.shortcut = false;
         break;
     case OB_MENU_ENTRY_TYPE_SUBMENU:
         text_a = (self == self->frame->selected ?
@@ -441,13 +441,13 @@ static void menu_entry_frame_render(ObMenuEntryFrame *self)
                               sub->shortcut_always_show ||
                               sub->shortcut_position > 0))
         {
-            text_a->texture[0].data.text.shortcut = TRUE;
+            text_a->texture[0].data.text.shortcut = true;
             text_a->texture[0].data.text.shortcut_pos = sub->shortcut_position;
         } else
-            text_a->texture[0].data.text.shortcut = FALSE;
+            text_a->texture[0].data.text.shortcut = false;
         break;
     case OB_MENU_ENTRY_TYPE_SEPARATOR:
-        if (self->entry->data.separator.label != NULL) {
+        if (self->entry->data.separator.label != nullptr) {
             text_a = ob_rr_theme->a_menu_text_title;
             text_a->texture[0].data.text.string =
                 self->entry->data.separator.label;
@@ -483,7 +483,7 @@ static void menu_entry_frame_render(ObMenuEntryFrame *self)
                 ITEM_HEIGHT - 2*PADDING);
         break;
     case OB_MENU_ENTRY_TYPE_SEPARATOR:
-        if (self->entry->data.separator.label != NULL) {
+        if (self->entry->data.separator.label != nullptr) {
             /* labeled separator */
             XMoveResizeWindow(obt_display, self->text,
                               ob_rr_theme->paddingx, ob_rr_theme->paddingy,
@@ -628,8 +628,8 @@ static void menu_entry_frame_render(ObMenuEntryFrame *self)
 /*! this code is taken from the menu_frame_render. if that changes, this won't
   work.. */
 static gint menu_entry_frame_get_height(ObMenuEntryFrame *self,
-                                        gboolean first_entry,
-                                        gboolean last_entry)
+                                        bool first_entry,
+                                        bool last_entry)
 {
     ObMenuEntryType t;
     gint h = 0;
@@ -648,7 +648,7 @@ static gint menu_entry_frame_get_height(ObMenuEntryFrame *self,
         h += ob_rr_theme->menu_font_height;
         break;
     case OB_MENU_ENTRY_TYPE_SEPARATOR:
-        if (self->entry->data.separator.label != NULL) {
+        if (self->entry->data.separator.label != nullptr) {
             h += ob_rr_theme->menu_title_height +
                 (ob_rr_theme->mbwidth - PADDING) * 2;
 
@@ -675,7 +675,7 @@ void menu_frame_render(ObMenuFrame *self)
     gint w = 0, h = 0;
     gint tw, th; /* temps */
     GList *it;
-    gboolean has_icon = FALSE;
+    bool has_icon = false;
     ObMenu *sub;
     ObMenuEntryFrame *e;
 
@@ -766,7 +766,7 @@ void menu_frame_render(ObMenuFrame *self)
 
             if (e->entry->data.normal.icon ||
                 e->entry->data.normal.mask)
-                has_icon = TRUE;
+                has_icon = true;
             break;
         case OB_MENU_ENTRY_TYPE_SUBMENU:
             sub = e->entry->data.submenu.submenu;
@@ -777,12 +777,12 @@ void menu_frame_render(ObMenuFrame *self)
 
             if (e->entry->data.normal.icon ||
                 e->entry->data.normal.mask)
-                has_icon = TRUE;
+                has_icon = true;
 
             tw += ITEM_HEIGHT - PADDING;
             break;
         case OB_MENU_ENTRY_TYPE_SEPARATOR:
-            if (e->entry->data.separator.label != NULL) {
+            if (e->entry->data.separator.label != nullptr) {
                 ob_rr_theme->a_menu_text_title->texture[0].data.text.string =
                     e->entry->data.separator.label;
                 tw = rr_min_width(ob_rr_theme->a_menu_text_title) +
@@ -808,7 +808,7 @@ void menu_frame_render(ObMenuFrame *self)
     /* if the last entry is a labeled separator, then make its border
        overlap with the menu's outside border */
     it = g_list_last(self->entries);
-    e = it ? it->data : NULL;
+    e = it ? it->data : nullptr;
     if (e && e->entry->type == OB_MENU_ENTRY_TYPE_SEPARATOR &&
         e->entry->data.separator.label)
     {
@@ -854,7 +854,7 @@ static void menu_frame_update(ObMenuFrame *self)
     menu_pipe_execute(self->menu);
     menu_find_submenus(self->menu);
 
-    self->selected = NULL;
+    self->selected = nullptr;
 
     /* start at show_from */
     mit = g_list_nth(self->menu->entries, self->show_from);
@@ -891,7 +891,7 @@ static void menu_frame_update(ObMenuFrame *self)
     for (fit = self->entries; fit; fit = g_list_next(fit))
         h += menu_entry_frame_get_height(fit->data,
                                          fit == self->entries,
-                                         g_list_next(fit) == NULL);
+                                         g_list_next(fit) == nullptr);
     /* add the border at the top and bottom */
     h += ob_rr_theme->mbwidth * 2;
 
@@ -899,19 +899,19 @@ static void menu_frame_update(ObMenuFrame *self)
 
     if (h > a->height) {
         GList *flast, *tmp;
-        gboolean last_entry = TRUE;
+        bool last_entry = true;
 
         /* take the height of our More... entry into account */
-        h += menu_entry_frame_get_height(NULL, FALSE, TRUE);
+        h += menu_entry_frame_get_height(nullptr, false, true);
 
         /* start at the end of the entries */
         flast = g_list_last(self->entries);
 
         /* pull out all the entries from the frame that don't
            fit on the screen, leaving at least 1 though */
-        while (h > a->height && g_list_previous(flast) != NULL) {
+        while (h > a->height && g_list_previous(flast) != nullptr) {
             /* update the height, without this entry */
-            h -= menu_entry_frame_get_height(flast->data, FALSE, last_entry);
+            h -= menu_entry_frame_get_height(flast->data, false, last_entry);
 
             /* destroy the entry we're not displaying */
             tmp = flast;
@@ -920,7 +920,7 @@ static void menu_frame_update(ObMenuFrame *self)
             self->entries = g_list_delete_link(self->entries, tmp);
 
             /* only the first one that we see is the last entry in the menu */
-            last_entry = FALSE;
+            last_entry = false;
         };
 
         {
@@ -949,12 +949,12 @@ static void menu_frame_update(ObMenuFrame *self)
     menu_frame_render(self);
 }
 
-static gboolean menu_frame_is_visible(ObMenuFrame *self)
+static bool menu_frame_is_visible(ObMenuFrame *self)
 {
     return !!(g_list_find(menu_frame_visible, self));
 }
 
-static gboolean menu_frame_show(ObMenuFrame *self)
+static bool menu_frame_show(ObMenuFrame *self)
 {
     GList *it;
 
@@ -967,19 +967,19 @@ static gboolean menu_frame_show(ObMenuFrame *self)
     if (!it) {
         if (self->menu->update_func)
             if (!self->menu->update_func(self, self->menu->data))
-                return FALSE;
+                return false;
     }
 
-    if (menu_frame_visible == NULL) {
+    if (menu_frame_visible == nullptr) {
         /* no menus shown yet */
 
         /* grab the pointer in such a way as to pass through "owner events"
            so that we can get enter/leave notifies in the menu. */
-        if (!grab_pointer(TRUE, FALSE, OB_CURSOR_POINTER))
-            return FALSE;
+        if (!grab_pointer(true, false, OB_CURSOR_POINTER))
+            return false;
         if (!grab_keyboard()) {
             ungrab_pointer();
-            return FALSE;
+            return false;
         }
     }
 
@@ -990,20 +990,20 @@ static gboolean menu_frame_show(ObMenuFrame *self)
     if (self->menu->show_func)
         self->menu->show_func(self, self->menu->data);
 
-    return TRUE;
+    return true;
 }
 
-gboolean menu_frame_show_topmenu(ObMenuFrame *self, const GravityPoint *pos,
-                                 gint monitor, gboolean mouse,
-                                 gboolean user_positioned)
+bool menu_frame_show_topmenu(ObMenuFrame *self, const GravityPoint *pos,
+                                 gint monitor, bool mouse,
+                                 bool user_positioned)
 {
     gint px, py;
     gint x, y;
 
     if (menu_frame_is_visible(self))
-        return TRUE;
+        return true;
     if (!menu_frame_show(self))
-        return FALSE;
+        return false;
 
     if (self->menu->place_func) {
         x = pos->x.pos;
@@ -1024,7 +1024,7 @@ gboolean menu_frame_show_topmenu(ObMenuFrame *self, const GravityPoint *pos,
             e->ignore_enters++;
     }
 
-    return TRUE;
+    return true;
 }
 
 /*! Stop hiding an open submenu.
@@ -1035,14 +1035,14 @@ static void remove_submenu_hide_timeout(ObMenuFrame *child)
     g_clear_handle_id(&submenu_hide_timer, g_source_remove);
 }
 
-gboolean menu_frame_show_submenu(ObMenuFrame *self, ObMenuFrame *parent,
+bool menu_frame_show_submenu(ObMenuFrame *self, ObMenuFrame *parent,
                                  ObMenuEntryFrame *parent_entry)
 {
     gint x, y, dx, dy;
     gint px, py;
 
     if (menu_frame_is_visible(self))
-        return TRUE;
+        return true;
 
     self->monitor = parent->monitor;
     self->parent = parent;
@@ -1057,9 +1057,9 @@ gboolean menu_frame_show_submenu(ObMenuFrame *self, ObMenuFrame *parent,
     }
 
     if (!menu_frame_show(self)) {
-        parent->child = NULL;
-        parent->child_entry = NULL;
-        return FALSE;
+        parent->child = nullptr;
+        parent->child_entry = nullptr;
+        return false;
     }
 
     menu_frame_place_submenu(self, &x, &y);
@@ -1081,7 +1081,7 @@ gboolean menu_frame_show_submenu(ObMenuFrame *self, ObMenuFrame *parent,
             e->ignore_enters++;
     }
 
-    return TRUE;
+    return true;
 }
 
 static void menu_frame_hide(ObMenuFrame *self)
@@ -1102,15 +1102,15 @@ static void menu_frame_hide(ObMenuFrame *self)
     if (self->parent) {
         remove_submenu_hide_timeout(self);
 
-        self->parent->child = NULL;
-        self->parent->child_entry = NULL;
+        self->parent->child = nullptr;
+        self->parent->child_entry = nullptr;
     }
-    self->parent = NULL;
-    self->parent_entry = NULL;
+    self->parent = nullptr;
+    self->parent_entry = nullptr;
 
     menu_frame_visible = g_list_delete_link(menu_frame_visible, it);
 
-    if (menu_frame_visible == NULL) {
+    if (menu_frame_visible == nullptr) {
         /* last menu shown */
         ungrab_pointer();
         ungrab_keyboard();
@@ -1139,7 +1139,7 @@ void menu_frame_hide_all(void)
 
 ObMenuFrame* menu_frame_under(gint x, gint y)
 {
-    ObMenuFrame *ret = NULL;
+    ObMenuFrame *ret = nullptr;
     GList *it;
 
     for (it = menu_frame_visible; it; it = g_list_next(it)) {
@@ -1156,7 +1156,7 @@ ObMenuFrame* menu_frame_under(gint x, gint y)
 ObMenuEntryFrame* menu_entry_frame_under(gint x, gint y)
 {
     ObMenuFrame *frame;
-    ObMenuEntryFrame *ret = NULL;
+    ObMenuEntryFrame *ret = nullptr;
     GList *it;
 
     if ((frame = menu_frame_under(x, y))) {
@@ -1179,7 +1179,7 @@ static gboolean submenu_show_timeout(gpointer data)
 {
     g_assert(menu_frame_visible);
     menu_entry_frame_show_submenu((ObMenuEntryFrame*)data);
-    return FALSE;
+    return false;
 }
 
 static void submenu_show_dest(gpointer data)
@@ -1191,7 +1191,7 @@ static gboolean submenu_hide_timeout(gpointer data)
 {
     g_assert(menu_frame_visible);
     menu_frame_hide((ObMenuFrame*)data);
-    return FALSE;
+    return false;
 }
 
 static void submenu_hide_dest(gpointer data)
@@ -1200,7 +1200,7 @@ static void submenu_hide_dest(gpointer data)
 }
 
 void menu_frame_select(ObMenuFrame *self, ObMenuEntryFrame *entry,
-                       gboolean immediate)
+                       bool immediate)
 {
     ObMenuEntryFrame *old = self->selected;
     ObMenuFrame *oldchild = self->child;
@@ -1272,7 +1272,7 @@ void menu_frame_select(ObMenuFrame *self, ObMenuEntryFrame *entry,
                the current menu */
             else if (immediate && self->child && self->child->child) {
                 menu_frame_hide(self->child->child);
-                menu_frame_select(self->child, NULL, TRUE);
+                menu_frame_select(self->child, nullptr, true);
             }
         }
     }
@@ -1312,7 +1312,7 @@ void menu_entry_frame_execute(ObMenuEntryFrame *self, guint state)
         /* release grabs before executing the shit */
         if (!(mods & ControlMask)) {
             event_cancel_all_key_grabs();
-            frame = NULL;
+            frame = nullptr;
         }
 
         if (func)
@@ -1325,11 +1325,11 @@ void menu_entry_frame_execute(ObMenuEntryFrame *self, guint state)
 
 void menu_frame_select_previous(ObMenuFrame *self)
 {
-    GList *it = NULL, *start;
+    GList *it = nullptr, *start;
 
     if (self->entries) {
         start = it = g_list_find(self->entries, self->selected);
-        while (TRUE) {
+        while (true) {
             ObMenuEntryFrame *e;
 
             it = it ? g_list_previous(it) : g_list_last(self->entries);
@@ -1345,16 +1345,16 @@ void menu_frame_select_previous(ObMenuFrame *self)
             }
         }
     }
-    menu_frame_select(self, it ? it->data : NULL, FALSE);
+    menu_frame_select(self, it ? it->data : nullptr, false);
 }
 
 void menu_frame_select_next(ObMenuFrame *self)
 {
-    GList *it = NULL, *start;
+    GList *it = nullptr, *start;
 
     if (self->entries) {
         start = it = g_list_find(self->entries, self->selected);
-        while (TRUE) {
+        while (true) {
             ObMenuEntryFrame *e;
 
             it = it ? g_list_next(it) : self->entries;
@@ -1370,12 +1370,12 @@ void menu_frame_select_next(ObMenuFrame *self)
             }
         }
     }
-    menu_frame_select(self, it ? it->data : NULL, FALSE);
+    menu_frame_select(self, it ? it->data : nullptr, false);
 }
 
 void menu_frame_select_first(ObMenuFrame *self)
 {
-    GList *it = NULL;
+    GList *it = nullptr;
 
     if (self->entries) {
         for (it = self->entries; it; it = g_list_next(it)) {
@@ -1386,12 +1386,12 @@ void menu_frame_select_first(ObMenuFrame *self)
                 break;
         }
     }
-    menu_frame_select(self, it ? it->data : NULL, FALSE);
+    menu_frame_select(self, it ? it->data : nullptr, false);
 }
 
 void menu_frame_select_last(ObMenuFrame *self)
 {
-    GList *it = NULL;
+    GList *it = nullptr;
 
     if (self->entries) {
         for (it = g_list_last(self->entries); it; it = g_list_previous(it)) {
@@ -1402,5 +1402,5 @@ void menu_frame_select_last(ObMenuFrame *self)
                 break;
         }
     }
-    menu_frame_select(self, it ? it->data : NULL, FALSE);
+    menu_frame_select(self, it ? it->data : nullptr, false);
 }

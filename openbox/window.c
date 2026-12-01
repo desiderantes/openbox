@@ -34,7 +34,7 @@ static GHashTable *window_map;
 static guint window_hash(Window *w) { return *w; }
 static gboolean window_comp(Window *w1, Window *w2) { return *w1 == *w2; }
 
-void window_startup(gboolean reconfig)
+void window_startup(bool reconfig)
 {
     if (reconfig) return;
 
@@ -42,7 +42,7 @@ void window_startup(gboolean reconfig)
                                   (GEqualFunc)window_comp);
 }
 
-void window_shutdown(gboolean reconfig)
+void window_shutdown(bool reconfig)
 {
     if (reconfig) return;
 
@@ -93,8 +93,8 @@ ObWindow* window_find(Window xwin)
 
 void window_add(Window *xwin, ObWindow *win)
 {
-    g_assert(xwin != NULL);
-    g_assert(win != NULL);
+    g_assert(xwin != nullptr);
+    g_assert(win != nullptr);
     g_hash_table_insert(window_map, xwin, win);
 }
 
@@ -148,7 +148,7 @@ void window_manage_all(void)
     if (children) XFree(children);
 }
 
-static gboolean check_unmap(XEvent *e, gpointer data)
+static bool check_unmap(XEvent *e, gpointer data)
 {
     const Window win = *(Window*)data;
     return ((e->type == DestroyNotify && e->xdestroywindow.window == win) ||
@@ -158,32 +158,32 @@ static gboolean check_unmap(XEvent *e, gpointer data)
 void window_manage(Window win)
 {
     XWindowAttributes attrib;
-    gboolean no_manage = FALSE;
-    gboolean is_dockapp = FALSE;
+    bool no_manage = false;
+    bool is_dockapp = false;
     Window icon_win = None;
 
-    grab_server(TRUE);
+    grab_server(true);
 
     /* check if it has already been unmapped by the time we started
        mapping. the grab does a sync so we don't have to here */
     if (obt_xqueue_exists_local(check_unmap, &win)) {
         ob_debug("Trying to manage unmapped window. Aborting that.");
-        no_manage = TRUE;
+        no_manage = true;
     }
     else if (!XGetWindowAttributes(obt_display, win, &attrib))
-        no_manage = TRUE;
+        no_manage = true;
     else {
         XWMHints *wmhints;
 
         /* is the window a docking app */
-        is_dockapp = FALSE;
+        is_dockapp = false;
         if ((wmhints = XGetWMHints(obt_display, win))) {
             if ((wmhints->flags & StateHint) &&
                 wmhints->initial_state == WithdrawnState)
             {
                 if (wmhints->flags & IconWindowHint)
                     icon_win = wmhints->icon_window;
-                is_dockapp = TRUE;
+                is_dockapp = true;
             }
             XFree(wmhints);
         }
@@ -197,7 +197,7 @@ void window_manage(Window win)
             if (OBT_PROP_GETSS_TYPE(win, WM_CLASS, STRING_NO_CC, &ss))
             {
                 if (ss[0] && ss[1] && strcmp(ss[1], "DockApp") == 0)
-                    is_dockapp = TRUE;
+                    is_dockapp = true;
                 g_strfreev(ss);
             }
         }
@@ -206,7 +206,7 @@ void window_manage(Window win)
     if (!no_manage) {
         if (attrib.override_redirect) {
             ob_debug("not managing override redirect window 0x%lx", win);
-            grab_server(FALSE);
+            grab_server(false);
         }
         else if (is_dockapp) {
             if (!icon_win)
@@ -214,10 +214,10 @@ void window_manage(Window win)
             dock_manage(icon_win, win);
         }
         else
-            client_manage(win, NULL);
+            client_manage(win, nullptr);
     }
     else {
-        grab_server(FALSE);
+        grab_server(false);
         ob_debug("FAILED to manage window 0x%lx", win);
     }
 }

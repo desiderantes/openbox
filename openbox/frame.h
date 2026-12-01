@@ -58,7 +58,7 @@ typedef enum {
 } ObFrameContext;
 
 #define FRAME_CONTEXT(co, cl) ((cl && cl->type != OB_CLIENT_TYPE_DESKTOP) ? \
-                               co == OB_FRAME_CONTEXT_FRAME : FALSE)
+                               co == OB_FRAME_CONTEXT_FRAME : false)
 #define CLIENT_CONTEXT(co, cl) ((cl && cl->type == OB_CLIENT_TYPE_DESKTOP) ? \
                                 co == OB_FRAME_CONTEXT_DESKTOP : \
                                 co == OB_FRAME_CONTEXT_CLIENT)
@@ -88,7 +88,7 @@ struct _ObFrame
     Strut     size;    /* the size of the frame */
     Strut     oldsize; /* the size of the frame last told to the client */
     Rect      area;
-    gboolean  visible;
+    bool  visible;
 
     guint     functions;
     guint     decorations;
@@ -167,30 +167,30 @@ struct _ObFrame
     gint      cbwidth_t;     /* client border width */
     gint      cbwidth_r;     /* client border width */
     gint      cbwidth_b;     /* client border width */
-    gboolean  max_horz;      /* when maxed some decorations are hidden */
-    gboolean  max_vert;      /* when maxed some decorations are hidden */
-    gboolean  shaded;        /* decorations adjust when shaded */
+    bool  max_horz;      /* when maxed some decorations are hidden */
+    bool  max_vert;      /* when maxed some decorations are hidden */
+    bool  shaded;        /* decorations adjust when shaded */
 
     /* the leftmost and rightmost elements in the titlebar */
     ObFrameContext leftmost;
     ObFrameContext rightmost;
 
-    gboolean  max_press;
-    gboolean  close_press;
-    gboolean  desk_press;
-    gboolean  shade_press;
-    gboolean  iconify_press;
-    gboolean  max_hover;
-    gboolean  close_hover;
-    gboolean  desk_hover;
-    gboolean  shade_hover;
-    gboolean  iconify_hover;
+    bool  max_press;
+    bool  close_press;
+    bool  desk_press;
+    bool  shade_press;
+    bool  iconify_press;
+    bool  max_hover;
+    bool  close_hover;
+    bool  desk_hover;
+    bool  shade_hover;
+    bool  iconify_hover;
 
-    gboolean  focused;
-    gboolean  need_render;
+    bool  focused;
+    bool  need_render;
 
-    gboolean  flashing;
-    gboolean  flash_on;
+    bool  flashing;
+    bool  flash_on;
     gint64    flash_end;
     guint     flash_timer;
 
@@ -213,11 +213,11 @@ void frame_adjust_theme(ObFrame *self);
 void frame_adjust_shape_kind(ObFrame *self, int kind);
 #endif
 void frame_adjust_shape(ObFrame *self);
-void frame_adjust_area(ObFrame *self, gboolean moved,
-                       gboolean resized, gboolean fake);
+void frame_adjust_area(ObFrame *self, bool moved,
+                       bool resized, bool fake);
 void frame_adjust_client_area(ObFrame *self);
 void frame_adjust_state(ObFrame *self);
-void frame_adjust_focus(ObFrame *self, gboolean hilite);
+void frame_adjust_focus(ObFrame *self, bool hilite);
 void frame_adjust_title(ObFrame *self);
 void frame_adjust_icon(ObFrame *self);
 void frame_grab_client(ObFrame *self);
@@ -233,7 +233,7 @@ ObFrameContext frame_context_from_string(const gchar *name);
   @return TRUE if there was something to read in @names, FALSE if it was an
           empty input.
 */
-gboolean frame_next_context_from_string(gchar *names, ObFrameContext *cx);
+bool frame_next_context_from_string(gchar *names, ObFrameContext *cx);
 
 ObFrameContext frame_context(struct _ObClient *self, Window win,
                              gint x, gint y);
@@ -264,7 +264,7 @@ void frame_flash_stop(ObFrame *self);
 /*! Start an animation for iconifying or restoring a frame. The callback
   will be called when the animation finishes. But if another animation is
   started in the meantime, the callback will never get called. */
-void frame_begin_iconify_animation(ObFrame *self, gboolean iconifying);
+void frame_begin_iconify_animation(ObFrame *self, bool iconifying);
 void frame_end_iconify_animation(gpointer data);
 
 #define frame_iconify_animating(f) (f->iconify_animation_going != 0)
