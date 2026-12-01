@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: openbox 3.5.0\n"
 "Report-Msgid-Bugs-To: http://bugzilla.icculus.org\n"
-"POT-Creation-Date: 2014-11-05 16:51+0100\n"
+"POT-Creation-Date: 2026-12-01 07:33-0300\n"
 "PO-Revision-Date: 2010-10-26 23:51+0100\n"
 "Last-Translator: Radu Feflea <rfeflea@googlemail.com>\n"
 "Language-Team: none\n"
@@ -17,29 +17,30 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: openbox/actions.c:234
+#: openbox/actions.c:227
 #, c-format
 msgid "Invalid action \"%s\" requested. No such action exists."
 msgstr "Comanda internă “%s” invalidă. Nu există o astfel de comandă internă."
 
-#: openbox/actions/execute.c:245
+#: openbox/actions/execute.c:243
 msgid "No"
 msgstr "Nu"
 
-#: openbox/actions/execute.c:246
+#: openbox/actions/execute.c:244
 msgid "Yes"
 msgstr "Da"
 
-#: openbox/actions/execute.c:250
+#: openbox/actions/execute.c:248
 msgid "Execute"
 msgstr "Execută"
 
-#: openbox/actions/execute.c:259
+#: openbox/actions/execute.c:257
 #, c-format
 msgid "Failed to convert the path \"%s\" from utf8"
 msgstr "Calea “%s” nu a putut fi convertită din cod UTF-8"
 
-#: openbox/actions/exit.c:69 openbox/client.c:3665
+#. set the dialog buttons' text
+#: openbox/actions/exit.c:69 openbox/client.c:3752
 msgid "Cancel"
 msgstr "Anulare"
 
@@ -63,19 +64,19 @@ msgstr "Sunteți sigur că vreți să ieșiți din Openbox?"
 msgid "Exit Openbox"
 msgstr "Ieșire din Openbox"
 
-#: openbox/client.c:2115
+#: openbox/client.c:2179
 msgid "Unnamed Window"
 msgstr "Fereastră fără nume"
 
-#: openbox/client.c:2129 openbox/client.c:2160
+#: openbox/client.c:2193 openbox/client.c:2227
 msgid "Killing..."
 msgstr "Terminare forțată..."
 
-#: openbox/client.c:2131 openbox/client.c:2162
+#: openbox/client.c:2195 openbox/client.c:2229
 msgid "Not Responding"
 msgstr "Nu răspunde"
 
-#: openbox/client.c:3654
+#: openbox/client.c:3741
 #, c-format
 msgid ""
 "The window \"%s\" does not seem to be responding.  Do you want to force it "
@@ -84,11 +85,11 @@ msgstr ""
 "Fereastra “%s” nu pare să răspundă.  Doriți închiderea forțată printr-un "
 "semnal %s?"
 
-#: openbox/client.c:3656
+#: openbox/client.c:3743
 msgid "End Process"
 msgstr "Terminare proces"
 
-#: openbox/client.c:3660
+#: openbox/client.c:3747
 #, c-format
 msgid ""
 "The window \"%s\" does not seem to be responding.  Do you want to disconnect "
@@ -96,31 +97,31 @@ msgid ""
 msgstr ""
 "Fereastra “%s” nu pare să răspundă.  Doriți deconectarea ei de la serverul X?"
 
-#: openbox/client.c:3662
+#: openbox/client.c:3749
 msgid "Disconnect"
 msgstr "Deconectare"
 
-#: openbox/client_list_combined_menu.c:93 openbox/client_list_menu.c:90
+#: openbox/client_list_combined_menu.c:102 openbox/client_list_menu.c:99
 msgid "Go there..."
 msgstr "Activează..."
 
-#: openbox/client_list_combined_menu.c:100
+#: openbox/client_list_combined_menu.c:109
 msgid "Manage desktops"
 msgstr "Administrează desktop-uri"
 
-#: openbox/client_list_combined_menu.c:101 openbox/client_list_menu.c:166
+#: openbox/client_list_combined_menu.c:110 openbox/client_list_menu.c:169
 msgid "_Add new desktop"
 msgstr "_Adaugă desktop nou"
 
-#: openbox/client_list_combined_menu.c:102 openbox/client_list_menu.c:167
+#: openbox/client_list_combined_menu.c:111 openbox/client_list_menu.c:170
 msgid "_Remove last desktop"
 msgstr "Șterge _ultimul desktop"
 
-#: openbox/client_list_combined_menu.c:157
+#: openbox/client_list_combined_menu.c:166
 msgid "Windows"
 msgstr "Ferestre"
 
-#: openbox/client_list_menu.c:214
+#: openbox/client_list_menu.c:217
 msgid "Desktops"
 msgstr "Desktop-uri"
 
@@ -184,32 +185,26 @@ msgstr "_Ascunde/afișează bara de titlu"
 msgid "_Close"
 msgstr "În_chide"
 
-#: openbox/config.c:563
+#: openbox/config.c:570
 #, c-format
 msgid "Invalid context \"%s\" in mouse binding"
 msgstr "Context invalid “%s” în configurarea mouse-ului"
 
-#: openbox/config.c:931
+#: openbox/config.c:954
 #, c-format
 msgid "Invalid button \"%s\" specified in config file"
 msgstr "Buton invalid “%s” specificat în fișierul de configurare"
 
-#: openbox/config.c:956
-msgid ""
-"Openbox was compiled without image loading support. Icons in menus will not "
-"be loaded."
-msgstr ""
-
-#: openbox/debug.c:57
+#: openbox/debug.c:109
 #, c-format
 msgid "Unable to make directory '%s': %s"
 msgstr ""
 
-#: openbox/debug.c:195 openbox/openbox.c:377
+#: openbox/debug.c:167 openbox/openbox.c:358
 msgid "Close"
 msgstr "Închide"
 
-#: openbox/keyboard.c:161
+#: openbox/keyboard.c:163
 msgid "Conflict with key binding in config file"
 msgstr "Conflict de combinații de taste în fișierul de configurare"
 
@@ -242,34 +237,34 @@ msgstr "Mai mult..."
 msgid "Invalid button \"%s\" in mouse binding"
 msgstr "Buton invalid “%s” în configurarea mouse-ului"
 
-#: openbox/openbox.c:137
+#: openbox/openbox.c:124
 #, c-format
 msgid "Unable to change to home directory \"%s\": %s"
 msgstr "Directorul home “%s” nu a putut fi selectat: %s"
 
-#: openbox/openbox.c:152
+#: openbox/openbox.c:139
 msgid "Failed to open the display from the DISPLAY environment variable."
 msgstr "Display-ul din variabila sistem DISPLAY nu a putut fi deschis."
 
-#: openbox/openbox.c:182
+#: openbox/openbox.c:169
 msgid "Failed to initialize the obrender library."
 msgstr "Inițializarea librăriei obrender eșuată."
 
-#: openbox/openbox.c:193
+#: openbox/openbox.c:180
 msgid "X server does not support locale."
 msgstr "Serverul X nu suportă setări regionale."
 
-#: openbox/openbox.c:195
+#: openbox/openbox.c:182
 msgid "Cannot set locale modifiers for the X server."
 msgstr "Setările regionale pentru serverul X nu au putut fi setate."
 
-#: openbox/openbox.c:254
+#: openbox/openbox.c:239
 msgid "Unable to find a valid config file, using some simple defaults"
 msgstr ""
 "Nu a fost găsit nici un fișier de configurare valid, se vor folosi valori "
 "implicite"
 
-#: openbox/openbox.c:270
+#: openbox/openbox.c:254
 #, c-format
 msgid ""
 "One or more XML syntax errors were found while parsing the Openbox "
@@ -281,28 +276,31 @@ msgstr ""
 "informații.  Ultima eroare găsită a fost in fișierul “%s” la linia %d, cu "
 "mesajul: %s"
 
-#: openbox/openbox.c:295
+#: openbox/openbox.c:276
 msgid "Unable to load a theme."
 msgstr "O temă grafică nu a putut fi încarcată."
 
-#: openbox/openbox.c:376
+#: openbox/openbox.c:357
 msgid "Openbox Syntax Error"
 msgstr "Eroare de sintaxă Openbox"
 
-#: openbox/openbox.c:442
+#: openbox/openbox.c:419
 #, c-format
 msgid "Restart failed to execute new executable \"%s\": %s"
 msgstr "Restartarea a eșuat lansarea noului fișier executabil “%s”: %s"
 
-#: openbox/openbox.c:521 openbox/openbox.c:523
+#: openbox/openbox.c:498 openbox/openbox.c:500
+#, c-format
 msgid "Copyright (c)"
 msgstr "Copyright (c)"
 
-#: openbox/openbox.c:532
+#: openbox/openbox.c:509
+#, c-format
 msgid "Syntax: openbox [options]\n"
 msgstr "Sintaxă: openbox [opțiuni]\n"
 
-#: openbox/openbox.c:533
+#: openbox/openbox.c:510
+#, c-format
 msgid ""
 "\n"
 "Options:\n"
@@ -310,16 +308,19 @@ msgstr ""
 "\n"
 "Opțiuni:\n"
 
-#: openbox/openbox.c:534
+#: openbox/openbox.c:511
+#, c-format
 msgid "  --help              Display this help and exit\n"
 msgstr "  --help              Afișează mesajul acesta și părăsește programul\n"
 
-#: openbox/openbox.c:535
+#: openbox/openbox.c:512
+#, c-format
 msgid "  --version           Display the version and exit\n"
 msgstr ""
 "  --version           Afișează versiunea curentă și părăsește programul\n"
 
-#: openbox/openbox.c:536
+#: openbox/openbox.c:513
+#, c-format
 msgid "  --replace           Replace the currently running window manager\n"
 msgstr ""
 "  --replace           Înlocuiește managerul de ferestre curent cu Openbox\n"
@@ -327,17 +328,20 @@ msgstr ""
 #. TRANSLATORS: if you translate "FILE" here, make sure to keep the "Specify..."
 #. aligned still, if you have to, make a new line with \n and 22 spaces. It's
 #. fine to leave it as FILE though.
-#: openbox/openbox.c:540
+#: openbox/openbox.c:517
+#, c-format
 msgid "  --config-file FILE  Specify the path to the config file to use\n"
 msgstr ""
 "  --config-file FIȘIER  Definește calea către fișierul de configurare dorit\n"
 
-#: openbox/openbox.c:541
+#: openbox/openbox.c:518
+#, c-format
 msgid "  --sm-disable        Disable connection to the session manager\n"
 msgstr ""
 "  --sm-disable        Dezactivează conexiunea cu managerul de sesiune\n"
 
-#: openbox/openbox.c:542
+#: openbox/openbox.c:519
+#, c-format
 msgid ""
 "\n"
 "Passing messages to a running Openbox instance:\n"
@@ -345,19 +349,23 @@ msgstr ""
 "\n"
 "Mesaje către o instanță Openbox care deja rulează:\n"
 
-#: openbox/openbox.c:543
+#: openbox/openbox.c:520
+#, c-format
 msgid "  --reconfigure       Reload Openbox's configuration\n"
 msgstr "  --reconfigure       Reîncarcă fișierul de configurare al Openbox\n"
 
-#: openbox/openbox.c:544
+#: openbox/openbox.c:521
+#, c-format
 msgid "  --restart           Restart Openbox\n"
 msgstr "  --restart           Repornește Openbox\n"
 
-#: openbox/openbox.c:545
+#: openbox/openbox.c:522
+#, c-format
 msgid "  --exit              Exit Openbox\n"
 msgstr "  --exit              Părăsește Openbox\n"
 
-#: openbox/openbox.c:546
+#: openbox/openbox.c:523
+#, c-format
 msgid ""
 "\n"
 "Debugging options:\n"
@@ -365,33 +373,39 @@ msgstr ""
 "\n"
 "Opțiuni pentru depanare:\n"
 
-#: openbox/openbox.c:547
+#: openbox/openbox.c:524
+#, c-format
 msgid "  --sync              Run in synchronous mode\n"
 msgstr "  --sync              Rulează Openbox în mod sincron\n"
 
-#: openbox/openbox.c:548
+#: openbox/openbox.c:525
+#, c-format
 msgid "  --startup CMD       Run CMD after starting\n"
 msgstr ""
 
-#: openbox/openbox.c:549
+#: openbox/openbox.c:526
+#, c-format
 msgid "  --debug             Display debugging output\n"
 msgstr "  --debug             Afișează output-ul pentru depanare\n"
 
-#: openbox/openbox.c:550
+#: openbox/openbox.c:527
+#, c-format
 msgid "  --debug-focus       Display debugging output for focus handling\n"
 msgstr ""
 "  --debug-focus       Afișează output-ul pentru depanare a problemelor de "
 "focus\n"
 
-#: openbox/openbox.c:551
+#: openbox/openbox.c:528
+#, c-format
 msgid "  --debug-session     Display debugging output for session management\n"
 msgstr ""
 
-#: openbox/openbox.c:552
-msgid "  --debug-xinerama    Split the display into fake xinerama screens\n"
+#: openbox/openbox.c:529
+#, fuzzy, c-format
+msgid "  --debug-multimonitor Split the display into fake monitors\n"
 msgstr "  --debug-xinerama    Împarte ecranul în pseudo-ferestre xinerama\n"
 
-#: openbox/openbox.c:553
+#: openbox/openbox.c:530
 #, c-format
 msgid ""
 "\n"
@@ -400,27 +414,28 @@ msgstr ""
 "\n"
 "Vă rugăm să anunțați erori la %s\n"
 
-#: openbox/openbox.c:636 openbox/openbox.c:670
+#. no args left
+#: openbox/openbox.c:612 openbox/openbox.c:646
 #, c-format
 msgid "%s requires an argument\n"
 msgstr "%s necesită un argument\n"
 
-#: openbox/openbox.c:713
+#: openbox/openbox.c:689
 #, c-format
 msgid "Invalid command line argument \"%s\"\n"
 msgstr "Argument invalid în linia de comandă “%s”\n"
 
-#: openbox/screen.c:106 openbox/screen.c:191
+#: openbox/screen.c:105 openbox/screen.c:190
 #, c-format
 msgid "A window manager is already running on screen %d"
 msgstr "Un manager de ferestre rulează deja %d"
 
-#: openbox/screen.c:127
+#: openbox/screen.c:126
 #, c-format
 msgid "Could not acquire window manager selection on screen %d"
 msgstr "Selecția unui manager de ferestre pe ecranul %d a eșuat"
 
-#: openbox/screen.c:150
+#: openbox/screen.c:149
 #, c-format
 msgid "The WM on screen %d is not exiting"
 msgstr "Managerul de ferestre curent %d nu se închide"
@@ -429,7 +444,7 @@ msgstr "Managerul de ferestre curent %d nu se închide"
 #. arguments, you can use %1$d for the first one and %2$d for the
 #. second one. For example,
 #. "The current session has %2$d desktops, but Openbox is configured for %1$d ..."
-#: openbox/screen.c:421
+#: openbox/screen.c:405
 #, c-format
 msgid ""
 "Openbox is configured for %d desktop, but the current session has %d.  "
@@ -444,12 +459,31 @@ msgstr[1] ""
 "Openbox e configurat pentru %d desktop-uri, iar sesiunea curentă are %d.  "
 "Configurația Openbox va fi ignorată."
 
-#: openbox/screen.c:1204
+#: openbox/screen.c:1219
 #, c-format
 msgid "desktop %i"
 msgstr "desktop %i"
 
-#: openbox/startupnotify.c:241
+#: openbox/session.c:103
+#, fuzzy, c-format
+msgid "Unable to make directory \"%s\": %s"
+msgstr "Directorul home “%s” nu a putut fi selectat: %s"
+
+#: openbox/session.c:461
+#, fuzzy, c-format
+msgid "Unable to save the session to \"%s\": %s"
+msgstr "Directorul home “%s” nu a putut fi selectat: %s"
+
+#: openbox/session.c:600
+#, c-format
+msgid "Error while saving the session to \"%s\": %s"
+msgstr ""
+
+#: openbox/session.c:843
+msgid "Not connected to a session manager"
+msgstr ""
+
+#: openbox/startupnotify.c:234
 #, c-format
 msgid "Running %s"
 msgstr "Rulează %s"
@@ -474,6 +508,7 @@ msgstr "Numele de tastă “%s” este invalid în combinația de taste"
 msgid "Requested key \"%s\" does not exist on the display"
 msgstr "Tasta cerută “%s” nu există pe ecran"
 
-#: openbox/prompt.c:154
+#. should be set to this above..
+#: openbox/prompt.c:153
 msgid "OK"
 msgstr "OK"

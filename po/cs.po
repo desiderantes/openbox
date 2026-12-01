@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Openbox 3.4.7\n"
 "Report-Msgid-Bugs-To: http://bugzilla.icculus.org\n"
-"POT-Creation-Date: 2014-11-05 16:51+0100\n"
+"POT-Creation-Date: 2026-12-01 07:33-0300\n"
 "PO-Revision-Date: 2026-06-03 17:13+0200\n"
 "Last-Translator: zenobit <zen@osowoso.org>\n"
 "Language-Team: Czech <cs@li.org>\n"
@@ -20,29 +20,30 @@ msgstr ""
 "X-Generator: Geany / PoHelper 2.1\n"
 "Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
 
-#: openbox/actions.c:234
+#: openbox/actions.c:227
 #, c-format
 msgid "Invalid action \"%s\" requested. No such action exists."
 msgstr "Požadována neplatná činnost \"%s\". Taková činnost neexistuje."
 
-#: openbox/actions/execute.c:245
+#: openbox/actions/execute.c:243
 msgid "No"
 msgstr "Ne"
 
-#: openbox/actions/execute.c:246
+#: openbox/actions/execute.c:244
 msgid "Yes"
 msgstr "Ano"
 
-#: openbox/actions/execute.c:250
+#: openbox/actions/execute.c:248
 msgid "Execute"
 msgstr "Spustit"
 
-#: openbox/actions/execute.c:259
+#: openbox/actions/execute.c:257
 #, c-format
 msgid "Failed to convert the path \"%s\" from utf8"
 msgstr "Nemohu převést cestu \"%s\" z UTF-8"
 
-#: openbox/actions/exit.c:69 openbox/client.c:3665
+#. set the dialog buttons' text
+#: openbox/actions/exit.c:69 openbox/client.c:3752
 msgid "Cancel"
 msgstr "Zrušit"
 
@@ -66,61 +67,61 @@ msgstr "Opravdu chcete ukončit Openbox?"
 msgid "Exit Openbox"
 msgstr "Ukončit Openbox"
 
-#: openbox/client.c:2115
+#: openbox/client.c:2179
 msgid "Unnamed Window"
 msgstr "Nepojmenované okno"
 
-#: openbox/client.c:2129 openbox/client.c:2160
+#: openbox/client.c:2193 openbox/client.c:2227
 msgid "Killing..."
 msgstr "Ukončuji..."
 
-#: openbox/client.c:2131 openbox/client.c:2162
+#: openbox/client.c:2195 openbox/client.c:2229
 msgid "Not Responding"
 msgstr "Neodpovídá"
 
-#: openbox/client.c:3654
+#: openbox/client.c:3741
 #, c-format
 msgid ""
 "The window \"%s\" does not seem to be responding.  Do you want to force it "
 "to exit by sending the %s signal?"
 msgstr "Okno \"%s\" neodpovídá. Chcete jej ukončit signálem %s?"
 
-#: openbox/client.c:3656
+#: openbox/client.c:3743
 msgid "End Process"
 msgstr "Ukončit proces"
 
-#: openbox/client.c:3660
+#: openbox/client.c:3747
 #, c-format
 msgid ""
 "The window \"%s\" does not seem to be responding.  Do you want to disconnect "
 "it from the X server?"
 msgstr "Okno \"%s\" neodpovídá. Chcete jej odpojit od X serveru?"
 
-#: openbox/client.c:3662
+#: openbox/client.c:3749
 msgid "Disconnect"
 msgstr "Odpojit"
 
-#: openbox/client_list_combined_menu.c:93 openbox/client_list_menu.c:90
+#: openbox/client_list_combined_menu.c:102 openbox/client_list_menu.c:99
 msgid "Go there..."
 msgstr "Jít tam..."
 
-#: openbox/client_list_combined_menu.c:100
+#: openbox/client_list_combined_menu.c:109
 msgid "Manage desktops"
 msgstr "Spravovat plochy"
 
-#: openbox/client_list_combined_menu.c:101 openbox/client_list_menu.c:166
+#: openbox/client_list_combined_menu.c:110 openbox/client_list_menu.c:169
 msgid "_Add new desktop"
 msgstr "_Přidat novou plochu"
 
-#: openbox/client_list_combined_menu.c:102 openbox/client_list_menu.c:167
+#: openbox/client_list_combined_menu.c:111 openbox/client_list_menu.c:170
 msgid "_Remove last desktop"
 msgstr "_Odstranit poslední plochu"
 
-#: openbox/client_list_combined_menu.c:157
+#: openbox/client_list_combined_menu.c:166
 msgid "Windows"
 msgstr "Okna"
 
-#: openbox/client_list_menu.c:214
+#: openbox/client_list_menu.c:217
 msgid "Desktops"
 msgstr "Plochy"
 
@@ -184,34 +185,26 @@ msgstr "O_ddekorovat/Dekorovat"
 msgid "_Close"
 msgstr "_Zavřít"
 
-#: openbox/config.c:563
+#: openbox/config.c:570
 #, c-format
 msgid "Invalid context \"%s\" in mouse binding"
 msgstr "Neplatný kontext \"%s\" v nastavení myši"
 
-#: openbox/config.c:931
+#: openbox/config.c:954
 #, c-format
 msgid "Invalid button \"%s\" specified in config file"
 msgstr "Neplatné tlačítko \"%s\" v konfiguračním souboru"
 
-#: openbox/config.c:956
-msgid ""
-"Openbox was compiled without image loading support. Icons in menus will not "
-"be loaded."
-msgstr ""
-"Openbox byl zkompilován bez podpory načítání obrázků. Ikony v nabídkách "
-"nebudou načteny."
-
-#: openbox/debug.c:57
+#: openbox/debug.c:109
 #, c-format
 msgid "Unable to make directory '%s': %s"
 msgstr "Nemohu vytvořit adresář '%s': %s"
 
-#: openbox/debug.c:195 openbox/openbox.c:377
+#: openbox/debug.c:167 openbox/openbox.c:358
 msgid "Close"
 msgstr "Zavřít"
 
-#: openbox/keyboard.c:161
+#: openbox/keyboard.c:163
 msgid "Conflict with key binding in config file"
 msgstr "Konflikt klávesových zkratek v konfiguračním souboru"
 
@@ -244,32 +237,32 @@ msgstr "Více..."
 msgid "Invalid button \"%s\" in mouse binding"
 msgstr "Neplatné tlačítko \"%s\" v nastavení myši"
 
-#: openbox/openbox.c:137
+#: openbox/openbox.c:124
 #, c-format
 msgid "Unable to change to home directory \"%s\": %s"
 msgstr "Nemohu přejít do domovského adresáře \"%s\": %s"
 
-#: openbox/openbox.c:152
+#: openbox/openbox.c:139
 msgid "Failed to open the display from the DISPLAY environment variable."
 msgstr "Nemohu otevřít displej z proměnné prostředí DISPLAY."
 
-#: openbox/openbox.c:182
+#: openbox/openbox.c:169
 msgid "Failed to initialize the obrender library."
 msgstr "Nemohu inicializovat knihovnu obrender."
 
-#: openbox/openbox.c:193
+#: openbox/openbox.c:180
 msgid "X server does not support locale."
 msgstr "X server nepodporuje lokalizaci."
 
-#: openbox/openbox.c:195
+#: openbox/openbox.c:182
 msgid "Cannot set locale modifiers for the X server."
 msgstr "Nelze nastavit modifikátory lokalizace pro X server."
 
-#: openbox/openbox.c:254
+#: openbox/openbox.c:239
 msgid "Unable to find a valid config file, using some simple defaults"
 msgstr "Nemohu najít platný konfigurační soubor, použiji výchozí nastavení"
 
-#: openbox/openbox.c:270
+#: openbox/openbox.c:254
 #, c-format
 msgid ""
 "One or more XML syntax errors were found while parsing the Openbox "
@@ -280,28 +273,31 @@ msgstr ""
 "chyb, více informací najdete na standardním výstupu. Poslední zaznamenaná "
 "chyba je v souboru \"%s\" na řádku %d, se zprávou: %s"
 
-#: openbox/openbox.c:295
+#: openbox/openbox.c:276
 msgid "Unable to load a theme."
 msgstr "Nemohu načíst motiv."
 
-#: openbox/openbox.c:376
+#: openbox/openbox.c:357
 msgid "Openbox Syntax Error"
 msgstr "Chyba syntaxe Openboxu"
 
-#: openbox/openbox.c:442
+#: openbox/openbox.c:419
 #, c-format
 msgid "Restart failed to execute new executable \"%s\": %s"
 msgstr "Při restartu se nepodařilo spustit nový program \"%s\": %s"
 
-#: openbox/openbox.c:521 openbox/openbox.c:523
+#: openbox/openbox.c:498 openbox/openbox.c:500
+#, c-format
 msgid "Copyright (c)"
 msgstr "Copyright (c)"
 
-#: openbox/openbox.c:532
+#: openbox/openbox.c:509
+#, c-format
 msgid "Syntax: openbox [options]\n"
 msgstr "Syntaxe: openbox [přepínače]\n"
 
-#: openbox/openbox.c:533
+#: openbox/openbox.c:510
+#, c-format
 msgid ""
 "\n"
 "Options:\n"
@@ -309,30 +305,36 @@ msgstr ""
 "\n"
 "Přepínače:\n"
 
-#: openbox/openbox.c:534
+#: openbox/openbox.c:511
+#, c-format
 msgid "  --help              Display this help and exit\n"
 msgstr "  --help              Zobrazit tuto nápovědu a skončit\n"
 
-#: openbox/openbox.c:535
+#: openbox/openbox.c:512
+#, c-format
 msgid "  --version           Display the version and exit\n"
 msgstr "  --version           Zobrazit verzi a skončit\n"
 
-#: openbox/openbox.c:536
+#: openbox/openbox.c:513
+#, c-format
 msgid "  --replace           Replace the currently running window manager\n"
 msgstr "  --replace           Nahradit běžícího správce oken\n"
 
 #. TRANSLATORS: if you translate "FILE" here, make sure to keep the "Specify..."
 #. aligned still, if you have to, make a new line with \n and 22 spaces. It's
 #. fine to leave it as FILE though.
-#: openbox/openbox.c:540
+#: openbox/openbox.c:517
+#, c-format
 msgid "  --config-file FILE  Specify the path to the config file to use\n"
 msgstr "  --config-file FILE  Cesta ke konfiguračnímu souboru\n"
 
-#: openbox/openbox.c:541
+#: openbox/openbox.c:518
+#, c-format
 msgid "  --sm-disable        Disable connection to the session manager\n"
 msgstr "  --sm-disable        Nepřipojovat se ke správci sezení\n"
 
-#: openbox/openbox.c:542
+#: openbox/openbox.c:519
+#, c-format
 msgid ""
 "\n"
 "Passing messages to a running Openbox instance:\n"
@@ -340,19 +342,23 @@ msgstr ""
 "\n"
 "Zasílání zpráv běžící instanci Openboxu:\n"
 
-#: openbox/openbox.c:543
+#: openbox/openbox.c:520
+#, c-format
 msgid "  --reconfigure       Reload Openbox's configuration\n"
 msgstr "  --reconfigure       Znovu načíst konfiguraci Openboxu\n"
 
-#: openbox/openbox.c:544
+#: openbox/openbox.c:521
+#, c-format
 msgid "  --restart           Restart Openbox\n"
 msgstr "  --restart           Restartovat Openbox\n"
 
-#: openbox/openbox.c:545
+#: openbox/openbox.c:522
+#, c-format
 msgid "  --exit              Exit Openbox\n"
 msgstr "  --exit              Ukončit Openbox\n"
 
-#: openbox/openbox.c:546
+#: openbox/openbox.c:523
+#, c-format
 msgid ""
 "\n"
 "Debugging options:\n"
@@ -360,31 +366,37 @@ msgstr ""
 "\n"
 "Ladicí přepínače:\n"
 
-#: openbox/openbox.c:547
+#: openbox/openbox.c:524
+#, c-format
 msgid "  --sync              Run in synchronous mode\n"
 msgstr "  --sync              Spustit v synchronním módu\n"
 
-#: openbox/openbox.c:548
+#: openbox/openbox.c:525
+#, c-format
 msgid "  --startup CMD       Run CMD after starting\n"
 msgstr "  --startup CMD       Spustit CMD po startu\n"
 
-#: openbox/openbox.c:549
+#: openbox/openbox.c:526
+#, c-format
 msgid "  --debug             Display debugging output\n"
 msgstr "  --debug             Zobrazit ladící výstup\n"
 
-#: openbox/openbox.c:550
+#: openbox/openbox.c:527
+#, c-format
 msgid "  --debug-focus       Display debugging output for focus handling\n"
 msgstr "  --debug-focus       Zobrazit ladící výstup pro aktivaci oken\n"
 
-#: openbox/openbox.c:551
+#: openbox/openbox.c:528
+#, c-format
 msgid "  --debug-session     Display debugging output for session management\n"
 msgstr "  --debug-session     Zobrazit ladící výstup pro správu sezení\n"
 
-#: openbox/openbox.c:552
-msgid "  --debug-xinerama    Split the display into fake xinerama screens\n"
+#: openbox/openbox.c:529
+#, fuzzy, c-format
+msgid "  --debug-multimonitor Split the display into fake monitors\n"
 msgstr "  --debug-xinerama    Rozdělit displej na falešné obrazovky xinerama\n"
 
-#: openbox/openbox.c:553
+#: openbox/openbox.c:530
 #, c-format
 msgid ""
 "\n"
@@ -393,27 +405,28 @@ msgstr ""
 "\n"
 "Prosím, hlaste chyby anglicky na %s\n"
 
-#: openbox/openbox.c:636 openbox/openbox.c:670
+#. no args left
+#: openbox/openbox.c:612 openbox/openbox.c:646
 #, c-format
 msgid "%s requires an argument\n"
 msgstr "%s vyžaduje argument\n"
 
-#: openbox/openbox.c:713
+#: openbox/openbox.c:689
 #, c-format
 msgid "Invalid command line argument \"%s\"\n"
 msgstr "Neplatný argument příkazového řádku \"%s\"\n"
 
-#: openbox/screen.c:106 openbox/screen.c:191
+#: openbox/screen.c:105 openbox/screen.c:190
 #, c-format
 msgid "A window manager is already running on screen %d"
 msgstr "Na obrazovce %d již nějaký správce oken běží"
 
-#: openbox/screen.c:127
+#: openbox/screen.c:126
 #, c-format
 msgid "Could not acquire window manager selection on screen %d"
 msgstr "Nemohu převzít správu oken na obrazovce %d"
 
-#: openbox/screen.c:150
+#: openbox/screen.c:149
 #, c-format
 msgid "The WM on screen %d is not exiting"
 msgstr "Správce oken na obrazovce %d odmítá skončit"
@@ -422,7 +435,7 @@ msgstr "Správce oken na obrazovce %d odmítá skončit"
 #. arguments, you can use %1$d for the first one and %2$d for the
 #. second one. For example,
 #. "The current session has %2$d desktops, but Openbox is configured for %1$d ..."
-#: openbox/screen.c:421
+#: openbox/screen.c:405
 #, c-format
 msgid ""
 "Openbox is configured for %d desktop, but the current session has %d.  "
@@ -440,12 +453,31 @@ msgstr[2] ""
 "Openbox je konfigurován pro %d ploch, ale současné sezení jich má %d. "
 "Konfigurace Openboxu bude změněna."
 
-#: openbox/screen.c:1204
+#: openbox/screen.c:1219
 #, c-format
 msgid "desktop %i"
 msgstr "plochu %i"
 
-#: openbox/startupnotify.c:241
+#: openbox/session.c:103
+#, fuzzy, c-format
+msgid "Unable to make directory \"%s\": %s"
+msgstr "Nemohu vytvořit adresář '%s': %s"
+
+#: openbox/session.c:461
+#, fuzzy, c-format
+msgid "Unable to save the session to \"%s\": %s"
+msgstr "Nemohu přejít do domovského adresáře \"%s\": %s"
+
+#: openbox/session.c:600
+#, c-format
+msgid "Error while saving the session to \"%s\": %s"
+msgstr ""
+
+#: openbox/session.c:843
+msgid "Not connected to a session manager"
+msgstr ""
+
+#: openbox/startupnotify.c:234
 #, c-format
 msgid "Running %s"
 msgstr "Spouští se %s"
@@ -470,6 +502,14 @@ msgstr "Neplatné jméno klávesy \"%s\" v nastavení"
 msgid "Requested key \"%s\" does not exist on the display"
 msgstr "Požadovaná klávesa \"%s\" na displeji neexistuje"
 
-#: openbox/prompt.c:154
+#. should be set to this above..
+#: openbox/prompt.c:153
 msgid "OK"
 msgstr "OK"
+
+#~ msgid ""
+#~ "Openbox was compiled without image loading support. Icons in menus will "
+#~ "not be loaded."
+#~ msgstr ""
+#~ "Openbox byl zkompilován bez podpory načítání obrázků. Ikony v nabídkách "
+#~ "nebudou načteny."
