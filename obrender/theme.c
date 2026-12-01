@@ -22,15 +22,14 @@
 #include "font.h"
 #include "mask.h"
 #include "theme.h"
-#include "icon.h"
 #include "obt/paths.h"
 
-#include <X11/Xlib.h>
-#include <X11/Xutil.h>
-#include <X11/Xresource.h>
+#include <gdk-pixbuf/gdk-pixbuf.h>
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
+
+typedef struct _ThemeDb ThemeDb;
 
 struct fallbacks {
     RrAppearance *focused_disabled;
@@ -49,20 +48,20 @@ struct fallbacks {
     RrAppearance *unfocused_pressed_toggled;
 };
 
-static XrmDatabase loaddb(const gchar *name, gchar **path);
-static gboolean read_int(XrmDatabase db, const gchar *rname, gint *value);
-static gboolean read_string(XrmDatabase db, const gchar *rname, gchar **value);
-static gboolean read_color(XrmDatabase db, const RrInstance *inst,
-                           const gchar *rname, RrColor *value);
+static ThemeDb* loaddb(const gchar *name, gchar **path);
+static void themedb_free(ThemeDb *db);
+static gboolean read_int(ThemeDb *db, const gchar *rname, gint *value);
+static gboolean read_string(ThemeDb *db, const gchar *rname, const gchar **value);
+static gboolean read_color(ThemeDb *db, const gchar *rname, RrColor *value);
 static gboolean read_mask(const RrInstance *inst, const gchar *path,
                           const gchar *maskname, RrPixmapMask **value);
-static gboolean read_appearance(XrmDatabase db, const RrInstance *inst,
+static gboolean read_appearance(ThemeDb *db,
                                 const gchar *rname, RrAppearance *value,
                                 gboolean allow_trans);
 static int parse_inline_number(const char *p);
-static RrPixel32* read_c_image(gint width, gint height, const guint8 *data);
+static guint32 *read_default_win_icon (gint *out_w, gint *out_h);
 static void set_default_appearance(RrAppearance *a);
-static void read_button_styles(XrmDatabase db, const RrInstance *inst, 
+static void read_button_styles(ThemeDb *db, const RrInstance *inst, 
                                gchar *path,
                                const RrTheme *theme, RrButton *btn, 
                                const gchar *btnname,
@@ -93,12 +92,12 @@ static RrFont *get_font(RrFont *target, RrFont **default_font,
         x_var = x_def;
 
 #define READ_COLOR(x_resstr, x_var, x_def) \
-    if (!read_color(db, inst, x_resstr, & x_var)) \
+    if (!read_color (db, x_resstr, & x_var)) \
         x_var = x_def;
 
 #define READ_COLOR_(x_res1, x_res2, x_var, x_def) \
-    if (!read_color(db, inst, x_res1, & x_var) && \
-        !read_color(db, inst, x_res2, & x_var)) \
+    if (!read_color (db, x_res1, & x_var) && \
+        !read_color (db, x_res2, & x_var)) \
         x_var = x_def;
 
 #define READ_MASK_COPY(x_file, x_var, x_copysrc) \
@@ -106,24 +105,24 @@ static RrFont *get_font(RrFont *target, RrFont **default_font,
         x_var = rr_pixmap_mask_copy(x_copysrc);
 
 #define READ_APPEARANCE(x_resstr, x_var, x_parrel) \
-    if (!read_appearance(db, inst, x_resstr, x_var, x_parrel)) \
+    if (!read_appearance (db, x_resstr, x_var, x_parrel)) \
         set_default_appearance(x_var);
 
 #define READ_APPEARANCE_COPY(x_resstr, x_var, x_parrel, x_defval) \
-    if (!read_appearance(db, inst, x_resstr, x_var, x_parrel)) {\
+    if (!read_appearance (db, x_resstr, x_var, x_parrel)) {\
         rr_appearance_free(x_var); \
         x_var = rr_appearance_copy(x_defval); }
 
 #define READ_APPEARANCE_COPY_TEXTURES(x_resstr, x_var, x_parrel, x_defval, n_tex) \
-    if (!read_appearance(db, inst, x_resstr, x_var, x_parrel)) {\
+    if (!read_appearance (db, x_resstr, x_var, x_parrel)) {\
         rr_appearance_free(x_var); \
         x_var = rr_appearance_copy(x_defval); \
         rr_appearance_remove_textures(x_var); \
         rr_appearance_add_textures(x_var, 5); }
 
 #define READ_APPEARANCE_(x_res1, x_res2, x_var, x_parrel, x_defval) \
-    if (!read_appearance(db, inst, x_res1, x_var, x_parrel) && \
-        !read_appearance(db, inst, x_res2, x_var, x_parrel)) {\
+    if (!read_appearance (db, x_res1, x_var, x_parrel) && \
+        !read_appearance (db, x_res2, x_var, x_parrel)) {\
         rr_appearance_free(x_var); \
         x_var = rr_appearance_copy(x_defval); }
 
@@ -133,9 +132,9 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
                     RrFont *menu_title_font, RrFont *menu_item_font,
                     RrFont *active_osd_font, RrFont *inactive_osd_font)
 {
-    XrmDatabase db = NULL;
+    ThemeDb *db = NULL;
     RrJustify winjust, mtitlejust;
-    gchar *str;
+    const gchar *str;
     RrTheme *theme;
     RrFont *default_font = NULL;
     gchar *path;
@@ -545,11 +544,8 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
     }
 
     /* setup the default window icon */
-    theme->def_win_icon = read_c_image(OB_DEFAULT_ICON_WIDTH,
-                                       OB_DEFAULT_ICON_HEIGHT,
-                                       OB_DEFAULT_ICON_pixel_data);
-    theme->def_win_icon_w = OB_DEFAULT_ICON_WIDTH;
-    theme->def_win_icon_h = OB_DEFAULT_ICON_HEIGHT;
+    theme->def_win_icon =
+        read_default_win_icon (&theme->def_win_icon_w, &theme->def_win_icon_h);
 
     /* read the decoration textures */
     READ_APPEARANCE("window.active.title.bg", theme->a_focused_title, FALSE);
@@ -568,27 +564,27 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
         rr_appearance_copy(theme->a_menu_selected);
 
     /* read appearances for non-decorations (on-screen-display) */
-    if (!read_appearance(db, inst, "osd.bg", theme->osd_bg, FALSE))
+    if (!read_appearance (db, "osd.bg", theme->osd_bg, FALSE))
     {
         rr_appearance_free(theme->osd_bg);
         theme->osd_bg = rr_appearance_copy(theme->a_focused_title);
     }
-    if (!read_appearance(db, inst, "osd.active.label.bg",
+    if (!read_appearance (db, "osd.active.label.bg",
                          theme->osd_hilite_label, TRUE) &&
-        !read_appearance(db, inst, "osd.label.bg",
+        !read_appearance (db, "osd.label.bg",
                          theme->osd_hilite_label, TRUE))
     {
         rr_appearance_free(theme->osd_hilite_label);
         theme->osd_hilite_label = rr_appearance_copy(theme->a_focused_label);
     }
-    if (!read_appearance(db, inst, "osd.inactive.label.bg",
+    if (!read_appearance (db, "osd.inactive.label.bg",
                          theme->osd_unhilite_label, TRUE))
     {
         rr_appearance_free(theme->osd_unhilite_label);
         theme->osd_unhilite_label = rr_appearance_copy(theme->a_unfocused_label);
     }
     /* osd_hilite_fg can't be parentrel */
-    if (!read_appearance(db, inst, "osd.hilight.bg",
+    if (!read_appearance (db, "osd.hilight.bg",
                          theme->osd_hilite_bg, FALSE))
     {
         rr_appearance_free(theme->osd_hilite_bg);
@@ -598,7 +594,7 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
             theme->osd_hilite_bg = rr_appearance_copy(theme->a_focused_title);
     }
     /* osd_unhilite_fg can't be parentrel either */
-    if (!read_appearance(db, inst, "osd.unhilight.bg",
+    if (!read_appearance (db, "osd.unhilight.bg",
                          theme->osd_unhilite_bg, FALSE))
     {
         rr_appearance_free(theme->osd_unhilite_bg);
@@ -634,7 +630,7 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
         theme->title_focused_color;
 
     if (read_string(db, "window.active.label.text.font", &str)) {
-        char *p;
+        const char *p;
         gint i = 0;
         gint j;
         if (strstr(str, "shadow=y")) {
@@ -669,7 +665,7 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
     if (read_string(db, "osd.active.label.text.font", &str) ||
         read_string(db, "osd.label.text.font", &str))
     {
-        char *p;
+        const char *p;
         gint i = 0;
         gint j;
         if (strstr(str, "shadow=y")) {
@@ -751,7 +747,7 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
     theme->a_unfocused_label->texture[0].data.text.color = theme->title_unfocused_color;
 
     if (read_string(db, "window.inactive.label.text.font", &str)) {
-        char *p;
+        const char *p;
         gint i = 0;
         gint j;
         if (strstr(str, "shadow=y")) {
@@ -788,7 +784,7 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
         theme->osd_text_inactive_color;
 
     if (read_string(db, "osd.inactive.label.text.font", &str)) {
-        char *p;
+        const char *p;
         gint i = 0;
         gint j;
         if (strstr(str, "shadow=y")) {
@@ -836,7 +832,7 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
     theme->a_menu_text_title->texture[0].data.text.color = theme->menu_title_color;
 
     if (read_string(db, "menu.title.text.font", &str)) {
-        char *p;
+        const char *p;
         gint i = 0;
         gint j;
         if (strstr(str, "shadow=y")) {
@@ -888,7 +884,7 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
         theme->menu_disabled_selected_color;
 
     if (read_string(db, "menu.items.font", &str)) {
-        char *p;
+        const char *p;
         gint i = 0;
         gint j;
         if (strstr(str, "shadow=y")) {
@@ -948,7 +944,7 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
         theme->menu_bullet_selected_color;
 
     g_free(path);
-    XrmDestroyDatabase(db);
+    themedb_free(db);
 
     /* set the font heights */
     theme->win_font_height = rr_font_height(theme->win_font_focused,
@@ -1072,150 +1068,486 @@ void rr_theme_free(RrTheme *theme)
     }
 }
 
-static XrmDatabase loaddb(const gchar *name, gchar **path)
+typedef struct {
+    gchar **tokens;
+    gsize n_tokens;
+    gchar *value;
+    guint order;
+} ThemeWildcard;
+
+struct _ThemeDb {
+    GHashTable *exact;    /* lowercased key -> gchar *value */
+    GPtrArray *wildcards; /* ThemeWildcard* */
+    guint next_order;
+};
+
+static void
+theme_wildcard_free (ThemeWildcard *w)
 {
-    GSList *it;
-    XrmDatabase db = NULL;
-    gchar *s;
+    if (w) {
+        g_strfreev (w->tokens);
+        g_free (w->value);
+        g_free (w);
+    }
+}
 
-    if (name[0] == '/') {
-        s = g_build_filename(name, "openbox-3", "themerc", NULL);
-        if ((db = XrmGetFileDatabase(s)))
-            *path = g_path_get_dirname(s);
-        g_free(s);
-    } else {
-        g_autoptr(ObtPaths) p = obt_paths_new();
+static void
+themedb_free (ThemeDb *db)
+{
+    if (!db) {
+        return;
+    }
+    g_clear_pointer (&db->exact, g_hash_table_destroy);
+    g_clear_pointer (&db->wildcards, g_ptr_array_unref);
+    g_free (db);
+}
 
-        /* XXX backwards compatibility, remove me sometime later */
-        s = g_build_filename(g_get_home_dir(), ".themes", name,
-                             "openbox-3", "themerc", NULL);
-        if ((db = XrmGetFileDatabase(s)))
-            *path = g_path_get_dirname(s);
-        g_free(s);
+/* Split a wildcard resource pattern (lowercased) into component tokens where
+   each '*' loose binding becomes a "*" token and adjacent '*' are collapsed. */
+static gchar **
+tokenize_pattern (const gchar *pat, gsize *out_n)
+{
+    GPtrArray *arr = g_ptr_array_new ();
+    const gchar *p = pat;
 
-        for (it = obt_paths_data_dirs(p); !db && it; it = g_slist_next(it))
-        {
-            s = g_build_filename(it->data, "themes", name,
-                                 "openbox-3", "themerc", NULL);
-            if ((db = XrmGetFileDatabase(s)))
-                *path = g_path_get_dirname(s);
-            g_free(s);
+    while (*p) {
+        if (*p == '.') {
+            ++p;
+            continue;
         }
+        if (*p == '*') {
+            if (arr->len == 0 ||
+                g_strcmp0 (g_ptr_array_index (arr, arr->len - 1), "*") != 0) {
+                g_ptr_array_add (arr, g_strdup ("*"));
+            }
+            ++p;
+            continue;
+        }
+        const gchar *start = p;
+        while (*p && *p != '.' && *p != '*') {
+            ++p;
+        }
+        g_ptr_array_add (arr, g_strndup (start, (gsize)(p - start)));
     }
 
-    if (db == NULL) {
-        s = g_build_filename(name, "themerc", NULL);
-        if ((db = XrmGetFileDatabase(s)))
-            *path = g_path_get_dirname(s);
-        g_free(s);
+    *out_n = arr->len;
+    g_ptr_array_add (arr, NULL);
+    return (gchar **)g_ptr_array_free (arr, FALSE);
+}
+
+static ThemeDb *
+themedb_load_file (const gchar *filepath)
+{
+    g_autofree gchar *contents = NULL;
+    if (!g_file_get_contents (filepath, &contents, NULL, NULL)) {
+        return NULL;
+    }
+
+    ThemeDb *db = g_new0 (ThemeDb, 1);
+    db->exact = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, g_free);
+    db->wildcards =
+        g_ptr_array_new_with_free_func ((GDestroyNotify)theme_wildcard_free);
+
+    g_autoptr (GString) line_buf = g_string_new (NULL);
+    const gchar *p = contents;
+
+    while (*p) {
+        g_string_truncate (line_buf, 0);
+
+        /* Assemble logical line, joining trailing '\' continuations */
+        while (*p) {
+            const gchar *eol = strchr (p, '\n');
+            gsize len = eol ? (gsize)(eol - p) : strlen (p);
+            if (len > 0 && p[len - 1] == '\r') {
+                --len;
+            }
+            gboolean cont = (len > 0 && p[len - 1] == '\\');
+            if (cont) {
+                --len;
+            }
+            g_string_append_len (line_buf, p, (gssize)len);
+            p = eol ? eol + 1 : p + strlen (p);
+            if (!cont) {
+                break;
+            }
+        }
+
+        gchar *s = g_strstrip (line_buf->str);
+        if (*s == '\0' || *s == '!' || *s == '#') {
+            continue;
+        }
+
+        gchar *colon = strchr (s, ':');
+        if (!colon) {
+            continue;
+        }
+        *colon = '\0';
+
+        gchar *key = g_strstrip (s);
+        gchar *val = g_strstrip (colon + 1);
+        if (*key == '\0') {
+            continue;
+        }
+
+        gchar *lkey = g_ascii_strdown (key, -1);
+        if (strchr (lkey, '*') == NULL) {
+            g_hash_table_replace (db->exact, lkey, g_strdup (val));
+        } else {
+            ThemeWildcard *w = g_new0 (ThemeWildcard, 1);
+            w->tokens = tokenize_pattern (lkey, &w->n_tokens);
+            w->value = g_strdup (val);
+            w->order = db->next_order++;
+            g_ptr_array_add (db->wildcards, w);
+            g_free (lkey);
+        }
     }
 
     return db;
 }
 
-static gchar *create_class_name(const gchar *rname)
+/* Recursive Xrm-compatible wildcard matcher.
+   Returns TRUE if pat[pi..] matches query[qi..], writing the highest-precedence
+   left-to-right bitmask (bit 63-i = 1 for exact match at query component i,
+   0 for '*' match) into *best_mask. */
+static gboolean
+match_wildcard_rec (gchar *const *pat, gsize pn, gsize pi,
+                    gchar *const *q, gsize qn, gsize qi,
+                    guint64 cur_mask, guint64 *best_mask, gboolean *found)
 {
-    gchar *rclass = g_strdup(rname);
-    gchar *p = rclass;
-
-    while (TRUE) {
-        *p = toupper(*p);
-        p = strchr(p+1, '.');
-        if (p == NULL) break;
-        ++p;
-        if (*p == '\0') break;
-    }
-    return rclass;
-}
-
-static gboolean read_int(XrmDatabase db, const gchar *rname, gint *value)
-{
-    gboolean ret = FALSE;
-    gchar *rclass = create_class_name(rname);
-    gchar *rettype, *end;
-    XrmValue retvalue;
-
-    if (XrmGetResource(db, rname, rclass, &rettype, &retvalue) &&
-        retvalue.addr != NULL) {
-        *value = (gint)strtol(retvalue.addr, &end, 10);
-        if (end != retvalue.addr)
-            ret = TRUE;
-    }
-
-    g_free(rclass);
-    return ret;
-}
-
-static gboolean read_string(XrmDatabase db, const gchar *rname, gchar **value)
-{
-    gboolean ret = FALSE;
-    gchar *rclass = create_class_name(rname);
-    gchar *rettype;
-    XrmValue retvalue;
-
-    if (XrmGetResource(db, rname, rclass, &rettype, &retvalue) &&
-        retvalue.addr != NULL) {
-        g_strstrip(retvalue.addr);
-        *value = retvalue.addr;
-        ret = TRUE;
+    while (pi < pn && qi < qn) {
+        if (pat[pi][0] == '*' && pat[pi][1] == '\0') {
+            /* Try consuming 0..remaining query tokens with '*' */
+            gboolean any = FALSE;
+            for (gsize skip = 0; qi + skip <= qn; ++skip) {
+                if (match_wildcard_rec (pat, pn, pi + 1, q, qn, qi + skip,
+                                        cur_mask, best_mask, found)) {
+                    any = TRUE;
+                }
+            }
+            return any;
+        }
+        if (strcmp (pat[pi], q[qi]) != 0) {
+            return FALSE;
+        }
+        if (qi < 64) {
+            cur_mask |= ((guint64)1 << (63 - qi));
+        }
+        ++pi;
+        ++qi;
     }
 
-    g_free(rclass);
-    return ret;
-}
-
-static gboolean read_color(XrmDatabase db, const RrInstance *inst,
-                           const gchar *rname, RrColor *value)
-{
-    gboolean ret = FALSE;
-    gchar *rclass = create_class_name(rname);
-    gchar *rettype;
-    XrmValue retvalue;
-
-    (void)inst;
-    if (XrmGetResource(db, rname, rclass, &rettype, &retvalue) &&
-        retvalue.addr != NULL) {
-        /* retvalue.addr is inside the xrdb database so we can't destroy it
-           but we can edit it in place, as g_strstrip does. */
-        g_strstrip(retvalue.addr);
-        if (rr_color_parse(retvalue.addr, value))
-            ret = TRUE;
+    while (pi < pn && pat[pi][0] == '*' && pat[pi][1] == '\0') {
+        ++pi;
     }
 
-    g_free(rclass);
-    return ret;
+    if (pi == pn && qi == qn) {
+        if (!*found || cur_mask > *best_mask) {
+            *best_mask = cur_mask;
+            *found = TRUE;
+        }
+        return TRUE;
+    }
+    return FALSE;
 }
 
-static gboolean read_mask(const RrInstance *inst, const gchar *path,
-                          const gchar *maskname, RrPixmapMask **value)
+static const gchar *
+themedb_get (const ThemeDb *db, const gchar *rname)
 {
-    gboolean ret = FALSE;
+    if (!db || !rname) {
+        return NULL;
+    }
+
+    g_autofree gchar *lkey = g_ascii_strdown (rname, -1);
+    const gchar *exact = g_hash_table_lookup (db->exact, lkey);
+    if (exact != NULL) {
+        return exact;
+    }
+
+    if (db->wildcards->len == 0) {
+        return NULL;
+    }
+
+    g_auto (GStrv) q_tokens = g_strsplit (lkey, ".", -1);
+    gsize qn = g_strv_length (q_tokens);
+
+    const gchar *best_val = NULL;
+    guint64 best_mask = 0;
+    guint best_order = 0;
+
+    for (guint i = 0; i < db->wildcards->len; ++i) {
+        const ThemeWildcard *w = g_ptr_array_index (db->wildcards, i);
+        guint64 mask = 0;
+        gboolean found = FALSE;
+        if (match_wildcard_rec (w->tokens, w->n_tokens, 0, q_tokens, qn, 0,
+                                0, &mask, &found) &&
+            found) {
+            if (!best_val || mask > best_mask ||
+                (mask == best_mask && w->order > best_order)) {
+                best_val = w->value;
+                best_mask = mask;
+                best_order = w->order;
+            }
+        }
+    }
+
+    return best_val;
+}
+
+static ThemeDb *
+loaddb (const gchar *name, gchar **path)
+{
+    GSList *it;
+    ThemeDb *db = NULL;
     gchar *s;
-    gint hx, hy; /* ignored */
-    guint w, h;
-    guchar *b;
 
-    s = g_build_filename(path, maskname, NULL);
-    if (XReadBitmapFileData(s, &w, &h, &b, &hx, &hy) == BitmapSuccess) {
-        ret = TRUE;
-        *value = rr_pixmap_mask_new(inst, w, h, (gchar*)b);
-        XFree(b);
+    if (name[0] == '/') {
+        s = g_build_filename (name, "openbox-3", "themerc", NULL);
+        if ((db = themedb_load_file (s))) {
+            *path = g_path_get_dirname (s);
+        }
+        g_free (s);
+    } else {
+        g_autoptr (ObtPaths) p = obt_paths_new ();
+
+        /* XXX backwards compatibility, remove me sometime later */
+        s = g_build_filename (g_get_home_dir (), ".themes", name,
+                              "openbox-3", "themerc", NULL);
+        if ((db = themedb_load_file (s))) {
+            *path = g_path_get_dirname (s);
+        }
+        g_free (s);
+
+        for (it = obt_paths_data_dirs (p); !db && it; it = g_slist_next (it)) {
+            s = g_build_filename (it->data, "themes", name,
+                                  "openbox-3", "themerc", NULL);
+            if ((db = themedb_load_file (s))) {
+                *path = g_path_get_dirname (s);
+            }
+            g_free (s);
+        }
     }
-    g_free(s);
 
-    return ret;
+    if (db == NULL) {
+        s = g_build_filename (name, "themerc", NULL);
+        if ((db = themedb_load_file (s))) {
+            *path = g_path_get_dirname (s);
+        }
+        g_free (s);
+    }
+
+    return db;
 }
 
-static void parse_appearance(gchar *tex, RrSurfaceColorType *grad,
-                             RrReliefType *relief, RrBevelType *bevel,
-                             gboolean *interlaced, gboolean *border,
-                             gboolean allow_trans)
+static gboolean
+read_int (ThemeDb *db, const gchar *rname, gint *value)
 {
-    gchar *t;
+    const gchar *val = themedb_get (db, rname);
+    if (val != NULL) {
+        gchar *end;
+        *value = (gint)strtol (val, &end, 10);
+        if (end != val) {
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
 
-    /* convert to all lowercase */
-    for (t = tex; *t != '\0'; ++t)
-        *t = g_ascii_tolower(*t);
+static gboolean
+read_string (ThemeDb *db, const gchar *rname, const gchar **value)
+{
+    const gchar *val = themedb_get (db, rname);
+    if (val != NULL) {
+        *value = val;
+        return TRUE;
+    }
+    return FALSE;
+}
+
+static gboolean
+read_color (ThemeDb *db, const gchar *rname, RrColor *value)
+{
+    const gchar *val = themedb_get (db, rname);
+    if (val != NULL && rr_color_parse (val, value)) {
+        return TRUE;
+    }
+    return FALSE;
+}
+
+/* Parse a standard XBM bitmap file into width, height, and packed LSB bits. */
+static gboolean
+read_xbm_file (const gchar *filepath, gint *out_w, gint *out_h,
+               guchar **out_bits)
+{
+    g_autofree gchar *contents = NULL;
+    if (!g_file_get_contents (filepath, &contents, NULL, NULL)) {
+        return FALSE;
+    }
+
+    gint w = 0, h = 0;
+    const gchar *p = contents;
+    while (*p) {
+        const gchar *eol = strchr (p, '\n');
+        gsize len = eol ? (gsize)(eol - p) : strlen (p);
+        if (g_str_has_prefix (p, "#define")) {
+            g_autofree gchar *line = g_strndup (p, len);
+            gchar *tok_name = NULL;
+            gint val = 0;
+            gchar *scan = line + 7;
+            while (*scan && g_ascii_isspace (*scan)) {
+                ++scan;
+            }
+            tok_name = scan;
+            while (*scan && !g_ascii_isspace (*scan)) {
+                ++scan;
+            }
+            if (*scan) {
+                *scan++ = '\0';
+                val = (gint)strtol (scan, NULL, 10);
+                if (g_str_has_suffix (tok_name, "_width")) {
+                    w = val;
+                } else if (g_str_has_suffix (tok_name, "_height")) {
+                    h = val;
+                }
+            }
+        }
+        p = eol ? eol + 1 : p + len;
+    }
+
+    if (w <= 0 || h <= 0) {
+        return FALSE;
+    }
+
+    gsize row_bytes = ((gsize)w + 7) / 8;
+    gsize total_bytes;
+    if (!g_size_checked_mul (&total_bytes, row_bytes, (gsize)h)) {
+        return FALSE;
+    }
+
+    const gchar *brace = strchr (contents, '{');
+    if (!brace) {
+        return FALSE;
+    }
+    p = brace + 1;
+
+    guchar *bits = g_malloc0 (total_bytes);
+    gsize idx = 0;
+    while (*p && *p != '}' && idx < total_bytes) {
+        while (*p && (g_ascii_isspace (*p) || *p == ',')) {
+            ++p;
+        }
+        if (*p == '}' || *p == '\0') {
+            break;
+        }
+        gchar *end = NULL;
+        gulong v = strtoul (p, &end, 0);
+        if (end == p) {
+            g_free (bits);
+            return FALSE;
+        }
+        bits[idx++] = (guchar)(v & 0xff);
+        p = end;
+    }
+
+    if (idx < total_bytes) {
+        g_free (bits);
+        return FALSE;
+    }
+
+    *out_w = w;
+    *out_h = h;
+    *out_bits = bits;
+    return TRUE;
+}
+
+/* Load a PNG or SVG button mask via gdk-pixbuf into a CAIRO_FORMAT_A8 surface */
+static RrPixmapMask *
+read_pixbuf_mask (const RrInstance *inst, const gchar *filepath)
+{
+    g_autoptr (GdkPixbuf) pb = gdk_pixbuf_new_from_file (filepath, NULL);
+    if (!pb) {
+        return NULL;
+    }
+
+    gint w = gdk_pixbuf_get_width (pb);
+    gint h = gdk_pixbuf_get_height (pb);
+    gint n_channels = gdk_pixbuf_get_n_channels (pb);
+    gint rowstride = gdk_pixbuf_get_rowstride (pb);
+    const guchar *pixels = gdk_pixbuf_read_pixels (pb);
+
+    if (w <= 0 || h <= 0 || (n_channels != 3 && n_channels != 4) ||
+        gdk_pixbuf_get_bits_per_sample (pb) != 8) {
+        return NULL;
+    }
+
+    cairo_surface_t *surf = cairo_image_surface_create (CAIRO_FORMAT_A8, w, h);
+    if (cairo_surface_status (surf) != CAIRO_STATUS_SUCCESS) {
+        cairo_surface_destroy (surf);
+        return NULL;
+    }
+
+    guchar *dst = cairo_image_surface_get_data (surf);
+    gint dst_stride = cairo_image_surface_get_stride (surf);
+
+    for (gint y = 0; y < h; ++y) {
+        const guchar *in_row = pixels + (gsize)y * (gsize)rowstride;
+        guchar *out_row = dst + (gsize)y * (gsize)dst_stride;
+        for (gint x = 0; x < w; ++x) {
+            const guchar *px = in_row + (gsize)x * (gsize)n_channels;
+            if (n_channels == 4) {
+                out_row[x] = px[3];
+            } else {
+                /* Opaque RGB mask: darker pixels = higher coverage */
+                guint lum = (px[0] * 77 + px[1] * 150 + px[2] * 29) >> 8;
+                out_row[x] = (guchar)(255 - lum);
+            }
+        }
+    }
+    cairo_surface_mark_dirty (surf);
+
+    RrPixmapMask *mask = rr_pixmap_mask_new_from_surface (inst, surf);
+    cairo_surface_destroy (surf);
+    return mask;
+}
+
+static gboolean
+read_mask (const RrInstance *inst, const gchar *path,
+           const gchar *maskname, RrPixmapMask **value)
+{
+    g_autofree gchar *s = g_build_filename (path, maskname, NULL);
+    gint w, h;
+    g_autofree guchar *bits = NULL;
+
+    if (read_xbm_file (s, &w, &h, &bits)) {
+        *value = rr_pixmap_mask_new (inst, w, h, (const gchar *)bits);
+        return *value != NULL;
+    }
+
+    /* Optional SVG / PNG button mask fallback when .xbm is absent */
+    if (g_str_has_suffix (maskname, ".xbm")) {
+        static const gchar *const exts[] = {".svg", ".png"};
+        gsize base_len = strlen (maskname) - 4;
+        g_autofree gchar *base = g_strndup (maskname, base_len);
+        for (gsize i = 0; i < G_N_ELEMENTS (exts); ++i) {
+            g_autofree gchar *alt = g_strconcat (base, exts[i], NULL);
+            g_autofree gchar *alt_path = g_build_filename (path, alt, NULL);
+            RrPixmapMask *m = read_pixbuf_mask (inst, alt_path);
+            if (m) {
+                *value = m;
+                return TRUE;
+            }
+        }
+    }
+
+    return FALSE;
+}
+
+static void
+parse_appearance (const gchar *tex_in, RrSurfaceColorType *grad,
+                  RrReliefType *relief, RrBevelType *bevel,
+                  gboolean *interlaced, gboolean *border,
+                  gboolean allow_trans)
+{
+    g_autofree gchar *tex = g_ascii_strdown (tex_in, -1);
 
     if (allow_trans && strstr(tex, "parentrelative") != NULL) {
         *grad = RR_SURFACE_PARENTREL;
@@ -1267,46 +1599,42 @@ static void parse_appearance(gchar *tex, RrSurfaceColorType *grad,
         *interlaced = FALSE;
 }
 
-static gboolean read_appearance(XrmDatabase db, const RrInstance *inst,
-                                const gchar *rname, RrAppearance *value,
-                                gboolean allow_trans)
+static gboolean
+read_appearance (ThemeDb *db, const gchar *rname, RrAppearance *value,
+                 gboolean allow_trans)
 {
     gboolean ret = FALSE;
-    gchar *rclass = create_class_name(rname);
-    gchar *cname, *ctoname, *bcname, *icname, *hname, *sname;
-    gchar *csplitname, *ctosplitname;
-    gchar *rettype;
-    XrmValue retvalue;
+    const gchar *val;
     gint i;
 
-    cname = g_strconcat(rname, ".color", NULL);
-    ctoname = g_strconcat(rname, ".colorTo", NULL);
-    bcname = g_strconcat(rname, ".border.color", NULL);
-    icname = g_strconcat(rname, ".interlace.color", NULL);
-    hname = g_strconcat(rname, ".highlight", NULL);
-    sname = g_strconcat(rname, ".shadow", NULL);
-    csplitname = g_strconcat(rname, ".color.splitTo", NULL);
-    ctosplitname = g_strconcat(rname, ".colorTo.splitTo", NULL);
+    g_autofree gchar *cname = g_strconcat (rname, ".color", NULL);
+    g_autofree gchar *ctoname = g_strconcat (rname, ".colorTo", NULL);
+    g_autofree gchar *bcname = g_strconcat (rname, ".border.color", NULL);
+    g_autofree gchar *icname = g_strconcat (rname, ".interlace.color", NULL);
+    g_autofree gchar *hname = g_strconcat (rname, ".highlight", NULL);
+    g_autofree gchar *sname = g_strconcat (rname, ".shadow", NULL);
+    g_autofree gchar *csplitname = g_strconcat (rname, ".color.splitTo", NULL);
+    g_autofree gchar *ctosplitname =
+        g_strconcat (rname, ".colorTo.splitTo", NULL);
 
-    if (XrmGetResource(db, rname, rclass, &rettype, &retvalue) &&
-        retvalue.addr != NULL) {
-        parse_appearance(retvalue.addr,
+    if ((val = themedb_get(db, rname)) != NULL) {
+        parse_appearance(val,
                          &value->surface.grad,
                          &value->surface.relief,
                          &value->surface.bevel,
                          &value->surface.interlaced,
                          &value->surface.border,
                          allow_trans);
-        if (!read_color(db, inst, cname, &value->surface.primary))
+        if (!read_color (db, cname, &value->surface.primary))
             value->surface.primary = rr_color_rgb(0, 0, 0);
-        if (!read_color(db, inst, ctoname, &value->surface.secondary))
+        if (!read_color (db, ctoname, &value->surface.secondary))
             value->surface.secondary = rr_color_rgb(0, 0, 0);
         if (value->surface.border)
-            if (!read_color(db, inst, bcname,
+            if (!read_color (db, bcname,
                             &value->surface.border_color))
                 value->surface.border_color = rr_color_rgb(0, 0, 0);
         if (value->surface.interlaced)
-            if (!read_color(db, inst, icname,
+            if (!read_color (db, icname,
                             &value->surface.interlace_color))
                 value->surface.interlace_color = rr_color_rgb(0, 0, 0);
         if (read_int(db, hname, &i) && i >= 0)
@@ -1317,7 +1645,7 @@ static gboolean read_appearance(XrmDatabase db, const RrInstance *inst,
         if (value->surface.grad == RR_SURFACE_SPLIT_VERTICAL) {
             gint r, g, b;
 
-            if (!read_color(db, inst, csplitname,
+            if (!read_color (db, csplitname,
                             &value->surface.split_primary))
             {
                 r = rr_color_red(value->surface.primary);
@@ -1332,7 +1660,7 @@ static gboolean read_appearance(XrmDatabase db, const RrInstance *inst,
                 value->surface.split_primary = rr_color_rgb(r, g, b);
             }
 
-            if (!read_color(db, inst, ctosplitname,
+            if (!read_color (db, ctosplitname,
                             &value->surface.split_secondary))
             {
                 r = rr_color_red(value->surface.secondary);
@@ -1351,15 +1679,6 @@ static gboolean read_appearance(XrmDatabase db, const RrInstance *inst,
         ret = TRUE;
     }
 
-    g_free(ctosplitname);
-    g_free(csplitname);
-    g_free(sname);
-    g_free(hname);
-    g_free(icname);
-    g_free(bcname);
-    g_free(ctoname);
-    g_free(cname);
-    g_free(rclass);
     return ret;
 }
 
@@ -1388,37 +1707,61 @@ static void set_default_appearance(RrAppearance *a)
     a->surface.secondary = rr_color_rgb(0, 0, 0);
 }
 
-/* Reads the output from gimp's C-Source file format into valid RGBA data for
-   an RrTextureRGBA. */
-static RrPixel32* read_c_image(gint width, gint height, const guint8 *data)
+static const guchar default_win_icon_png[] = {
+#embed "../data/openbox.png"
+};
+
+/* Decode the embedded default window icon PNG into straight-alpha ARGB32. */
+static guint32 *
+read_default_win_icon (gint *out_w, gint *out_h)
 {
-    RrPixel32 *im, *p;
-    gsize npix, nbytes, i;
-
-    g_return_val_if_fail(width > 0 && height > 0, NULL);
-    if (!g_size_checked_mul(&npix, (gsize)width, (gsize)height) ||
-        !g_size_checked_mul(&nbytes, npix, sizeof(RrPixel32)))
+    g_autoptr (GdkPixbufLoader) loader = gdk_pixbuf_loader_new ();
+    if (!gdk_pixbuf_loader_write (loader, default_win_icon_png,
+                                  sizeof (default_win_icon_png), NULL) ||
+        !gdk_pixbuf_loader_close (loader, NULL)) {
+        *out_w = *out_h = 0;
         return NULL;
-
-    p = im = g_memdup2(data, nbytes);
-
-    for (i = 0; i < npix; ++i) {
-        guchar a = ((*p >> 24) & 0xff);
-        guchar b = ((*p >> 16) & 0xff);
-        guchar g = ((*p >>  8) & 0xff);
-        guchar r = ((*p >>  0) & 0xff);
-
-        *p = (((RrPixel32)r << RrDefaultRedOffset) |
-              ((RrPixel32)g << RrDefaultGreenOffset) |
-              ((RrPixel32)b << RrDefaultBlueOffset) |
-              ((RrPixel32)a << RrDefaultAlphaOffset));
-        p++;
     }
 
+    GdkPixbuf *pb = gdk_pixbuf_loader_get_pixbuf (loader);
+    if (!pb) {
+        *out_w = *out_h = 0;
+        return NULL;
+    }
+
+    gint w = gdk_pixbuf_get_width (pb);
+    gint h = gdk_pixbuf_get_height (pb);
+    gint n_channels = gdk_pixbuf_get_n_channels (pb);
+    gint rowstride = gdk_pixbuf_get_rowstride (pb);
+    const guchar *pixels = gdk_pixbuf_read_pixels (pb);
+    gsize npix;
+
+    if (w <= 0 || h <= 0 || (n_channels != 3 && n_channels != 4) ||
+        !g_size_checked_mul (&npix, (gsize)w, (gsize)h)) {
+        *out_w = *out_h = 0;
+        return NULL;
+    }
+
+    guint32 *im = g_new (guint32, npix);
+    for (gint y = 0; y < h; ++y) {
+        const guchar *in_row = pixels + (gsize)y * (gsize)rowstride;
+        guint32 *out_row = im + (gsize)y * (gsize)w;
+        for (gint x = 0; x < w; ++x) {
+            const guchar *p = in_row + (gsize)x * (gsize)n_channels;
+            guchar a = (n_channels == 4) ? p[3] : 0xff;
+            out_row[x] = ((guint32)a << RrDefaultAlphaOffset) |
+                         ((guint32)p[0] << RrDefaultRedOffset) |
+                         ((guint32)p[1] << RrDefaultGreenOffset) |
+                         ((guint32)p[2] << RrDefaultBlueOffset);
+        }
+    }
+
+    *out_w = w;
+    *out_h = h;
     return im;
 }
 
-static void read_button_styles(XrmDatabase db, const RrInstance *inst, 
+static void read_button_styles(ThemeDb *db, const RrInstance *inst, 
                                gchar *path,
                                const RrTheme *theme, RrButton *btn, 
                                const gchar *btnname,

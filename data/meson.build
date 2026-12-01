@@ -21,6 +21,11 @@ install_data(
 )
 
 install_data(
+    'openbox.svg',
+    install_dir: install_icondir,
+)
+
+install_data(
     'rc.xsd',
     'menu.xsd',
     install_dir: install_docdir,

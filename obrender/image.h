@@ -24,7 +24,5 @@
 
 RR_API void rr_image_draw_image (cairo_t *cr, RrTextureImage *img,
                                  RrRect *area);
-RR_API void rr_image_draw_rgba  (cairo_t *cr, RrTextureRGBA *rgba,
-                                 RrRect *area);
 
 #endif

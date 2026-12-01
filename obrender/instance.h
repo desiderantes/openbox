@@ -40,10 +40,6 @@ struct _RrInstance {
     gint red_shift;
     gint green_shift;
     gint blue_shift;
-
-    gint red_mask;
-    gint green_mask;
-    gint blue_mask;
 };
 
 #endif

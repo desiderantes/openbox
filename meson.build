@@ -75,6 +75,7 @@ install_xsessionsdir = get_option('datadir') / 'xsessions'
 install_gnomesessiondir = get_option('datadir') / 'gnome-session' / 'sessions'
 install_gnomewmfilesdir = get_option('datadir') / 'gnome' / 'wm-properties'
 install_pixmapdir = get_option('datadir') / 'pixmaps'
+install_icondir = get_option('datadir') / 'icons' / 'hicolor' / 'scalable' / 'apps'
 install_appsdir = get_option('datadir') / 'applications'
 
 # Compiler flags and global defines

@@ -92,11 +92,10 @@ gint main()
 
 #if BIGTEST
     int i;
-    look->surface.pixel_data = g_new(RrPixel32, w*h);
     for (i = 0; i < 10000; ++i) {
         printf("\r%d", i);
         fflush(stdout);
-        rr_render(look, w, h);
+        rr_appearance_render(look, w, h);
     }
     exit (0);
 #endif

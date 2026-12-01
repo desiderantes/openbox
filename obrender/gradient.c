@@ -34,11 +34,11 @@ add_stop (cairo_pattern_t *pat, double offset, RrColor c)
 }
 
 static void
-highlight (RrSurface *s, RrPixel32 *x, RrPixel32 *y, gboolean raised)
+highlight (RrSurface *s, guint32 *x, guint32 *y, gboolean raised)
 {
     gint r, g, b;
-    RrPixel32 *up = raised ? x : y;
-    RrPixel32 *down = raised ? y : x;
+    guint32 *up = raised ? x : y;
+    guint32 *down = raised ? y : x;
 
     r = (*up >> RrDefaultRedOffset) & 0xff;
     r += (r * s->bevel_light_adjust) >> 8;
@@ -56,9 +56,9 @@ highlight (RrSurface *s, RrPixel32 *x, RrPixel32 *y, gboolean raised)
         b = 0xff;
     }
     *up = (0xffU << RrDefaultAlphaOffset) |
-          ((RrPixel32)r << RrDefaultRedOffset) |
-          ((RrPixel32)g << RrDefaultGreenOffset) |
-          ((RrPixel32)b << RrDefaultBlueOffset);
+          ((guint32)r << RrDefaultRedOffset) |
+          ((guint32)g << RrDefaultGreenOffset) |
+          ((guint32)b << RrDefaultBlueOffset);
 
     r = (*down >> RrDefaultRedOffset) & 0xff;
     r -= (r * s->bevel_dark_adjust) >> 8;
@@ -67,15 +67,15 @@ highlight (RrSurface *s, RrPixel32 *x, RrPixel32 *y, gboolean raised)
     b = (*down >> RrDefaultBlueOffset) & 0xff;
     b -= (b * s->bevel_dark_adjust) >> 8;
     *down = (0xffU << RrDefaultAlphaOffset) |
-            ((RrPixel32)r << RrDefaultRedOffset) |
-            ((RrPixel32)g << RrDefaultGreenOffset) |
-            ((RrPixel32)b << RrDefaultBlueOffset);
+            ((guint32)r << RrDefaultRedOffset) |
+            ((guint32)g << RrDefaultGreenOffset) |
+            ((guint32)b << RrDefaultBlueOffset);
 }
 
 static void
 gradient_parentrelative (RrAppearance *a, cairo_t *cr, gint w, gint h)
 {
-    gint sw, sh, partial_w, partial_h;
+    gint sw, sh;
 
     g_assert (a->surface.parent);
     g_assert (a->surface.parent->w);
@@ -94,27 +94,21 @@ gradient_parentrelative (RrAppearance *a, cairo_t *cr, gint w, gint h)
         a->surface = a->surface.parent->surface;
         a->surface.relief = RR_RELIEF_FLAT;
         a->surface.border = FALSE;
-        a->surface.pixel_data = old.pixel_data;
+        a->surface.surface = old.surface;
 
         rr_render (a, cr, w, h);
         a->surface = old;
         return;
     }
 
-    cairo_surface_t *target = cairo_get_target (cr);
-    cairo_surface_flush (target);
-
-    RrPixel32 *source = a->surface.parent->surface.pixel_data +
-                        a->surface.parentx + sw * a->surface.parenty;
-    RrPixel32 *dest = a->surface.pixel_data;
-
-    partial_w = (a->surface.parentx + w > sw) ? (sw - a->surface.parentx) : w;
-    partial_h = (a->surface.parenty + h > sh) ? (sh - a->surface.parenty) : h;
-
-    for (gint i = 0; i < partial_h; ++i, source += sw, dest += w) {
-        memcpy (dest, source, (gsize)partial_w * sizeof (RrPixel32));
-    }
-    cairo_surface_mark_dirty (target);
+    cairo_save (cr);
+    cairo_set_operator (cr, CAIRO_OPERATOR_SOURCE);
+    cairo_set_source_surface (cr, a->surface.parent->surface.surface,
+                              (double)-a->surface.parentx,
+                              (double)-a->surface.parenty);
+    cairo_rectangle (cr, 0.0, 0.0, (double)w, (double)h);
+    cairo_fill (cr);
+    cairo_restore (cr);
 }
 
 static void
@@ -263,23 +257,28 @@ rr_render (RrAppearance *a, cairo_t *cr, gint w, gint h)
 
     if (sf->relief != RR_RELIEF_FLAT) {
         cairo_surface_t *target = cairo_get_target (cr);
-        RrPixel32 *data = sf->pixel_data;
         gboolean raised = (sf->relief == RR_RELIEF_RAISED);
 
         cairo_surface_flush (target);
+        guint32 *data = (guint32 *)cairo_image_surface_get_data (target);
+        gint stride_px =
+            cairo_image_surface_get_stride (target) / (gint)sizeof (guint32);
         if (sf->bevel == RR_BEVEL_1) {
             for (gint x = 1; x < w - 1; ++x) {
-                highlight (sf, data + x, data + x + (h - 1) * w, raised);
+                highlight (sf, data + x, data + x + (h - 1) * stride_px, raised);
             }
             for (gint y = 0; y < h; ++y) {
-                highlight (sf, data + y * w, data + y * w + w - 1, raised);
+                highlight (sf, data + y * stride_px,
+                           data + y * stride_px + w - 1, raised);
             }
         } else if (sf->bevel == RR_BEVEL_2 && w >= 4 && h >= 4) {
             for (gint x = 2; x < w - 2; ++x) {
-                highlight (sf, data + x + w, data + x + (h - 2) * w, raised);
+                highlight (sf, data + x + stride_px,
+                           data + x + (h - 2) * stride_px, raised);
             }
             for (gint y = 1; y < h - 1; ++y) {
-                highlight (sf, data + y * w + 1, data + y * w + w - 2, raised);
+                highlight (sf, data + y * stride_px + 1,
+                           data + y * stride_px + w - 2, raised);
             }
         }
         cairo_surface_mark_dirty (target);

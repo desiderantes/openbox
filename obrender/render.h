@@ -36,7 +36,6 @@ typedef struct _RrSurface          RrSurface;
 typedef struct _RrFont             RrFont;
 typedef struct _RrTexture          RrTexture;
 typedef struct _RrTextureMask      RrTextureMask;
-typedef struct _RrTextureRGBA      RrTextureRGBA;
 typedef struct _RrTextureImage     RrTextureImage;
 typedef struct _RrTextureText      RrTextureText;
 typedef struct _RrTextureLineArt   RrTextureLineArt;
@@ -44,14 +43,8 @@ typedef struct _RrPixmapMask       RrPixmapMask;
 typedef struct _RrInstance         RrInstance;
 typedef struct _RrColor            RrColor;
 typedef struct _RrImage            RrImage;
-typedef struct _RrImageSet         RrImageSet;
-typedef struct _RrImagePic         RrImagePic;
 typedef struct _RrImageCache       RrImageCache;
 typedef struct _RrButton           RrButton;
-
-typedef guint32 RrPixel32;  /* ARGB format, not premultiplied alpha */
-typedef guint16 RrPixel16;
-typedef guchar  RrPixel8;
 
 typedef enum {
     RR_RELIEF_FLAT,
@@ -85,7 +78,6 @@ typedef enum {
     RR_TEXTURE_MASK,
     RR_TEXTURE_TEXT,
     RR_TEXTURE_LINE_ART,
-    RR_TEXTURE_RGBA,
     RR_TEXTURE_IMAGE,
     RR_TEXTURE_NUM_TYPES
 } RrTextureType;
@@ -142,7 +134,7 @@ struct _RrSurface {
     RrAppearance *parent;
     gint parentx;
     gint parenty;
-    RrPixel32 *pixel_data;
+    cairo_surface_t *surface;
     gint bevel_dark_adjust;  /* 0-255, default is 64 */
     gint bevel_light_adjust; /* 0-255, default is 128 */
     RrColor split_primary;
@@ -169,25 +161,12 @@ struct _RrPixmapMask {
     const RrInstance *inst;
     gint width;
     gint height;
-    gchar *data;
+    cairo_surface_t *surface;
 };
 
 struct _RrTextureMask {
     RrColor color;
     RrPixmapMask *mask;
-};
-
-struct _RrTextureRGBA {
-    gint width;
-    gint height;
-    gint alpha;
-    RrPixel32 *data;
-    /* size and position to draw at (if these are zero, then it will be
-       drawn to fill the entire texture */
-    gint tx;
-    gint ty;
-    gint twidth;
-    gint theight;
 };
 
 struct _RrTextureImage {
@@ -210,7 +189,6 @@ struct _RrTextureLineArt {
 };
 
 union _RrTextureData {
-    RrTextureRGBA rgba;
     RrTextureImage image;
     RrTextureText text;
     RrTextureMask mask;
@@ -234,59 +212,6 @@ struct _RrAppearance {
 
     /* cached for internal use */
     gint w, h;
-};
-
-/*! Holds a RGBA image picture */
-struct _RrImagePic {
-    gint width, height;
-    RrPixel32 *data;
-    /* The sum of all the pixels.  This is used to compare pictures if their
-       hashes match. */
-    gint sum;
-};
-
-typedef void (*RrImageDestroyFunc)(RrImage *image, gpointer data);
-
-/*! An RrImage refers to a RrImageSet.  If multiple RrImageSets end up
-  holding the same image data, they will be marged and the RrImages that
-  point to them would be updated. */
-struct _RrImage {
-    RrImageSet *set;
-
-    /* This function (if not NULL) will be called just before destroying
-      RrImage. */
-    RrImageDestroyFunc destroy_func;
-    gpointer           destroy_data;
-};
-
-/*! An RrImage is a sort of meta-image.  It can contain multiple versions
-  of an image at different sizes, which may or may not be completely different
-  pictures */
-struct _RrImageSet
-{
-    RrImageCache *cache;
-
-    /*! If a picture is loaded by a name, then it has a name attached to it.
-      This contains a list of strings, containing all names that have ever
-      been associated with the RrImageSet. A name in the RrImageCache can
-      only be associated with a single RrImageSet. */
-    GSList *names;
-
-    /*! RrImages that point at this RrImageSet. If this is empty, then there
-      are no images using the set and it can be freed. */
-    GSList *images;
-
-    /*! An array of "originals", that is of RrPictures that have been added
-      to the image in various sizes, and that have not been resized.  These
-      are explicitly added to the RrImageSet. */
-    RrImagePic **original;
-    gint n_original;
-    /*! An array of "resized" pictures.  When an "original" RrPicture
-      needs to be resized for drawing, it is saved in here so that it doesn't
-      need to be resized again.  These are automatically added to the
-      RrImage. */
-    RrImagePic **resized;
-    gint n_resized;
 };
 
 struct _RrButton {
@@ -363,9 +288,6 @@ RR_API gint     rr_blue_offset   (const RrInstance *inst);
 RR_API gint     rr_red_shift     (const RrInstance *inst);
 RR_API gint     rr_green_shift   (const RrInstance *inst);
 RR_API gint     rr_blue_shift    (const RrInstance *inst);
-RR_API gint     rr_red_mask      (const RrInstance *inst);
-RR_API gint     rr_green_mask    (const RrInstance *inst);
-RR_API gint     rr_blue_mask     (const RrInstance *inst);
 
 RR_API RrColor  rr_color_rgba       (double red, double green, double blue, double alpha);
 RR_API RrColor  rr_color_rgb        (gint r, gint g, gint b);
@@ -392,15 +314,15 @@ RR_API RrFont *rr_font_open          (const RrInstance *inst, const gchar *name,
                                     gint size, RrFontWeight weight, RrFontSlant slant);
 RR_API RrFont *rr_font_open_default   (const RrInstance *inst);
 RR_API void    rr_font_close         (RrFont *f);
-/*! Returns an RrSize, that was allocated with g_new().  Use g_free() to
-  free it. */
-RR_API RrSize *rr_font_measure_string (const RrFont *f, const gchar *str,
-                                    gint shadow_offset_x, gint shadow_offset_y,
-                                    gboolean flow, gint maxwidth);
+RR_API RrSize  rr_font_measure_string (const RrFont *f, const gchar *str,
+                                       gint shadow_offset_x,
+                                       gint shadow_offset_y,
+                                       gboolean flow, gint maxwidth);
 RR_API gint    rr_font_height        (const RrFont *f, gint shadow_offset_y);
 RR_API gint    rr_font_max_char_width  (const RrFont *f);
 /*! Select a font from a pango description string */
-RR_API void    rr_font_description_from_string(RrFont *font, gchar *description);
+RR_API void    rr_font_description_from_string (RrFont *font,
+                                                const gchar *description);
 
 RR_API gboolean rr_appearance_render (RrAppearance *a, gint w, gint h);
 /* Paint into the appearance. The old pixmap is returned (if there was one). It
@@ -415,9 +337,8 @@ RR_API gint   rr_min_width    (RrAppearance *a);
 RR_API gint   rr_min_height   (RrAppearance *a);
 RR_API void   rr_margins     (RrAppearance *a, gint *l, gint *t, gint *r, gint *b);
 
-RR_API gboolean rr_pixmap_to_rgba(const RrInstance *inst,
-                               Pixmap pmap, Pixmap mask,
-                               gint *w, gint *h, RrPixel32 **data);
+RR_API cairo_surface_t *rr_pixmap_to_surface (const RrInstance *inst,
+                                              Pixmap pmap, Pixmap mask);
 
 /*! Create a new image cache for RrImages.
   @param max_resized_saved The number of resized copies of an image to save
@@ -447,17 +368,14 @@ RR_API RrImage* rr_image_new_from_name(RrImageCache *cache, const gchar *name);
   @return Returns NULL if unable to load an image by the name and it is not in
     the cache already
 */
-RR_API RrImage* rr_image_new_from_data(RrImageCache *cache, RrPixel32 *data,
-                                   gint w, gint h);
-
-/*! Add a new size of a picture to an image.
-  If a picture has multiple versions of different sizes (example 16x16, 32x32
-  and so on), they should all be under the same RrImage.  This adds a new
-  size to an existing RrImage, associating the newly sized picture with the
-  others in the RrImage - classifying them as being the same logical image at a
-  different dimention.
-*/
-RR_API void rr_image_add_from_data(RrImage *image, RrPixel32 *data, gint w, gint h);
+RR_API RrImage *rr_image_new_from_data (RrImageCache *cache,
+                                        const guint32 *data, gint w, gint h);
+RR_API void rr_image_add_from_data (RrImage *image,
+                                    const guint32 *data, gint w, gint h);
+RR_API RrImage *rr_image_new_from_surface (RrImageCache *cache,
+                                           cairo_surface_t *surface);
+RR_API void rr_image_add_from_surface (RrImage *image,
+                                       cairo_surface_t *surface);
 
 RR_API void rr_image_ref(RrImage *im);
 RR_API void rr_image_unref(RrImage *im);

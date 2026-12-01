@@ -21,51 +21,81 @@
 #include "color.h"
 #include "mask.h"
 
-RrPixmapMask *rr_pixmap_mask_new(const RrInstance *inst,
-                              gint w, gint h, const gchar *data)
+RrPixmapMask *
+rr_pixmap_mask_new_from_surface (const RrInstance *inst,
+                                 cairo_surface_t *surface)
 {
-    gsize byte_size;
-    RrPixmapMask *m;
+    g_return_val_if_fail (surface != NULL, NULL);
+    g_return_val_if_fail (
+        cairo_surface_status (surface) == CAIRO_STATUS_SUCCESS, NULL);
 
-    g_return_val_if_fail(w > 0 && h > 0, NULL);
-    /* round up to nearest byte */
-    if (!g_size_checked_mul(&byte_size, ((gsize)w + 7) / 8, (gsize)h))
-        return NULL;
+    gint w = cairo_image_surface_get_width (surface);
+    gint h = cairo_image_surface_get_height (surface);
+    g_return_val_if_fail (w > 0 && h > 0, NULL);
 
-    m = g_new(RrPixmapMask, 1);
+    RrPixmapMask *m = g_new (RrPixmapMask, 1);
     m->inst = inst;
     m->width = w;
     m->height = h;
-    m->data = g_memdup2(data, byte_size);
+    m->surface = cairo_surface_reference (surface);
     return m;
 }
 
-void rr_pixmap_mask_free(RrPixmapMask *m)
+RrPixmapMask *
+rr_pixmap_mask_new (const RrInstance *inst,
+                    gint w, gint h, const gchar *data)
+{
+    gsize byte_size;
+
+    g_return_val_if_fail (w > 0 && h > 0, NULL);
+    g_return_val_if_fail (data != NULL, NULL);
+    /* round up to nearest byte */
+    if (!g_size_checked_mul (&byte_size, ((gsize)w + 7) / 8, (gsize)h)) {
+        return NULL;
+    }
+
+    cairo_surface_t *surf = cairo_image_surface_create (CAIRO_FORMAT_A8, w, h);
+    if (cairo_surface_status (surf) != CAIRO_STATUS_SUCCESS) {
+        cairo_surface_destroy (surf);
+        return NULL;
+    }
+
+    gint row_bytes = (w + 7) / 8;
+    guchar *dst = cairo_image_surface_get_data (surf);
+    gint stride = cairo_image_surface_get_stride (surf);
+
+    for (gint row = 0; row < h; ++row) {
+        const guchar *src_row = (const guchar *)data + row * row_bytes;
+        guchar *dst_row = dst + row * stride;
+        for (gint col = 0; col < w; ++col) {
+            dst_row[col] = ((src_row[col / 8] >> (col % 8)) & 0x1) ? 0xff : 0x00;
+        }
+    }
+    cairo_surface_mark_dirty (surf);
+
+    RrPixmapMask *m = rr_pixmap_mask_new_from_surface (inst, surf);
+    cairo_surface_destroy (surf);
+    return m;
+}
+
+void
+rr_pixmap_mask_free (RrPixmapMask *m)
 {
     if (m) {
-        g_free(m->data);
-        g_free(m);
+        g_clear_pointer (&m->surface, cairo_surface_destroy);
+        g_free (m);
     }
 }
 
 void
 rr_mask_draw (cairo_t *cr, const RrTextureMask *m, const RrRect *area)
 {
-    gint x, y;
-    gint w, h;
-    gint row_bytes;
-    cairo_surface_t *surf;
-    guchar *dst;
-    gint stride;
-
-    if (m->mask == NULL) {
+    if (m->mask == NULL || m->mask->surface == NULL) {
         return;
     }
 
-    w = m->mask->width;
-    h = m->mask->height;
-    x = area->x + (area->width - w) / 2;
-    y = area->y + (area->height - h) / 2;
+    gint x = area->x + (area->width - m->mask->width) / 2;
+    gint y = area->y + (area->height - m->mask->height) / 2;
 
     if (x < 0) {
         x = 0;
@@ -74,47 +104,16 @@ rr_mask_draw (cairo_t *cr, const RrTextureMask *m, const RrRect *area)
         y = 0;
     }
 
-    surf = cairo_image_surface_create (CAIRO_FORMAT_A8, w, h);
-    if (cairo_surface_status (surf) != CAIRO_STATUS_SUCCESS) {
-        cairo_surface_destroy (surf);
-        return;
-    }
-
-    row_bytes = (w + 7) / 8;
-    dst = cairo_image_surface_get_data (surf);
-    stride = cairo_image_surface_get_stride (surf);
-
-    for (gint row = 0; row < h; ++row) {
-        const guchar *src_row = (const guchar *)m->mask->data + row * row_bytes;
-        guchar *dst_row = dst + row * stride;
-        for (gint col = 0; col < w; ++col) {
-            dst_row[col] = ((src_row[col / 8] >> (col % 8)) & 0x1) ? 0xff : 0x00;
-        }
-    }
-    cairo_surface_mark_dirty (surf);
-
     cairo_save (cr);
     rr_color_set_source (cr, m->color);
-    cairo_mask_surface (cr, surf, x, y);
+    cairo_mask_surface (cr, m->mask->surface, x, y);
     cairo_restore (cr);
-    cairo_surface_destroy (surf);
 }
 
-RrPixmapMask *rr_pixmap_mask_copy(const RrPixmapMask *src)
+RrPixmapMask *
+rr_pixmap_mask_copy (const RrPixmapMask *src)
 {
-    gsize byte_size;
-    RrPixmapMask *m;
-
-    g_return_val_if_fail(src->width > 0 && src->height > 0, NULL);
-    /* round up to nearest byte */
-    if (!g_size_checked_mul(&byte_size, ((gsize)src->width + 7) / 8,
-                            (gsize)src->height))
-        return NULL;
-
-    m = g_new(RrPixmapMask, 1);
-    m->inst = src->inst;
-    m->width = src->width;
-    m->height = src->height;
-    m->data = g_memdup2(src->data, byte_size);
-    return m;
+    g_return_val_if_fail (src != NULL, NULL);
+    g_return_val_if_fail (src->surface != NULL, NULL);
+    return rr_pixmap_mask_new_from_surface (src->inst, src->surface);
 }

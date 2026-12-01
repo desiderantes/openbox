@@ -2346,24 +2346,21 @@ void client_update_icons(ObClient *self)
 
         if ((hints = XGetWMHints(obt_display, self->window))) {
             if (hints->flags & IconPixmapHint) {
-                gboolean xicon;
+                cairo_surface_t *xicon;
                 obt_display_ignore_errors(TRUE);
-                xicon = rr_pixmap_to_rgba(ob_rr_inst,
-                                       hints->icon_pixmap,
-                                       (hints->flags & IconMaskHint ?
-                                        hints->icon_mask : None),
-                                       (gint*)&w, (gint*)&h, &data);
+                xicon = rr_pixmap_to_surface(ob_rr_inst,
+                                             hints->icon_pixmap,
+                                             (hints->flags & IconMaskHint ?
+                                              hints->icon_mask : None));
                 obt_display_ignore_errors(FALSE);
 
                 if (xicon) {
-                    if (w > 0 && h > 0) {
-                        if (!img)
-                            img = rr_image_new_from_data(ob_rr_icons, data, w, h);
-                        else
-                            rr_image_add_from_data(img, data, w, h);
-                    }
+                    if (!img)
+                        img = rr_image_new_from_surface(ob_rr_icons, xicon);
+                    else
+                        rr_image_add_from_surface(img, xicon);
 
-                    g_free(data);
+                    cairo_surface_destroy(xicon);
                 }
             }
             XFree(hints);
@@ -2378,7 +2375,7 @@ void client_update_icons(ObClient *self)
        but, if it has parents, then one of them will have an icon already
     */
     if (!self->icon_set && !self->parents) {
-        RrPixel32 *icon = ob_rr_theme->def_win_icon;
+        guint32 *icon = ob_rr_theme->def_win_icon;
         gulong *ldata; /* use a long here to satisfy OBT_PROP_SETA32 */
         gsize npix, ntotal;
 

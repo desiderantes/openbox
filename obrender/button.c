@@ -21,10 +21,6 @@
 #include "instance.h"
 #include "mask.h"
 
-#include <X11/Xlib.h>
-#include <X11/Xutil.h>
-#include <string.h>
-
 RrButton *rr_button_new (const RrInstance *inst)
 {
     RrButton *out = NULL;
@@ -54,6 +50,9 @@ RrButton *rr_button_new (const RrInstance *inst)
 
 void rr_button_free(RrButton *b)
 {
+    if (!b)
+        return;
+
     /* masks */
     rr_pixmap_mask_free(b->unpressed_mask);
     rr_pixmap_mask_free(b->pressed_mask);
@@ -78,4 +77,6 @@ void rr_button_free(RrButton *b)
     rr_appearance_free(b->a_unfocused_pressed_toggled);
     rr_appearance_free(b->a_focused_hover_toggled);
     rr_appearance_free(b->a_unfocused_hover_toggled);
+
+    g_free(b);
 }

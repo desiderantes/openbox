@@ -26,6 +26,8 @@
 
 RR_API RrPixmapMask *rr_pixmap_mask_new(const RrInstance *inst,
                                      gint w, gint h, const gchar *data);
+RR_API RrPixmapMask *rr_pixmap_mask_new_from_surface (const RrInstance *inst,
+                                                      cairo_surface_t *surface);
 RR_API void rr_pixmap_mask_free(RrPixmapMask *m);
 RR_API RrPixmapMask *rr_pixmap_mask_copy(const RrPixmapMask *src);
 RR_API void rr_mask_draw (cairo_t *cr, const RrTextureMask *m,

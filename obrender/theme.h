@@ -119,7 +119,7 @@ struct _RrTheme {
     RrColor focus_cycle_border_color;
 
     /* style settings - pics */
-    RrPixel32 *def_win_icon; /* RGBA */
+    guint32   *def_win_icon; /* ARGB32, straight alpha */
     gint       def_win_icon_w;
     gint       def_win_icon_h;
 

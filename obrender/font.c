@@ -20,16 +20,12 @@
 
 #include "font.h"
 #include "color.h"
-#include "mask.h"
-#include "theme.h"
 #include "geom.h"
 #include "instance.h"
-#include "gettext.h"
 
 #include <glib.h>
 #include <pango/pangocairo.h>
 #include <string.h>
-#include <stdlib.h>
 
 static void measure_font(const RrInstance *inst, RrFont *f)
 {
@@ -47,13 +43,14 @@ static void measure_font(const RrInstance *inst, RrFont *f)
 
 }
 
-void rr_font_description_from_string(RrFont *font, gchar *description)
+void rr_font_description_from_string(RrFont *font, const gchar *description)
 {
     PangoFontDescription *desc;
     desc = pango_font_description_from_string(description);
     pango_font_description_merge(font->font_desc, desc, TRUE);
     pango_font_description_free(desc);
     pango_layout_set_font_description(font->layout, font->font_desc);
+    measure_font(font->inst, font);
 }
 
 RrFont *rr_font_open(const RrInstance *inst, const gchar *name, gint size,
@@ -167,16 +164,15 @@ static void font_measure_full(const RrFont *f, const gchar *str,
     *y = rect.height + ABS(shadow_y);
 }
 
-RrSize *rr_font_measure_string(const RrFont *f, const gchar *str,
-                            gint shadow_x, gint shadow_y,
-                            gboolean flow, gint maxwidth)
+RrSize rr_font_measure_string(const RrFont *f, const gchar *str,
+                             gint shadow_x, gint shadow_y,
+                             gboolean flow, gint maxwidth)
 {
-    RrSize *size;
+    RrSize size;
 
     g_assert(!flow || maxwidth > 0);
 
-    size = g_new(RrSize, 1);
-    font_measure_full(f, str, &size->width, &size->height, shadow_x, shadow_y,
+    font_measure_full(f, str, &size.width, &size.height, shadow_x, shadow_y,
                       flow, maxwidth);
     return size;
 }

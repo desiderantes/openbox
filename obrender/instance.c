@@ -36,9 +36,6 @@ rr_instance_new_headless (void)
     inst->red_offset = RrDefaultRedOffset;
     inst->green_offset = RrDefaultGreenOffset;
     inst->blue_offset = RrDefaultBlueOffset;
-    inst->red_mask = 0xff << RrDefaultRedOffset;
-    inst->green_mask = 0xff << RrDefaultGreenOffset;
-    inst->blue_mask = 0xff << RrDefaultBlueOffset;
 
     if (!definst) {
         definst = inst;
@@ -72,30 +69,40 @@ RrInstance* rr_instance_new (Display *display, gint screen)
 
 static void rr_true_color_setup (RrInstance *inst)
 {
-  gulong red_mask, green_mask, blue_mask;
-  XImage *timage = NULL;
+    gulong red_mask = inst->visual->red_mask;
+    gulong green_mask = inst->visual->green_mask;
+    gulong blue_mask = inst->visual->blue_mask;
 
-  timage = XCreateImage(inst->display, inst->visual, inst->depth,
-                        ZPixmap, 0, NULL, 1, 1, 32, 0);
-  g_assert(timage != NULL);
-  /* find the offsets for each color in the visual's masks */
-  inst->red_mask = red_mask = timage->red_mask;
-  inst->green_mask = green_mask = timage->green_mask;
-  inst->blue_mask = blue_mask = timage->blue_mask;
+    inst->red_offset = 0;
+    inst->green_offset = 0;
+    inst->blue_offset = 0;
 
-  inst->red_offset = 0;
-  inst->green_offset = 0;
-  inst->blue_offset = 0;
+    while (red_mask && !(red_mask & 1)) {
+        inst->red_offset++;
+        red_mask >>= 1;
+    }
+    while (green_mask && !(green_mask & 1)) {
+        inst->green_offset++;
+        green_mask >>= 1;
+    }
+    while (blue_mask && !(blue_mask & 1)) {
+        inst->blue_offset++;
+        blue_mask >>= 1;
+    }
 
-  while (! (red_mask & 1))   { inst->red_offset++;   red_mask   >>= 1; }
-  while (! (green_mask & 1)) { inst->green_offset++; green_mask >>= 1; }
-  while (! (blue_mask & 1))  { inst->blue_offset++;  blue_mask  >>= 1; }
-
-  inst->red_shift = inst->green_shift = inst->blue_shift = 8;
-  while (red_mask)   { red_mask   >>= 1; inst->red_shift--;   }
-  while (green_mask) { green_mask >>= 1; inst->green_shift--; }
-  while (blue_mask)  { blue_mask  >>= 1; inst->blue_shift--;  }
-  XFree(timage);
+    inst->red_shift = inst->green_shift = inst->blue_shift = 8;
+    while (red_mask) {
+        red_mask >>= 1;
+        inst->red_shift--;
+    }
+    while (green_mask) {
+        green_mask >>= 1;
+        inst->green_shift--;
+    }
+    while (blue_mask) {
+        blue_mask >>= 1;
+        inst->blue_shift--;
+    }
 }
 
 void rr_instance_free (RrInstance *inst)
@@ -165,19 +172,4 @@ gint rr_green_shift (const RrInstance *inst)
 gint rr_blue_shift (const RrInstance *inst)
 {
     return (inst ? inst : definst)->blue_shift;
-}
-
-gint rr_red_mask (const RrInstance *inst)
-{
-    return (inst ? inst : definst)->red_mask;
-}
-
-gint rr_green_mask (const RrInstance *inst)
-{
-    return (inst ? inst : definst)->green_mask;
-}
-
-gint rr_blue_mask (const RrInstance *inst)
-{
-    return (inst ? inst : definst)->blue_mask;
 }

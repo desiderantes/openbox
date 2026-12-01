@@ -36,7 +36,6 @@ obrender_sources = files(
     'font.c',
     'gradient.c',
     'image.c',
-    'imagecache.c',
     'instance.c',
     'mask.c',
     'render.c',
@@ -116,6 +115,8 @@ rendertest = executable(
     install: false,
 )
 
+themes_srcdir = meson.project_source_root() / 'themes'
+
 obrender_tests = [
     'render',
 ]
@@ -129,6 +130,7 @@ foreach name : obrender_tests
         c_args: [
             '-UG_DISABLE_ASSERT',
             '-DG_LOG_DOMAIN="ObRender-Test"',
+            f'-DTHEMES_SRCDIR="@themes_srcdir@"',
         ],
         install: false,
     )

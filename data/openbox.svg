@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+    <defs>
+        <linearGradient id="title-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#5283c2"/>
+            <stop offset="55%" stop-color="#4878b7"/>
+            <stop offset="100%" stop-color="#3f6eab"/>
+        </linearGradient>
+
+        <linearGradient id="title-highlight" x1="0" y1="4" x2="0" y2="15" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#7fa4d1" stop-opacity="0.75"/>
+            <stop offset="100%" stop-color="#7195c3" stop-opacity="0.1"/>
+        </linearGradient>
+
+        <linearGradient id="client-grad" x1="0" y1="6.2" x2="0" y2="48.3" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="50%" stop-color="#f2f2f2"/>
+            <stop offset="100%" stop-color="#bababa"/>
+        </linearGradient>
+
+        <linearGradient id="border-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#27518c"/>
+            <stop offset="100%" stop-color="#315d9b"/>
+        </linearGradient>
+
+        <clipPath id="frame-clip">
+            <rect x="2" y="3" width="44" height="40" rx="1.5" ry="1.5"/>
+        </clipPath>
+    </defs>
+
+    <!-- Clipped window interior -->
+    <g clip-path="url(#frame-clip)">
+        <!-- Titlebar -->
+        <rect x="3" y="4" width="42" height="11" fill="url(#title-grad)"/>
+        <rect x="3" y="4" width="42" height="11" fill="none" stroke="url(#title-highlight)" stroke-width="1"/>
+
+        <!-- Client area -->
+        <rect x="3" y="15" width="42" height="24.5" fill="url(#client-grad)"/>
+
+        <!-- Bottom handle + grips -->
+        <g fill="#4979b8" stroke="#28518a" stroke-width="1">
+            <rect x="2.5" y="39.5" width="11" height="3"/>
+            <rect x="13.5" y="39.5" width="21" height="3"/>
+            <rect x="34.5" y="39.5" width="11" height="3"/>
+        </g>
+    </g>
+
+    <!-- Outer window border -->
+    <rect x="2.5" y="3.5" width="43" height="39" rx="1.2" ry="1.2"
+          fill="none" stroke="url(#border-grad)" stroke-width="1"/>
+</svg>

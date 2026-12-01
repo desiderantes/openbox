@@ -24,6 +24,4 @@
 gboolean translate_button(const gchar *str, guint *state, guint *keycode);
 gboolean translate_key(const gchar *str, guint *state, guint *keycode);
 
-void rr_image_set_destroy_func(RrImage *image, RrImageDestroyFunc func);
-
 #endif

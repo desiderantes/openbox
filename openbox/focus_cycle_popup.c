@@ -118,7 +118,6 @@ static Window create_window(Window parent, guint bwidth, gulong mask,
 void focus_cycle_popup_startup(gboolean reconfig)
 {
     XSetWindowAttributes attrib;
-    RrPixel32 *p;
 
     single_popup = icon_popup_new();
 
@@ -165,42 +164,28 @@ void focus_cycle_popup_startup(gboolean reconfig)
     popup.last_target = NULL;
 
     /* set up the hilite texture for the icon */
-    popup.a_icon->texture[1].data.rgba.width = HILITE_SIZE;
-    popup.a_icon->texture[1].data.rgba.height = HILITE_SIZE;
-    popup.a_icon->texture[1].data.rgba.alpha = 0xff;
-    p = g_new(RrPixel32, HILITE_SIZE * HILITE_SIZE);
-    popup.a_icon->texture[1].data.rgba.data = p;
-
-    /* create the hilite under the target icon */
     {
-        RrPixel32 color;
-        RrColor tc;
-        gint x, y, o;
+        cairo_surface_t *surf = cairo_image_surface_create (
+            CAIRO_FORMAT_ARGB32, HILITE_SIZE, HILITE_SIZE);
+        cairo_t *cr = cairo_create (surf);
+        RrColor tc = ob_rr_theme->osd_text_active_color;
 
-        tc = ob_rr_theme->osd_text_active_color;
-        color = ((rr_color_red(tc) & 0xff) << RrDefaultRedOffset) +
-            ((rr_color_green(tc) & 0xff) << RrDefaultGreenOffset) +
-            ((rr_color_blue(tc) & 0xff) << RrDefaultBlueOffset);
+        cairo_set_operator (cr, CAIRO_OPERATOR_SOURCE);
+        /* border */
+        cairo_set_source_rgba (cr, tc.red, tc.green, tc.blue, 0x88 / 255.0);
+        cairo_paint (cr);
+        /* inner background */
+        cairo_set_source_rgba (cr, tc.red, tc.green, tc.blue, 0x22 / 255.0);
+        cairo_rectangle (cr, HILITE_WIDTH, HILITE_WIDTH,
+                         HILITE_SIZE - 2 * HILITE_WIDTH,
+                         HILITE_SIZE - 2 * HILITE_WIDTH);
+        cairo_fill (cr);
+        cairo_destroy (cr);
 
-        o = 0;
-        for (x = 0; x < HILITE_SIZE; x++)
-            for (y = 0; y < HILITE_SIZE; y++) {
-                guchar a;
-
-                if (x < HILITE_WIDTH ||
-                    x >= HILITE_SIZE - HILITE_WIDTH ||
-                    y < HILITE_WIDTH ||
-                    y >= HILITE_SIZE - HILITE_WIDTH)
-                {
-                    /* the border of the target */
-                    a = 0x88;
-                } else {
-                    /* the background of the target */
-                    a = 0x22;
-                }
-
-                p[o++] = color + ((RrPixel32)a << RrDefaultAlphaOffset);
-            }
+        popup.a_icon->texture[1].data.image.image =
+            rr_image_new_from_surface (ob_rr_icons, surf);
+        popup.a_icon->texture[1].data.image.alpha = 0xff;
+        cairo_surface_destroy (surf);
     }
 
     stacking_add(INTERNAL_AS_WINDOW(&popup));
@@ -225,7 +210,7 @@ void focus_cycle_popup_shutdown(gboolean reconfig)
 
     g_clear_list(&popup.targets, (GDestroyNotify)popup_target_free);
 
-    g_clear_pointer(&popup.a_icon->texture[1].data.rgba.data, g_free);
+    g_clear_pointer(&popup.a_icon->texture[1].data.image.image, rr_image_unref);
 
     XDestroyWindow(obt_display, popup.list_mode_up);
     XDestroyWindow(obt_display, popup.list_mode_down);
@@ -655,7 +640,7 @@ static void popup_render(ObFocusCyclePopup *p, const ObClient *c)
 
             /* Draw the hilite? */
             p->a_icon->texture[1].type = (target == newtarget) ?
-                RR_TEXTURE_RGBA : RR_TEXTURE_NONE;
+                RR_TEXTURE_IMAGE : RR_TEXTURE_NONE;
 
             /* draw the icon */
             p->a_icon->surface.parentx = iconx;

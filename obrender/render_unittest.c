@@ -2,6 +2,7 @@
 #include "obrender/color.h"
 #include "obrender/font.h"
 #include "obrender/mask.h"
+#include "obrender/theme.h"
 
 #include <glib.h>
 #include <glib/gstdio.h>
@@ -52,12 +53,16 @@ static void test_font_and_text_render (void)
     g_autoptr (RrFont) font = rr_font_open_default (inst);
     g_assert_nonnull (font);
 
-    g_autofree RrSize *sz =
-        rr_font_measure_string (font, "Openbox", 1, 1, FALSE, 0);
-    g_assert_nonnull (sz);
-    g_assert_cmpint (sz->width, >, 0);
-    g_assert_cmpint (sz->height, >, 0);
-    g_assert_cmpint (rr_font_height (font, 0), >, 0);
+    RrSize sz = rr_font_measure_string (font, "Openbox", 1, 1, FALSE, 0);
+    g_assert_cmpint (sz.width, >, 0);
+    g_assert_cmpint (sz.height, >, 0);
+    gint base_h = rr_font_height (font, 0);
+    g_assert_cmpint (base_h, >, 0);
+
+    /* Changing font description must re-measure ascent/descent */
+    g_autoptr (RrFont) big_font = rr_font_open_default (inst);
+    rr_font_description_from_string (big_font, "Sans 24");
+    g_assert_cmpint (rr_font_height (big_font, 0), >, base_h);
 
     g_autoptr (RrAppearance) a = rr_appearance_new (inst, 1);
     a->surface.grad = RR_SURFACE_SOLID;
@@ -77,13 +82,15 @@ static void test_font_and_text_render (void)
     a->texture[0].data.text.shortcut_pos = 0;
 
     g_assert_true (rr_appearance_render (a, 120, 28));
-    g_assert_nonnull (a->surface.pixel_data);
+    g_assert_nonnull (a->surface.surface);
 
     /* Confirm at least one pixel changed from the solid background */
-    RrPixel32 bg = a->surface.pixel_data[0] & 0x00ffffffU;
+    const guint32 *pixels =
+        (const guint32 *)cairo_image_surface_get_data (a->surface.surface);
+    guint32 bg = pixels[0] & 0x00ffffffU;
     gboolean drew_text = FALSE;
     for (gint i = 0; i < 120 * 28; ++i) {
-        if ((a->surface.pixel_data[i] & 0x00ffffffU) != bg) {
+        if ((pixels[i] & 0x00ffffffU) != bg) {
             drew_text = TRUE;
             break;
         }
@@ -124,12 +131,14 @@ static void test_mask_and_lineart_render (void)
     a->texture[1].data.lineart.y2 = 15;
 
     g_assert_true (rr_appearance_render (a, 16, 16));
-    g_assert_nonnull (a->surface.pixel_data);
+    g_assert_nonnull (a->surface.surface);
 
+    const guint32 *pixels =
+        (const guint32 *)cairo_image_surface_get_data (a->surface.surface);
     gboolean found_red = FALSE;
     gboolean found_green = FALSE;
     for (gint i = 0; i < 16 * 16; ++i) {
-        RrPixel32 px = a->surface.pixel_data[i] & 0x00ffffffU;
+        guint32 px = pixels[i] & 0x00ffffffU;
         if (px == 0x00ff0000U) {
             found_red = TRUE;
         }
@@ -139,6 +148,14 @@ static void test_mask_and_lineart_render (void)
     }
     g_assert_true (found_red);
     g_assert_true (found_green);
+
+    /* PARENTREL without a parent must fail gracefully rather than crash */
+    g_autoptr (RrAppearance) orphan = rr_appearance_new (inst, 0);
+    orphan->surface.grad = RR_SURFACE_PARENTREL;
+    g_assert_false (rr_appearance_render (orphan, 16, 16));
+
+    /* NULL-safe button free */
+    rr_button_free (NULL);
 }
 
 static void test_gradients_render (void)
@@ -167,7 +184,7 @@ static void test_gradients_render (void)
         a->surface.split_secondary = rr_color_rgb (0x60, 0xa0, 0xe0);
 
         g_assert_true (rr_appearance_render (a, 32, 24));
-        g_assert_nonnull (a->surface.pixel_data);
+        g_assert_nonnull (a->surface.surface);
     }
 }
 
@@ -192,14 +209,22 @@ static void test_image_load_png (void)
     g_autoptr (RrImage) img = rr_image_new_from_name (cache, png_path);
     g_assert_nonnull (img);
 
-    /* Verify exact pixels decoded by gdk-pixbuf */
-    g_assert_cmpint (img->set->n_original, ==, 1);
-    RrPixel32 loaded_px = img->set->original[0]->data[0];
-    g_assert_cmpuint ((loaded_px >> RrDefaultAlphaOffset) & 0xff, ==, 0xff);
-    g_assert_cmpuint ((loaded_px >> RrDefaultRedOffset) & 0xff, ==, 0x00);
-    g_assert_cmpuint ((loaded_px >> RrDefaultGreenOffset) & 0xff, >=, 0x7f);
-    g_assert_cmpuint ((loaded_px >> RrDefaultGreenOffset) & 0xff, <=, 0x80);
-    g_assert_cmpuint ((loaded_px >> RrDefaultBlueOffset) & 0xff, ==, 0xff);
+    /* Loading the same path again hits name_table cache */
+    g_autoptr (RrImage) img2 = rr_image_new_from_name (cache, png_path);
+    g_assert_true (img2 == img);
+
+    /* Raw ARGB data deduplication and multi-size add/merge */
+    guint32 raw4[16];
+    for (gsize i = 0; i < 16; ++i) {
+        raw4[i] = 0xffff4020u;
+    }
+    g_autoptr (RrImage) d1 = rr_image_new_from_data (cache, raw4, 4, 4);
+    g_autoptr (RrImage) d2 = rr_image_new_from_data (cache, raw4, 4, 4);
+    g_assert_nonnull (d1);
+    g_assert_true (d1 == d2);
+
+    guint32 raw2[4] = {0xff20ff40u, 0xff20ff40u, 0xff20ff40u, 0xff20ff40u};
+    rr_image_add_from_data (d1, raw2, 2, 2);
 
     g_autoptr (RrAppearance) a = rr_appearance_new (inst, 1);
     a->surface.grad = RR_SURFACE_SOLID;
@@ -210,21 +235,146 @@ static void test_image_load_png (void)
     a->texture[0].data.image.alpha = 0xff;
 
     g_assert_true (rr_appearance_render (a, 8, 8));
-    g_assert_nonnull (a->surface.pixel_data);
+    g_assert_nonnull (a->surface.surface);
 
-    RrPixel32 px = a->surface.pixel_data[0];
+    const guint32 *pixels =
+        (const guint32 *)cairo_image_surface_get_data (a->surface.surface);
+    guint32 px = pixels[0];
     g_assert_cmpuint ((px >> RrDefaultRedOffset) & 0xff, ==, 0x00);
     g_assert_cmpuint ((px >> RrDefaultGreenOffset) & 0xff, >=, 0x7f);
     g_assert_cmpuint ((px >> RrDefaultGreenOffset) & 0xff, <=, 0x80);
     g_assert_cmpuint ((px >> RrDefaultBlueOffset) & 0xff, ==, 0xff);
 
-    /* Also exercise gdk-pixbuf downscaling via resize_image() */
+    /* Exercise Cairo bilinear downscaling via resize_surface() */
     g_assert_true (rr_appearance_render (a, 4, 4));
-    RrPixel32 spx = a->surface.pixel_data[0];
+    pixels =
+        (const guint32 *)cairo_image_surface_get_data (a->surface.surface);
+    guint32 spx = pixels[0];
     g_assert_cmpuint ((spx >> RrDefaultRedOffset) & 0xff, ==, 0x00);
     g_assert_cmpuint ((spx >> RrDefaultBlueOffset) & 0xff, ==, 0xff);
 
     g_unlink (png_path);
+    g_rmdir (tmp_dir);
+}
+
+static void test_theme_load_all (void)
+{
+    static const gchar *const themes[] = {
+        "Artwiz-boxed",   "Bear2",  "Clearlooks", "Clearlooks-3.4",
+        "Clearlooks-Olive", "Mikachu", "Natura",  "Onyx",
+        "Onyx-Citrus",    "Orang",  "Syscrash",
+    };
+
+    g_autoptr (RrInstance) inst = rr_instance_new_headless ();
+    g_autoptr (RrFont) font = rr_font_open_default (inst);
+    g_assert_nonnull (font);
+
+    for (gsize i = 0; i < G_N_ELEMENTS (themes); ++i) {
+        g_autofree gchar *tdir =
+            g_build_filename (THEMES_SRCDIR, themes[i], NULL);
+        g_autoptr (RrTheme) theme = rr_theme_new (
+            inst, tdir, FALSE, font, font, font, font, font, font);
+        g_assert_nonnull (theme);
+        g_assert_nonnull (theme->def_win_icon);
+        g_assert_cmpint (theme->def_win_icon_w, ==, 48);
+        g_assert_cmpint (theme->def_win_icon_h, ==, 48);
+        g_assert_nonnull (theme->btn_close);
+        g_assert_nonnull (theme->btn_close->unpressed_mask);
+        g_assert_true (
+            rr_appearance_render (theme->a_focused_title, 200, 24));
+        theme->btn_close->a_focused_unpressed->surface.parent =
+            theme->a_focused_title;
+        g_assert_true (
+            rr_appearance_render (theme->btn_close->a_focused_unpressed, 16, 16));
+
+        if (g_strcmp0 (themes[i], "Clearlooks") == 0) {
+            /* Clearlooks sets *.title.bg.color: #8CB0DC,
+               window.active.title.bg.highlight: 35, and
+               window.*.handle.bg.highlight: 50 */
+            g_assert_cmpint (rr_color_red (theme->a_focused_title->surface.primary),
+                             ==, 0x8c);
+            g_assert_cmpint (rr_color_green (theme->a_focused_title->surface.primary),
+                             ==, 0xb0);
+            g_assert_cmpint (rr_color_blue (theme->a_focused_title->surface.primary),
+                             ==, 0xdc);
+            g_assert_cmpint (theme->a_focused_title->surface.bevel_light_adjust,
+                             ==, 35);
+            g_assert_cmpint (theme->a_focused_handle->surface.bevel_light_adjust,
+                             ==, 50);
+        }
+    }
+}
+
+static void test_theme_wildcards_and_png_mask (void)
+{
+    g_autofree gchar *tmp_dir = g_dir_make_tmp ("obrender-theme-XXXXXX", NULL);
+    g_assert_nonnull (tmp_dir);
+    g_autofree gchar *ob3_dir = g_build_filename (tmp_dir, "openbox-3", NULL);
+    g_assert_cmpint (g_mkdir_with_parents (ob3_dir, 0700), ==, 0);
+
+    g_autofree gchar *themerc_path = g_build_filename (ob3_dir, "themerc", NULL);
+    const gchar *themerc =
+        "! bang comment\n"
+        "# hash comment\n"
+        "*.bg: flat solid\n"
+        "*.bg.color: #111111\n"
+        "window.*.bg.color: #222222\n"
+        "window.active.*.color: #333333\n"
+        "window.active.title.bg: \\\n"
+        "    flat solid\n"
+        "window.active.title.bg.color: #445566\n"
+        "window.active.button.unpressed.image.color: #ff0000\n"
+        "border.width: 2\n";
+    g_assert_true (g_file_set_contents (themerc_path, themerc, -1, NULL));
+
+    /* Write a solid-alpha 8x8 PNG as close.png (no close.xbm) */
+    g_autofree gchar *png_path = g_build_filename (ob3_dir, "close.png", NULL);
+    cairo_surface_t *surf =
+        cairo_image_surface_create (CAIRO_FORMAT_ARGB32, 8, 8);
+    cairo_t *cr = cairo_create (surf);
+    cairo_set_source_rgba (cr, 1.0, 1.0, 1.0, 1.0);
+    cairo_paint (cr);
+    cairo_destroy (cr);
+    g_assert_cmpint (cairo_surface_write_to_png (surf, png_path), ==,
+                     CAIRO_STATUS_SUCCESS);
+    cairo_surface_destroy (surf);
+
+    g_autoptr (RrInstance) inst = rr_instance_new_headless ();
+    g_autoptr (RrFont) font = rr_font_open_default (inst);
+    g_autoptr (RrTheme) theme =
+        rr_theme_new (inst, tmp_dir, FALSE, font, font, font, font, font, font);
+    g_assert_nonnull (theme);
+
+    /* Exact match beats wildcards */
+    g_assert_cmpint (rr_color_red (theme->a_focused_title->surface.primary),
+                     ==, 0x44);
+    g_assert_cmpint (rr_color_green (theme->a_focused_title->surface.primary),
+                     ==, 0x55);
+    g_assert_cmpint (rr_color_blue (theme->a_focused_title->surface.primary),
+                     ==, 0x66);
+    /* window.active.*.color beats window.*.bg.color (left-to-right precedence) */
+    g_assert_cmpint (rr_color_red (theme->a_focused_handle->surface.primary),
+                     ==, 0x33);
+    /* window.*.bg.color beats *.bg.color */
+    g_assert_cmpint (rr_color_red (theme->a_unfocused_title->surface.primary),
+                     ==, 0x22);
+    /* *.bg.color applies to menu */
+    g_assert_cmpint (rr_color_red (theme->a_menu->surface.primary), ==, 0x11);
+    g_assert_cmpint (theme->fbwidth, ==, 2);
+
+    /* close.png loaded as 8x8 A8 mask */
+    g_assert_nonnull (theme->btn_close->unpressed_mask);
+    g_assert_cmpint (theme->btn_close->unpressed_mask->width, ==, 8);
+    g_assert_cmpint (theme->btn_close->unpressed_mask->height, ==, 8);
+    g_assert_true (rr_appearance_render (theme->a_focused_title, 100, 20));
+    theme->btn_close->a_focused_unpressed->surface.parent =
+        theme->a_focused_title;
+    g_assert_true (
+        rr_appearance_render (theme->btn_close->a_focused_unpressed, 12, 12));
+
+    g_unlink (png_path);
+    g_unlink (themerc_path);
+    g_rmdir (ob3_dir);
     g_rmdir (tmp_dir);
 }
 
@@ -238,6 +388,9 @@ int main (int argc, char **argv)
                      test_mask_and_lineart_render);
     g_test_add_func ("/obrender/gradients", test_gradients_render);
     g_test_add_func ("/obrender/image-load-png", test_image_load_png);
+    g_test_add_func ("/obrender/theme-load-all", test_theme_load_all);
+    g_test_add_func ("/obrender/theme-wildcards-and-png-mask",
+                     test_theme_wildcards_and_png_mask);
 
     return g_test_run ();
 }
