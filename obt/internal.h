@@ -24,4 +24,7 @@ void obt_prop_startup(void);
 
 void obt_keyboard_shutdown(void);
 
+void obt_xqueue_init(void);
+void obt_xqueue_destroy(void);
+
 #endif /* __obt_internal_h */

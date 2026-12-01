@@ -24,7 +24,7 @@
 void ob_debug_startup(void);
 void ob_debug_shutdown(void);
 
-void ob_debug(const gchar *a, ...);
+void ob_debug(const gchar *a, ...) G_GNUC_PRINTF(1, 2);
 
 typedef enum {
     OB_DEBUG_NORMAL,
@@ -34,7 +34,7 @@ typedef enum {
     OB_DEBUG_TYPE_NUM
 } ObDebugType;
 
-void ob_debug_type(ObDebugType type, const gchar *a, ...);
+void ob_debug_type(ObDebugType type, const gchar *a, ...) G_GNUC_PRINTF(2, 3);
 
 void ob_debug_enable(ObDebugType type, gboolean enable);
 

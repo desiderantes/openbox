@@ -25,7 +25,7 @@
 #include "client.h"
 #include "screen.h"
 #include "openbox.h"
-#include "gettext.h"
+#include <glib/gi18n.h>
 #include "obt/paths.h"
 
 gboolean config_focus_new;

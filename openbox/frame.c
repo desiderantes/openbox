@@ -969,7 +969,7 @@ void frame_adjust_state(ObFrame *self)
 void frame_adjust_focus(ObFrame *self, gboolean hilite)
 {
     ob_debug_type(OB_DEBUG_FOCUS,
-                  "Frame for 0x%x has focus: %d",
+                  "Frame for 0x%lx has focus: %d",
                   self->client->window, hilite);
     self->focused = hilite;
     self->need_render = TRUE;
@@ -1076,7 +1076,7 @@ void frame_release_client(ObFrame *self)
     g_clear_handle_id(&self->iconify_animation_timer, g_source_remove);
 
     /* check if the app has already reparented its window away */
-    if (!xqueue_exists_local(find_reparent, self)) {
+    if (!obt_xqueue_exists_local(find_reparent, self)) {
         /* according to the ICCCM - if the client doesn't reparent itself,
            then we will reparent the window to root for them */
         XReparentWindow(obt_display, self->client->window, obt_root(ob_screen),

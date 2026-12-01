@@ -17,7 +17,7 @@
 */
 
 #include "actions.h"
-#include "gettext.h"
+#include <glib/gi18n.h>
 #include "grab.h"
 #include "screen.h"
 #include "event.h"

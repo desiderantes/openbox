@@ -5,7 +5,7 @@
 #include "openbox/prompt.h"
 #include "openbox/screen.h"
 #include "obt/paths.h"
-#include "gettext.h"
+#include <glib/gi18n.h>
 
 #include <stdlib.h>
 

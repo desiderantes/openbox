@@ -42,7 +42,7 @@
 #include "config.h"
 #include "ping.h"
 #include "prompt.h"
-#include "gettext.h"
+#include <glib/gi18n.h>
 #include "obrender/render.h"
 #include "obrender/theme.h"
 #include "obt/display.h"
@@ -114,9 +114,11 @@ gint main(gint argc, gchar **argv)
         g_message("Couldn't set messages locale category from environment.");
     if (!setlocale(LC_ALL, ""))
         g_message("Couldn't set locale from environment.");
+#ifdef ENABLE_NLS
     bindtextdomain(PACKAGE_NAME, LOCALEDIR);
     bind_textdomain_codeset(PACKAGE_NAME, "UTF-8");
     textdomain(PACKAGE_NAME);
+#endif
 
     if (chdir(g_get_home_dir()) == -1)
         g_message(_("Unable to change to home directory \"%s\": %s"),
@@ -311,7 +313,7 @@ gint main(gint argc, gchar **argv)
             if (!reconfigure) {
                 /* do this after everything is started so no events will get
                    missed */
-                xqueue_listen();
+                obt_xqueue_listen();
 
                 guint32 xid;
                 ObWindow *w;

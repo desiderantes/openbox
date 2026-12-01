@@ -166,7 +166,7 @@ void window_manage(Window win)
 
     /* check if it has already been unmapped by the time we started
        mapping. the grab does a sync so we don't have to here */
-    if (xqueue_exists_local(check_unmap, &win)) {
+    if (obt_xqueue_exists_local(check_unmap, &win)) {
         ob_debug("Trying to manage unmapped window. Aborting that.");
         no_manage = TRUE;
     }
@@ -205,7 +205,7 @@ void window_manage(Window win)
 
     if (!no_manage) {
         if (attrib.override_redirect) {
-            ob_debug("not managing override redirect window 0x%x", win);
+            ob_debug("not managing override redirect window 0x%lx", win);
             grab_server(FALSE);
         }
         else if (is_dockapp) {
@@ -218,7 +218,7 @@ void window_manage(Window win)
     }
     else {
         grab_server(FALSE);
-        ob_debug("FAILED to manage window 0x%x", win);
+        ob_debug("FAILED to manage window 0x%lx", win);
     }
 }
 

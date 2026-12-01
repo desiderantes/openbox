@@ -54,6 +54,7 @@ static void destfunc(struct Callback *c)
 
 static void obt_xml_instance_free(ObtXmlInst *i)
 {
+    obt_xml_close(i);
     obt_paths_unref(i->xdg_paths);
     g_hash_table_destroy(i->callbacks);
     g_free(i->last_error_file);
@@ -143,9 +144,9 @@ static gboolean load_file(ObtXmlInst *i,
                with extra nodes in it. */
             i->doc = xmlReadFile(path, NULL, (XML_PARSE_NOBLANKS |
                                               XML_PARSE_RECOVER));
-            xmlXIncludeProcessFlags(i->doc, (XML_PARSE_NOBLANKS |
-                                             XML_PARSE_RECOVER));
             if (i->doc) {
+                xmlXIncludeProcessFlags(i->doc, (XML_PARSE_NOBLANKS |
+                                                 XML_PARSE_RECOVER));
                 i->root = xmlDocGetRootElement(i->doc);
                 if (!i->root) {
                     xmlFreeDoc(i->doc);
@@ -249,7 +250,7 @@ gboolean obt_xml_load_theme_file(ObtXmlInst *i,
 
 
 gboolean obt_xml_load_mem(ObtXmlInst *i,
-                          gpointer data, guint len, const gchar *root_node)
+                          gconstpointer data, guint len, const gchar *root_node)
 {
     gboolean r = FALSE;
 
@@ -257,7 +258,8 @@ gboolean obt_xml_load_mem(ObtXmlInst *i,
 
     xmlResetLastError();
 
-    i->doc = xmlParseMemory(data, len);
+    i->doc = xmlReadMemory(data, (int)len, "<memory>", NULL,
+                           XML_PARSE_NOBLANKS | XML_PARSE_RECOVER);
     if (i->doc) {
         i->root = xmlDocGetRootElement(i->doc);
         if (!i->root) {
@@ -270,7 +272,7 @@ gboolean obt_xml_load_mem(ObtXmlInst *i,
             i->doc = NULL;
             i->root = NULL;
             g_message("XML Document in given memory is of wrong "
-                      "type. Root node is not '%s'\n", root_node);
+                      "type. Root node is not '%s'", root_node);
         }
         else
             r = TRUE; /* ok ! */
@@ -284,6 +286,11 @@ gboolean obt_xml_load_mem(ObtXmlInst *i,
 static void obt_xml_save_last_error(ObtXmlInst* inst)
 {
     const xmlError* error = xmlGetLastError();
+
+    g_clear_pointer(&inst->last_error_file, g_free);
+    g_clear_pointer(&inst->last_error_message, g_free);
+    inst->last_error_line = -1;
+
     if (error) {
         inst->last_error_file = g_strdup(error->file);
         inst->last_error_line = error->line;
@@ -299,7 +306,7 @@ gboolean obt_xml_last_error(ObtXmlInst *inst)
         inst->last_error_message;
 }
 
-gchar* obt_xml_last_error_file(ObtXmlInst *inst)
+const gchar* obt_xml_last_error_file(ObtXmlInst *inst)
 {
     if (!obt_xml_last_error(inst))
         return NULL;
@@ -313,7 +320,7 @@ gint obt_xml_last_error_line(ObtXmlInst *inst)
     return inst->last_error_line;
 }
 
-gchar* obt_xml_last_error_message(ObtXmlInst *inst)
+const gchar* obt_xml_last_error_message(ObtXmlInst *inst)
 {
     if (!obt_xml_last_error(inst))
         return NULL;

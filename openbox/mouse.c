@@ -26,7 +26,7 @@
 #include "frame.h"
 #include "translate.h"
 #include "mouse.h"
-#include "gettext.h"
+#include <glib/gi18n.h>
 #include "obt/display.h"
 
 #include <glib.h>

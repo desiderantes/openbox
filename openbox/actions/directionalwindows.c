@@ -5,7 +5,7 @@
 #include "openbox/focus_cycle.h"
 #include "openbox/openbox.h"
 #include "openbox/misc.h"
-#include "gettext.h"
+#include <glib/gi18n.h>
 #include "obt/keyboard.h"
 
 typedef struct {

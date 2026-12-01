@@ -34,7 +34,7 @@
 #include "popup.h"
 #include "version.h"
 #include "obrender/render.h"
-#include "gettext.h"
+#include <glib/gi18n.h>
 #include "obt/display.h"
 #include "obt/xqueue.h"
 #include "obt/prop.h"
@@ -139,7 +139,7 @@ static gboolean replace_wm(void)
 
       while (wait < timeout) {
           /* Checks the local queue and incoming events for this event */
-          if (xqueue_exists_local(xqueue_match_window_type, &wt))
+          if (obt_xqueue_exists_local(obt_xqueue_match_window_type, &wt))
               break;
           g_usleep(G_USEC_PER_SEC / 10);
           wait += G_USEC_PER_SEC / 10;

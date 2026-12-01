@@ -18,7 +18,7 @@
 */
 
 #include "startupnotify.h"
-#include "gettext.h"
+#include <glib/gi18n.h>
 #include "event.h"
 #include "obt/xqueue.h"
 
@@ -66,14 +66,14 @@ void sn_startup(gboolean reconfig)
                                         sn_event_func, NULL, NULL);
     sn_launcher = sn_launcher_context_new(sn_display, ob_screen);
 
-    xqueue_add_callback(sn_handler, NULL);
+    obt_xqueue_add_callback(sn_handler, NULL);
 }
 
 void sn_shutdown(gboolean reconfig)
 {
     if (reconfig) return;
 
-    xqueue_remove_callback(sn_handler, NULL);
+    obt_xqueue_remove_callback(sn_handler, NULL);
 
     g_clear_slist(&sn_waits, (GDestroyNotify)sn_startup_sequence_unref);
 

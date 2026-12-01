@@ -19,30 +19,81 @@
 #include "debug.h"
 #include "prompt.h"
 #include "openbox.h"
-#include "gettext.h"
 #include "obt/paths.h"
 
 #include <glib.h>
-#include <stdlib.h>
+#include <glib/gi18n.h>
+#include <errno.h>
 #include <stdarg.h>
 #include <stdio.h>
-#include <errno.h>
-
+#include <string.h>
 #include <unistd.h>
 
-static gboolean  enabled_types[OB_DEBUG_TYPE_NUM] = {FALSE};
+static gboolean  enabled_types[OB_DEBUG_TYPE_NUM] = { FALSE };
 static FILE     *log_file = NULL;
-static guint     rr_handler_id = 0;
-static guint     obt_handler_id = 0;
-static guint     ob_handler_id = 0;
-static guint     ob_handler_prompt_id = 0;
 static GList    *prompt_queue = NULL;
 static gboolean  allow_prompts = TRUE;
 
-static void log_handler(const gchar *log_domain, GLogLevelFlags log_level,
-                        const gchar *message, gpointer user_data);
-static void prompt_handler(const gchar *log_domain, GLogLevelFlags log_level,
-                           const gchar *message, gpointer user_data);
+static const gchar *const debug_domains[OB_DEBUG_TYPE_NUM] = {
+    [OB_DEBUG_NORMAL]   = "Openbox",
+    [OB_DEBUG_FOCUS]    = "Openbox-Focus",
+    [OB_DEBUG_APP_BUGS] = "Openbox-AppBugs",
+    [OB_DEBUG_SM]       = "Openbox-Session",
+};
+
+static gboolean is_openbox_domain(const gchar *domain)
+{
+    if (!domain)
+        return FALSE;
+    return g_str_equal(domain, "ObRender") ||
+           g_str_equal(domain, "Obt") ||
+           g_str_equal(domain, "Openbox") ||
+           g_str_has_prefix(domain, "Openbox-");
+}
+
+static GLogWriterOutput ob_log_writer(GLogLevelFlags log_level,
+                                      const GLogField *fields,
+                                      gsize n_fields,
+                                      gpointer user_data)
+{
+    const gchar *domain = NULL;
+    const gchar *message = NULL;
+
+    for (gsize i = 0; i < n_fields; i++) {
+        if (g_str_equal(fields[i].key, "GLIB_DOMAIN"))
+            domain = fields[i].value;
+        else if (g_str_equal(fields[i].key, "MESSAGE"))
+            message = fields[i].value;
+    }
+
+    if (!is_openbox_domain(domain))
+        return g_log_writer_default(log_level, fields, n_fields, user_data);
+
+    if (g_str_equal(domain, "Openbox") &&
+        !(log_level & G_LOG_LEVEL_DEBUG) &&
+        ob_state() == OB_STATE_RUNNING &&
+        allow_prompts &&
+        message != NULL) {
+        prompt_queue = g_list_prepend(prompt_queue, g_strdup(message));
+        return G_LOG_WRITER_HANDLED;
+    }
+
+    FILE *out = (log_level & (G_LOG_LEVEL_WARNING | G_LOG_LEVEL_CRITICAL |
+                              G_LOG_LEVEL_ERROR))
+                    ? stderr
+                    : stdout;
+    g_autofree gchar *formatted =
+        g_log_writer_format_fields(log_level, fields, n_fields, FALSE);
+
+    fprintf(out, "%s\n", formatted);
+    fflush(out);
+    if (log_file) {
+        fprintf(log_file, "%s\n", formatted);
+        fflush(log_file);
+    }
+
+    return G_LOG_WRITER_HANDLED;
+}
 
 void ob_debug_startup(void)
 {
@@ -50,38 +101,25 @@ void ob_debug_startup(void)
     g_autofree gchar *dir = g_build_filename(obt_paths_cache_home(p),
                                              "openbox", NULL);
 
+    g_log_set_writer_func(ob_log_writer, NULL, NULL);
+
     /* log messages to a log file!  fancy, no? */
     if (!obt_paths_mkdir_path(dir, 0777))
         g_message(_("Unable to make directory '%s': %s"),
                   dir, g_strerror(errno));
     else {
         g_autofree gchar *name = g_build_filename(obt_paths_cache_home(p),
-                                                  "openbox", "openbox.log", NULL);
+                                                  "openbox", "openbox.log",
+                                                  NULL);
         /* unlink it before opening to remove competition */
         unlink(name);
         log_file = fopen(name, "w");
     }
-
-    rr_handler_id =
-        g_log_set_handler("ObRender", G_LOG_LEVEL_MASK | G_LOG_FLAG_FATAL |
-                          G_LOG_FLAG_RECURSION, log_handler, NULL);
-    obt_handler_id =
-        g_log_set_handler("Obt", G_LOG_LEVEL_MASK | G_LOG_FLAG_FATAL |
-                          G_LOG_FLAG_RECURSION, log_handler, NULL);
-    ob_handler_id =
-        g_log_set_handler("Openbox", G_LOG_LEVEL_MASK | G_LOG_FLAG_FATAL |
-                          G_LOG_FLAG_RECURSION, log_handler, NULL);
-    ob_handler_prompt_id =
-        g_log_set_handler("Openbox", G_LOG_LEVEL_MASK & ~G_LOG_LEVEL_DEBUG,
-                          prompt_handler, NULL);
 }
 
 void ob_debug_shutdown(void)
 {
-    g_log_remove_handler("ObRender", rr_handler_id);
-    g_log_remove_handler("Obt", obt_handler_id);
-    g_log_remove_handler("Openbox", ob_handler_id);
-    g_log_remove_handler("Openbox", ob_handler_prompt_id);
+    g_list_free_full(g_steal_pointer(&prompt_queue), g_free);
 
     if (log_file) {
         fclose(log_file);
@@ -95,80 +133,15 @@ void ob_debug_enable(ObDebugType type, gboolean enable)
     enabled_types[type] = enable;
 }
 
-static inline void log_print(FILE *out, const gchar* log_domain,
-                             const gchar *level, const gchar *message)
-{
-    fprintf(out, "%s", log_domain);
-    fprintf(out, "-");
-    fprintf(out, "%s", level);
-    fprintf(out, ": ");
-    fprintf(out, "%s", message);
-    fprintf(out, "\n");
-    fflush(out);
-}
-
-static void log_handler(const gchar *log_domain, GLogLevelFlags log_level,
-                        const gchar *message, gpointer data)
-{
-    FILE *out;
-    const gchar *level;
-
-    switch (log_level & G_LOG_LEVEL_MASK) {
-    case G_LOG_LEVEL_DEBUG:    level = "Debug";    out = stdout; break;
-    case G_LOG_LEVEL_INFO:     level = "Info";     out = stdout; break;
-    case G_LOG_LEVEL_MESSAGE:  level = "Message";  out = stdout; break;
-    case G_LOG_LEVEL_WARNING:  level = "Warning";  out = stderr; break;
-    case G_LOG_LEVEL_CRITICAL: level = "Critical"; out = stderr; break;
-    case G_LOG_LEVEL_ERROR:    level = "Error";    out = stderr; break;
-    default:                   g_assert_not_reached(); /* invalid level.. */
-    }
-
-    log_print(out, log_domain, level, message);
-    if (log_file) log_print(log_file, log_domain, level, message);
-}
-
-static void prompt_handler(const gchar *log_domain, GLogLevelFlags log_level,
-                           const gchar *message, gpointer data)
-{
-    if (ob_state() == OB_STATE_RUNNING && allow_prompts)
-        prompt_queue = g_list_prepend(prompt_queue, g_strdup(message));
-    else
-        log_handler(log_domain, log_level, message, data);
-}
-
-static inline void log_argv(ObDebugType type,
-                            const gchar *format, va_list args)
-{
-    const gchar *prefix;
-    gchar *message;
-
-    g_assert(type < OB_DEBUG_TYPE_NUM);
-    if (!enabled_types[type]) return;
-
-    switch (type) {
-    case OB_DEBUG_FOCUS:    prefix = "(FOCUS) ";           break;
-    case OB_DEBUG_APP_BUGS: prefix = "(APPLICATION BUG) "; break;
-    case OB_DEBUG_SM:       prefix = "(SESSION) ";         break;
-    default:                prefix = NULL;                 break;
-    }
-
-    message = g_strdup_vprintf(format, args);
-    if (prefix) {
-        gchar *a = message;
-        message = g_strconcat(prefix, message, NULL);
-        g_free(a);
-    }
-
-    g_debug("%s", message);
-    g_free(message);
-}
-
 void ob_debug(const gchar *a, ...)
 {
     va_list vl;
 
+    if (!enabled_types[OB_DEBUG_NORMAL])
+        return;
+
     va_start(vl, a);
-    log_argv(OB_DEBUG_NORMAL, a, vl);
+    g_logv(debug_domains[OB_DEBUG_NORMAL], G_LOG_LEVEL_DEBUG, a, vl);
     va_end(vl);
 }
 
@@ -176,8 +149,12 @@ void ob_debug_type(ObDebugType type, const gchar *a, ...)
 {
     va_list vl;
 
+    g_assert(type < OB_DEBUG_TYPE_NUM);
+    if (!enabled_types[type])
+        return;
+
     va_start(vl, a);
-    log_argv(type, a, vl);
+    g_logv(debug_domains[type], G_LOG_LEVEL_DEBUG, a, vl);
     va_end(vl);
 }
 

@@ -33,7 +33,7 @@
 #include "client_menu.h"
 #include "client_list_menu.h"
 #include "client_list_combined_menu.h"
-#include "gettext.h"
+#include <glib/gi18n.h>
 #include "obt/xml.h"
 #include "obt/paths.h"
 

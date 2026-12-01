@@ -27,7 +27,7 @@
 #include "frame.h"
 #include "moveresize.h"
 #include "event.h"
-#include "gettext.h"
+#include <glib/gi18n.h>
 #include "obt/prop.h"
 
 #include <glib.h>

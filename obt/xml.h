@@ -50,13 +50,14 @@ OBT_API gboolean obt_xml_load_theme_file(ObtXmlInst *inst,
                                          const gchar *filename,
                                          const gchar *root_node);
 OBT_API gboolean obt_xml_load_mem(ObtXmlInst *inst,
-                                  gpointer data, guint len, const gchar *root_node);
+                                  gconstpointer data, guint len,
+                                  const gchar *root_node);
 
 /* Returns true if an error is present. */
 OBT_API gboolean obt_xml_last_error(ObtXmlInst *inst);
-OBT_API gchar* obt_xml_last_error_file(ObtXmlInst *inst);
+OBT_API const gchar* obt_xml_last_error_file(ObtXmlInst *inst);
 OBT_API gint obt_xml_last_error_line(ObtXmlInst *inst);
-OBT_API gchar* obt_xml_last_error_message(ObtXmlInst *inst);
+OBT_API const gchar* obt_xml_last_error_message(ObtXmlInst *inst);
 
 OBT_API gboolean obt_xml_save_file(ObtXmlInst *inst,
                                    const gchar *path,

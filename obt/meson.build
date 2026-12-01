@@ -93,6 +93,7 @@ obt_tests = [
     'link',
     'paths',
     'signal',
+    'xml',
 ]
 
 foreach name : obt_tests

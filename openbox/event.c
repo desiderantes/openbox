@@ -143,7 +143,7 @@ void event_startup(gboolean reconfig)
 {
     if (reconfig) return;
 
-    xqueue_add_callback(event_process, NULL);
+    obt_xqueue_add_callback(event_process, NULL);
 
 #ifdef USE_SM
     IceAddConnectionWatch(ice_watch, NULL);
@@ -305,7 +305,7 @@ static void event_compress_motion(XEvent *e)
 
     wt.window = e->xmotion.window;
     wt.type = MotionNotify;
-    while (xqueue_remove_local(&ce, xqueue_match_window_type, &wt)) {
+    while (obt_xqueue_remove_local(&ce, obt_xqueue_match_window_type, &wt)) {
         e->xmotion.x = ce.xmotion.x;
         e->xmotion.y = ce.xmotion.y;
         e->xmotion.x_root = ce.xmotion.x_root;
@@ -443,7 +443,7 @@ static void print_focusevent(XEvent *e)
 
     g_assert(modestr);
     g_assert(detailstr);
-    ob_debug_type(OB_DEBUG_FOCUS, "Focus%s 0x%x mode=%s detail=%s",
+    ob_debug_type(OB_DEBUG_FOCUS, "Focus%s 0x%lx mode=%s detail=%s",
                   (e->xfocus.type == FocusIn ? "In" : "Out"),
                   win,
                   modestr, detailstr);
@@ -507,7 +507,7 @@ static void event_process(const XEvent *ec, gpointer data)
                 /* We were waiting for this FocusIn, since we got a FocusOut
                    earlier, but it went to a window that isn't a client. */
                 ob_debug_type(OB_DEBUG_FOCUS,
-                              "Focus went to an unmanaged window 0x%x !",
+                              "Focus went to an unmanaged window 0x%lx !",
                               e->xfocus.window);
                 focus_fallback(TRUE, config_focus_under_mouse, TRUE, TRUE);
             }
@@ -552,7 +552,7 @@ static void event_process(const XEvent *ec, gpointer data)
                But if the other focus in is something like PointerRoot then we
                still want to fall back.
             */
-            if (xqueue_exists_local(event_look_for_focusin_client, NULL)) {
+            if (obt_xqueue_exists_local(event_look_for_focusin_client, NULL)) {
                 ob_debug_type(OB_DEBUG_FOCUS,
                               "  but another FocusIn is coming");
             } else {
@@ -592,7 +592,7 @@ static void event_process(const XEvent *ec, gpointer data)
         if (!wanted_focusevent(e, FALSE))
             ; /* skip this one */
         /* Look for the followup FocusIn */
-        else if (!xqueue_exists_local(event_look_for_focusin, NULL)) {
+        else if (!obt_xqueue_exists_local(event_look_for_focusin, NULL)) {
             /* There is no FocusIn, this means focus went to a window that
                is not being managed, or a window on another screen. */
             Window win, root;
@@ -789,7 +789,7 @@ static void event_handle_root(XEvent *e)
                 show_mode = SCREEN_SHOW_DESKTOP_NO;
             screen_show_desktop(show_mode, NULL);
         } else if (msgtype == OBT_PROP_ATOM(OB_CONTROL)) {
-            ob_debug("OB_CONTROL: %d", e->xclient.data.l[0]);
+            ob_debug("OB_CONTROL: %ld", e->xclient.data.l[0]);
             if (e->xclient.data.l[0] == 1)
                 ob_reconfigure();
             else if (e->xclient.data.l[0] == 2)
@@ -832,12 +832,12 @@ void event_enter_client(ObClient *client)
 
     if (is_enter_focus_event_ignored(event_curserial)) {
         ob_debug_type(OB_DEBUG_FOCUS, "Ignoring enter event with serial %lu "
-                      "on client 0x%x", event_curserial, client->window);
+                      "on client 0x%lx", event_curserial, client->window);
         return;
     }
 
     ob_debug_type(OB_DEBUG_FOCUS, "using enter event with serial %lu "
-                  "on client 0x%x", event_curserial, client->window);
+                  "on client 0x%lx", event_curserial, client->window);
 
     if (client_enter_focusable(client) && client_can_focus(client)) {
         if (config_focus_delay) {
@@ -872,7 +872,7 @@ void event_leave_client(ObClient *client)
 
     if (is_enter_focus_event_ignored(event_curserial)) {
         ob_debug_type(OB_DEBUG_FOCUS, "Ignoring leave event with serial %lu\n"
-                      "on client 0x%x", event_curserial, client->window);
+                      "on client 0x%lx", event_curserial, client->window);
         return;
     }
 
@@ -943,7 +943,7 @@ static gboolean more_client_message_event(Window window, Atom msgtype)
     ObtXQueueWindowMessage wm;
     wm.window = window;
     wm.message = msgtype;
-    return xqueue_exists_local(xqueue_match_window_message, &wm);
+    return obt_xqueue_exists_local(obt_xqueue_match_window_message, &wm);
 }
 
 struct ObSkipPropertyChange {
@@ -1189,7 +1189,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
         /* get the current area */
         RECT_TO_DIMS(client->area, x, y, w, h);
 
-        ob_debug("ConfigureRequest for \"%s\" desktop %d wmstate %d "
+        ob_debug("ConfigureRequest for \"%s\" desktop %d wmstate %ld "
                  "visible %d",
                  client->title,
                  screen_desktop, client->wmstate, client->frame->visible);
@@ -1273,7 +1273,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
             }
         }
 
-        ob_debug("ConfigureRequest x(%d) %d y(%d) %d w(%d) %d h(%d) %d "
+        ob_debug("ConfigureRequest x(%lu) %d y(%lu) %d w(%lu) %d h(%lu) %d "
                  "move %d resize %d",
                  e->xconfigurerequest.value_mask & CWX, x,
                  e->xconfigurerequest.value_mask & CWY, y,
@@ -1372,7 +1372,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
         break;
     }
     case UnmapNotify:
-        ob_debug("UnmapNotify for window 0x%x eventwin 0x%x sendevent %d "
+        ob_debug("UnmapNotify for window 0x%lx eventwin 0x%lx sendevent %d "
                  "ignores left %d",
                  client->window, e->xunmap.event, e->xunmap.from_configure,
                  client->ignore_unmaps);
@@ -1383,7 +1383,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
         client_unmanage(client);
         break;
     case DestroyNotify:
-        ob_debug("DestroyNotify for window 0x%x", client->window);
+        ob_debug("DestroyNotify for window 0x%lx", client->window);
         client_unmanage(client);
         break;
     case ReparentNotify:
@@ -1397,7 +1397,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
           to an already unmapped window.
         */
 
-        ob_debug("ReparentNotify for window 0x%x", client->window);
+        ob_debug("ReparentNotify for window 0x%lx", client->window);
         client_unmanage(client);
         break;
     case MapRequest:
@@ -1485,7 +1485,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
             */
             client_activate(client, FALSE, FALSE, TRUE, TRUE, TRUE);
         } else if (msgtype == OBT_PROP_ATOM(NET_WM_MOVERESIZE)) {
-            ob_debug("net_wm_moveresize for 0x%lx direction %d",
+            ob_debug("net_wm_moveresize for 0x%lx direction %ld",
                      client->window, e->xclient.data.l[2]);
             if ((Atom)e->xclient.data.l[2] ==
                 OBT_PROP_ATOM(NET_WM_MOVERESIZE_SIZE_TOPLEFT) ||
@@ -1558,7 +1558,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
             else
                 h = client->area.height;
 
-            ob_debug("MOVERESIZE x %d %d y %d %d (gravity %d)",
+            ob_debug("MOVERESIZE x %ld %d y %ld %d (gravity %d)",
                      e->xclient.data.l[0] & 1 << 8, x,
                      e->xclient.data.l[0] & 1 << 9, y,
                      client->gravity);
@@ -1590,7 +1590,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
                     if (sibling == NULL)
                         ob_debug_type(OB_DEBUG_APP_BUGS,
                                       "_NET_RESTACK_WINDOW sent for window %s "
-                                      "with invalid sibling 0x%x",
+                                      "with invalid sibling 0x%lx",
                                  client->title, e->xclient.data.l[1]);
                 }
                 if (e->xclient.data.l[2] == Below ||
@@ -1615,7 +1615,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
                 } else
                     ob_debug_type(OB_DEBUG_APP_BUGS,
                                   "_NET_RESTACK_WINDOW sent for window %s "
-                                  "with invalid detail %d",
+                                  "with invalid detail %ld",
                                   client->title, e->xclient.data.l[2]);
             }
         }
@@ -1632,7 +1632,7 @@ static void event_handle_client(ObClient *client, XEvent *e)
             struct ObSkipPropertyChange s;
             s.window = client->window;
             s.prop = msgtype;
-            if (xqueue_exists_local(skip_property_change, &s))
+            if (obt_xqueue_exists_local(skip_property_change, &s))
                 break;
         }
 
@@ -2069,7 +2069,7 @@ static void event_handle_menu(ObMenuFrame *frame, XEvent *ev)
         if ((e = g_hash_table_lookup(menu_frame_map, &ev->xcrossing.window))) {
             /* check if an EnterNotify event is coming, and if not, then select
                nothing in the menu */
-            if (!xqueue_exists_local(event_look_for_menu_enter, e->frame))
+            if (!obt_xqueue_exists_local(event_look_for_menu_enter, e->frame))
                 menu_frame_select(e->frame, NULL, FALSE);
         }
         break;
@@ -2301,7 +2301,7 @@ static Time next_time(void)
                     8, PropModeAppend, NULL, 0);
 
     /* Grab the first timestamp available */
-    xqueue_exists(find_timestamp, NULL);
+    obt_xqueue_exists(find_timestamp, NULL);
 
     /*g_assert(event_curtime != CurrentTime);*/
 

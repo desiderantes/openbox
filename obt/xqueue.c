@@ -18,6 +18,7 @@
 
 #include "obt/xqueue.h"
 #include "obt/display.h"
+#include "obt/internal.h"
 
 #define MINSZ 16
 
@@ -156,46 +157,64 @@ static void pop(const gulong p)
     shrink(); /* shrink the q if too little in it */
 }
 
-void xqueue_init(void)
+static GSource *x_source_handle = NULL;
+
+typedef struct _ObtXQueueCB {
+    ObtXQueueFunc func;
+    gpointer data;
+} ObtXQueueCB;
+
+static ObtXQueueCB *callbacks = NULL;
+static guint n_callbacks = 0;
+
+void obt_xqueue_init(void)
 {
     if (q != NULL) return;
     qsz = MINSZ;
     q = g_new(XEvent, qsz);
     qstart = 0;
     qend = -1;
+    qnum = 0;
 }
 
-void xqueue_destroy(void)
+void obt_xqueue_destroy(void)
 {
+    if (x_source_handle != NULL) {
+        g_source_destroy(x_source_handle);
+        g_clear_pointer(&x_source_handle, g_source_unref);
+    }
+    g_clear_pointer(&callbacks, g_free);
+    n_callbacks = 0;
     g_clear_pointer(&q, g_free);
     qsz = 0;
+    qnum = 0;
 }
 
-gboolean xqueue_match_window(XEvent *e, gpointer data)
+gboolean obt_xqueue_match_window(XEvent *e, gpointer data)
 {
     const Window w = *(Window*)data;
     return e->xany.window == w;
 }
 
-gboolean xqueue_match_type(XEvent *e, gpointer data)
+gboolean obt_xqueue_match_type(XEvent *e, gpointer data)
 {
     return e->type == GPOINTER_TO_INT(data);
 }
 
-gboolean xqueue_match_window_type(XEvent *e, gpointer data)
+gboolean obt_xqueue_match_window_type(XEvent *e, gpointer data)
 {
     const ObtXQueueWindowType x = *(ObtXQueueWindowType*)data;
     return e->xany.window == x.window && e->type == x.type;
 }
 
-gboolean xqueue_match_window_message(XEvent *e, gpointer data)
+gboolean obt_xqueue_match_window_message(XEvent *e, gpointer data)
 {
     const ObtXQueueWindowMessage x = *(ObtXQueueWindowMessage*)data;
     return e->xany.window == x.window && e->type == ClientMessage &&
         e->xclient.message_type == x.message;
 }
 
-gboolean xqueue_peek(XEvent *event_return)
+gboolean obt_xqueue_peek(XEvent *event_return)
 {
     g_return_val_if_fail(q != NULL, FALSE);
     g_return_val_if_fail(event_return != NULL, FALSE);
@@ -206,7 +225,7 @@ gboolean xqueue_peek(XEvent *event_return)
     return TRUE;
 }
 
-gboolean xqueue_peek_local(XEvent *event_return)
+gboolean obt_xqueue_peek_local(XEvent *event_return)
 {
     g_return_val_if_fail(q != NULL, FALSE);
     g_return_val_if_fail(event_return != NULL, FALSE);
@@ -217,7 +236,7 @@ gboolean xqueue_peek_local(XEvent *event_return)
     return TRUE;
 }
 
-gboolean xqueue_next(XEvent *event_return)
+gboolean obt_xqueue_next(XEvent *event_return)
 {
     g_return_val_if_fail(q != NULL, FALSE);
     g_return_val_if_fail(event_return != NULL, FALSE);
@@ -232,7 +251,7 @@ gboolean xqueue_next(XEvent *event_return)
     return FALSE;
 }
 
-gboolean xqueue_next_local(XEvent *event_return)
+gboolean obt_xqueue_next_local(XEvent *event_return)
 {
     g_return_val_if_fail(q != NULL, FALSE);
     g_return_val_if_fail(event_return != NULL, FALSE);
@@ -247,7 +266,7 @@ gboolean xqueue_next_local(XEvent *event_return)
     return FALSE;
 }
 
-gboolean xqueue_exists(xqueue_match_func match, gpointer data)
+gboolean obt_xqueue_exists(ObtXQueueMatchFunc match, gpointer data)
 {
     gulong i, checked;
 
@@ -266,7 +285,7 @@ gboolean xqueue_exists(xqueue_match_func match, gpointer data)
     return FALSE;
 }
 
-gboolean xqueue_exists_local(xqueue_match_func match, gpointer data)
+gboolean obt_xqueue_exists_local(ObtXQueueMatchFunc match, gpointer data)
 {
     gulong i, checked;
 
@@ -285,8 +304,8 @@ gboolean xqueue_exists_local(xqueue_match_func match, gpointer data)
     return FALSE;
 }
 
-gboolean xqueue_remove_local(XEvent *event_return,
-                             xqueue_match_func match, gpointer data)
+gboolean obt_xqueue_remove_local(XEvent *event_return,
+                                 ObtXQueueMatchFunc match, gpointer data)
 {
     gulong i, checked;
 
@@ -309,7 +328,7 @@ gboolean xqueue_remove_local(XEvent *event_return,
     return FALSE;
 }
 
-gboolean xqueue_pending_local(void)
+gboolean obt_xqueue_pending_local(void)
 {
     g_return_val_if_fail(q != NULL, FALSE);
     
@@ -317,20 +336,12 @@ gboolean xqueue_pending_local(void)
     return qnum != 0;
 }
 
-typedef struct _ObtXQueueCB {
-    ObtXQueueFunc func;
-    gpointer data;
-} ObtXQueueCB;
-
-static ObtXQueueCB *callbacks = NULL;
-static guint n_callbacks = 0;
-
 static gboolean event_read(GSource *source, GSourceFunc callback,
                            gpointer data)
 {
     XEvent ev;
 
-    while (xqueue_next_local(&ev)) {
+    while (obt_xqueue_next_local(&ev)) {
         guint i;
         for (i = 0; i < n_callbacks; ++i)
             callbacks[i].func(&ev, callbacks[i].data);
@@ -357,14 +368,16 @@ struct x_source {
 };
 
 static GSourceFuncs x_source_funcs = {
-    x_source_prepare,
-    x_source_check,
-    event_read,
-    NULL
+    .prepare = x_source_prepare,
+    .check = x_source_check,
+    .dispatch = event_read,
 };
 
-void xqueue_listen(void)
+void obt_xqueue_listen(void)
 {
+    if (x_source_handle != NULL)
+        return;
+
     GSource *source = g_source_new(&x_source_funcs, sizeof(struct x_source));
     struct x_source *x_source = (struct x_source *)source;
     GPollFD *pfd = &x_source->pfd;
@@ -372,9 +385,10 @@ void xqueue_listen(void)
     *pfd = (GPollFD){ ConnectionNumber(obt_display), G_IO_IN, G_IO_IN };
     g_source_add_poll(source, pfd);
     g_source_attach(source, NULL);
+    x_source_handle = source;
 }
 
-void xqueue_add_callback(ObtXQueueFunc f, gpointer data)
+void obt_xqueue_add_callback(ObtXQueueFunc f, gpointer data)
 {
     guint i;
 
@@ -390,7 +404,7 @@ void xqueue_add_callback(ObtXQueueFunc f, gpointer data)
     ++n_callbacks;
 }
 
-void xqueue_remove_callback(ObtXQueueFunc f, gpointer data)
+void obt_xqueue_remove_callback(ObtXQueueFunc f, gpointer data)
 {
     guint i;
 

@@ -25,7 +25,7 @@
 #include "obt/display.h"
 #include "obt/keyboard.h"
 #include "obt/prop.h"
-#include "gettext.h"
+#include <glib/gi18n.h>
 
 static GList *prompt_list = NULL;
 

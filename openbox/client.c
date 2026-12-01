@@ -40,7 +40,7 @@
 #include "keyboard.h"
 #include "mouse.h"
 #include "obrender/render.h"
-#include "gettext.h"
+#include <glib/gi18n.h>
 #include "obt/display.h"
 #include "obt/xqueue.h"
 #include "obt/prop.h"
@@ -242,7 +242,7 @@ void client_manage(Window window, ObPrompt *prompt)
     client_get_all(self, TRUE);
 
     ob_debug("Window type: %d", self->type);
-    ob_debug("Window group: 0x%x", self->group?self->group->leader:0);
+    ob_debug("Window group: 0x%lx", self->group ? self->group->leader : 0UL);
     ob_debug("Window name: %s class: %s role: %s title: %s",
              self->name, self->class, self->role, self->title);
     ob_debug("Window group name: %s group class: %s",
@@ -456,7 +456,7 @@ void client_manage(Window window, ObPrompt *prompt)
         g_free(a);
     }
 
-    ob_debug("placing window 0x%x at %d, %d with size %d x %d. "
+    ob_debug("placing window 0x%lx at %d, %d with size %d x %d. "
              "some restrictions may apply",
              self->window, place.x, place.y, place.width, place.height);
     if (self->session)
@@ -531,7 +531,7 @@ void client_manage(Window window, ObPrompt *prompt)
     /* free the ObAppSettings shallow copy */
     g_free(settings);
 
-    ob_debug("Managed window 0x%lx plate 0x%x (%s)",
+    ob_debug("Managed window 0x%lx plate 0x%lx (%s)",
              window, self->frame->window, self->class);
 }
 
@@ -580,7 +580,7 @@ void client_unmanage(ObClient *self)
     GSList *it;
     gulong ignore_start;
 
-    ob_debug("Unmanaging window: 0x%x plate 0x%x (%s) (%s)",
+    ob_debug("Unmanaging window: 0x%lx plate 0x%lx (%s) (%s)",
              self->window, self->frame->window,
              self->class, self->title ? self->title : "");
 
@@ -763,10 +763,10 @@ static gboolean client_can_steal_focus(ObClient *self,
                          client_search_focus_group_full(self) != NULL));
 
     /* This is focus stealing prevention */
-    ob_debug("Want to focus window 0x%x at time %u "
-             "launched at %u (last user interaction time %u) "
+    ob_debug("Want to focus window 0x%lx at time %lu "
+             "launched at %lu (last user interaction time %lu) "
              "request from %s, allow other desktop: %s, "
-             "desktop switch time %u",
+             "desktop switch time %lu",
              self->window, steal_time, launch_time,
              event_last_user_time,
              (request_from_user ? "user" : "other"),
@@ -800,20 +800,20 @@ static gboolean client_can_steal_focus(ObClient *self,
             if (event_last_user_time && client_search_focus_group_full(self)) {
                 /* our relative is focused */
                 launch_time = event_last_user_time;
-                ob_debug("Unknown launch time, using %u - window in active "
+                ob_debug("Unknown launch time, using %lu - window in active "
                          "group", launch_time);
             }
             else if (!request_from_user) {
                 /* has relatives which are not being used. suspicious */
                 launch_time = event_time() - OB_EVENT_USER_TIME_DELAY;
-                ob_debug("Unknown launch time, using %u - window in inactive "
+                ob_debug("Unknown launch time, using %lu - window in inactive "
                          "group", launch_time);
             }
             else {
                 /* has relatives which are not being used, but the user seems
                    to want to go there! */
             launch_time = event_last_user_time;
-            ob_debug("Unknown launch time, using %u - user request",
+            ob_debug("Unknown launch time, using %lu - user request",
                      launch_time);
             }
         }
@@ -821,7 +821,7 @@ static gboolean client_can_steal_focus(ObClient *self,
             /* the window is on its own, probably the user knows it is going
                to appear */
             launch_time = event_last_user_time;
-            ob_debug("Unknown launch time, using %u - independent window",
+            ob_debug("Unknown launch time, using %lu - independent window",
                      launch_time);
         }
     }
@@ -902,11 +902,11 @@ static gboolean client_can_steal_focus(ObClient *self,
 
     if (!steal)
         ob_debug("Focus stealing prevention activated for %s at "
-                 "time %u (last user interaction time %u)",
+                 "time %lu (last user interaction time %lu)",
                  self->title, steal_time, event_last_user_time);
     else
-        ob_debug("Allowing focus stealing for %s at time %u (last user "
-                 "interaction time %u)",
+        ob_debug("Allowing focus stealing for %s at time %lu (last user "
+                 "interaction time %lu)",
                  self->title, steal_time, event_last_user_time);
     return steal;
 }
@@ -958,7 +958,7 @@ static ObAppSettings *client_get_settings_state(ObClient *self)
         }
 
         if (match) {
-            ob_debug("Window matching: %s", app->name);
+            ob_debug("Window matching: %s (class=%s)", self->name, self->class);
 
             /* copy the settings to our struct, overriding the existing
                settings if they are not defaults */
@@ -1727,7 +1727,7 @@ void client_update_colormap(ObClient *self, Colormap colormap)
 {
     if (colormap == self->colormap) return;
 
-    ob_debug("Setting client %s colormap: 0x%x", self->title, colormap);
+    ob_debug("Setting client %s colormap: 0x%lx", self->title, colormap);
 
     if (client_focused(self)) {
         screen_install_colormap(self, FALSE); /* uninstall old one */
@@ -2949,7 +2949,7 @@ static void client_apply_startup_state(ObClient *self,
        pre-max/pre-fullscreen values
     */
     client_try_configure(self, &x, &y, &w, &h, &l, &l, FALSE);
-    ob_debug("placed window 0x%x at %d, %d with size %d x %d",
+    ob_debug("placed window 0x%lx at %d, %d with size %d x %d",
              self->window, x, y, w, h);
     /* save the area, and make it where it should be for the premax stuff */
     oldarea = self->area;
@@ -3773,8 +3773,8 @@ void client_kill(ObClient *self)
     if (client_on_localhost(self) && self->pid) {
         /* running on the local host */
         if (self->kill_level == 0) {
-            ob_debug("killing window 0x%x with pid %lu, with SIGTERM",
-                     self->window, self->pid);
+            ob_debug("killing window 0x%lx with pid %ld, with SIGTERM",
+                     self->window, (long)self->pid);
             kill(self->pid, SIGTERM);
             ++self->kill_level;
 
@@ -3782,8 +3782,8 @@ void client_kill(ObClient *self)
             client_update_title(self);
         }
         else {
-            ob_debug("killing window 0x%x with pid %lu, with SIGKILL",
-                     self->window, self->pid);
+            ob_debug("killing window 0x%lx with pid %ld, with SIGKILL",
+                     self->window, (long)self->pid);
             kill(self->pid, SIGKILL); /* kill -9 */
         }
     }
@@ -3915,7 +3915,7 @@ gboolean client_validate(ObClient *self)
 
     find.window = self->window;
     find.ignore_unmaps = self->ignore_unmaps;
-    if (xqueue_exists_local(find_destroy_unmap, &find))
+    if (obt_xqueue_exists_local(find_destroy_unmap, &find))
         return FALSE;
 
     return TRUE;
@@ -4126,7 +4126,7 @@ gboolean client_focus(ObClient *self)
     client_bring_helper_windows(self);
 
     ob_debug_type(OB_DEBUG_FOCUS,
-                  "Focusing client \"%s\" (0x%x) at time %u",
+                  "Focusing client \"%s\" (0x%lx) at time %lu",
                   self->title, self->window, event_time());
 
     /* if using focus_delay, stop the timer now so that focus doesn't

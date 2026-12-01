@@ -19,7 +19,7 @@
 
 #include "openbox.h"
 #include "mouse.h"
-#include "gettext.h"
+#include <glib/gi18n.h>
 #include "obt/keyboard.h"
 
 #include <glib.h>

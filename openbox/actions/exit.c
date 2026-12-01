@@ -2,7 +2,7 @@
 #include "openbox/openbox.h"
 #include "openbox/prompt.h"
 #include "openbox/session.h"
-#include "gettext.h"
+#include <glib/gi18n.h>
 
 typedef struct {
     gboolean prompt;

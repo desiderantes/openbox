@@ -25,7 +25,7 @@
 #include "client_list_combined_menu.h"
 #include "focus.h"
 #include "config.h"
-#include "gettext.h"
+#include <glib/gi18n.h>
 
 #include <glib.h>
 

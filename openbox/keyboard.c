@@ -33,7 +33,7 @@
 #include "translate.h"
 #include "moveresize.h"
 #include "popup.h"
-#include "gettext.h"
+#include <glib/gi18n.h>
 #include "obt/keyboard.h"
 
 #include <glib.h>

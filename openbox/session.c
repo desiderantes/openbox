@@ -41,7 +41,7 @@ gboolean session_connected(void) { return FALSE; }
 #include "openbox.h"
 #include "client.h"
 #include "focus.h"
-#include "gettext.h"
+#include <glib/gi18n.h>
 #include "obt/xml.h"
 #include "obt/paths.h"
 
@@ -308,7 +308,7 @@ static void session_setup_clone_command(void)
     for (i = 0; i < sm_argc; ++i) {
         vals[i].value = sm_argv[i];
         vals[i].length = strlen(sm_argv[i]) + 1;
-        ob_debug_type(OB_DEBUG_SM, "    %s", vals[i].value);
+        ob_debug_type(OB_DEBUG_SM, "    %s", (const char *)vals[i].value);
     }
 
     SmcSetProperties(sm_conn, 1, &list);
@@ -334,22 +334,22 @@ static void session_setup_restart_command(void)
     for (i = 0; i < sm_argc; ++i) {
         vals[i].value = sm_argv[i];
         vals[i].length = strlen(sm_argv[i]) + 1;
-        ob_debug_type(OB_DEBUG_SM, "    %s", vals[i].value);
+        ob_debug_type(OB_DEBUG_SM, "    %s", (const char *)vals[i].value);
     }
 
     vals[i].value = g_strdup("--sm-client-id");
     vals[i].length = strlen("--sm-client-id") + 1;
     vals[i+1].value = ob_sm_id;
     vals[i+1].length = strlen(ob_sm_id) + 1;
-    ob_debug_type(OB_DEBUG_SM, "    %s", vals[i].value);
-    ob_debug_type(OB_DEBUG_SM, "    %s", vals[i+1].value);
+    ob_debug_type(OB_DEBUG_SM, "    %s", (const char *)vals[i].value);
+    ob_debug_type(OB_DEBUG_SM, "    %s", (const char *)vals[i+1].value);
 
     vals[i+2].value = g_strdup("--sm-save-file");
     vals[i+2].length = strlen("--sm-save-file") + 1;
     vals[i+3].value = ob_sm_save_file;
     vals[i+3].length = strlen(ob_sm_save_file) + 1;
-    ob_debug_type(OB_DEBUG_SM, "    %s", vals[i+2].value);
-    ob_debug_type(OB_DEBUG_SM, "    %s", vals[i+3].value);
+    ob_debug_type(OB_DEBUG_SM, "    %s", (const char *)vals[i+2].value);
+    ob_debug_type(OB_DEBUG_SM, "    %s", (const char *)vals[i+3].value);
 
     SmcSetProperties(sm_conn, 1, &list);
     g_free(prop.name);

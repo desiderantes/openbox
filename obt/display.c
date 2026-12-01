@@ -26,10 +26,6 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-/* from xqueue.c */
-extern void xqueue_init(void);
-extern void xqueue_destroy(void);
-
 Display* obt_display = NULL;
 
 gboolean obt_display_error_occured = FALSE;
@@ -49,11 +45,9 @@ static gboolean xerror_ignore = FALSE;
 
 gboolean obt_display_open(const char *display_name)
 {
-    gchar *n;
     Display *d = NULL;
 
-    n = display_name ? g_strdup(display_name) : NULL;
-    obt_display = d = XOpenDisplay(n);
+    obt_display = d = XOpenDisplay(display_name);
     if (d) {
         gint junk, major, minor;
         (void)junk, (void)major, (void)minor;
@@ -102,10 +96,9 @@ gboolean obt_display_open(const char *display_name)
         obt_prop_startup();
         obt_keyboard_reload();
     }
-    g_free(n);
 
     if (obt_display)
-        xqueue_init();
+        obt_xqueue_init();
 
     return obt_display != NULL;
 }
@@ -114,8 +107,9 @@ void obt_display_close(void)
 {
     obt_keyboard_shutdown();
     if (obt_display) {
-        xqueue_destroy();
+        obt_xqueue_destroy();
         XCloseDisplay(obt_display);
+        obt_display = NULL;
     }
 }
 
