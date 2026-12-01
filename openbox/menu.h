@@ -74,6 +74,11 @@ struct _ObMenu
 
     /* Command to execute to rebuild the menu */
     gchar *execute;
+    /* Async pipe-menu state */
+    gint pipe_fd;
+    guint pipe_source_id;
+    GString *pipe_buf;
+    bool pipe_loaded;
 
     /* ObMenuEntry list */
     GList *entries;

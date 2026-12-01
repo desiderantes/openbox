@@ -51,7 +51,7 @@ static guint submenu_hide_timer = 0;
 static ObMenuEntryFrame* menu_entry_frame_new(ObMenuEntry *entry,
                                               ObMenuFrame *frame);
 static void menu_entry_frame_free(ObMenuEntryFrame *self);
-static void menu_frame_update(ObMenuFrame *self);
+void menu_frame_update(ObMenuFrame *self);
 static gboolean submenu_show_timeout(gpointer data);
 static void menu_frame_hide(ObMenuFrame *self);
 
@@ -845,7 +845,7 @@ void menu_frame_render(ObMenuFrame *self)
     XFlush(obt_display);
 }
 
-static void menu_frame_update(ObMenuFrame *self)
+void menu_frame_update(ObMenuFrame *self)
 {
     GList *mit, *fit;
     const Rect *a;
@@ -856,32 +856,15 @@ static void menu_frame_update(ObMenuFrame *self)
 
     self->selected = nullptr;
 
+    /* rebuild frame entries cleanly so type/refcount stay in sync */
+    g_clear_list(&self->entries, (GDestroyNotify)menu_entry_frame_free);
+
     /* start at show_from */
     mit = g_list_nth(self->menu->entries, self->show_from);
-
-    /* go through the menu's and frame's entries and connect the frame entries
-       to the menu entries */
-    for (fit = self->entries; mit && fit;
-         mit = g_list_next(mit), fit = g_list_next(fit))
-    {
-        ObMenuEntryFrame *f = fit->data;
-        f->entry = mit->data;
-    }
-
-    /* if there are more menu entries than in the frame, add them */
     while (mit) {
         ObMenuEntryFrame *e = menu_entry_frame_new(mit->data, self);
         self->entries = g_list_append(self->entries, e);
         mit = g_list_next(mit);
-    }
-
-    /* if there are more frame entries than menu entries then get rid of
-       them */
-    while (fit) {
-        GList *n = g_list_next(fit);
-        menu_entry_frame_free(fit->data);
-        self->entries = g_list_delete_link(self->entries, fit);
-        fit = n;
     }
 
     /* * make the menu fit on the screen */

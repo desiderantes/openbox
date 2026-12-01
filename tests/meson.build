@@ -60,3 +60,13 @@ if use_xshape
         install: false,
     )
 endif
+
+xtst_dep = dependency('xtst', required: false)
+if xtst_dep.found()
+    executable(
+        'pipemenu',
+        files('pipemenu.c'),
+        dependencies: [glib_dep, x11_dep, xtst_dep],
+        install: false,
+    )
+endif

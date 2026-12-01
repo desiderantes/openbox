@@ -34,6 +34,9 @@
 #include "client_list_menu.h"
 #include "client_list_combined_menu.h"
 #include <glib/gi18n.h>
+#include <glib-unix.h>
+#include <errno.h>
+#include <unistd.h>
 #include "obt/xml.h"
 #include "obt/paths.h"
 
@@ -133,6 +136,19 @@ void menu_shutdown(bool reconfig)
     menu_hash = nullptr;
 }
 
+static void menu_pipe_cancel(ObMenu *self)
+{
+    g_clear_handle_id(&self->pipe_source_id, g_source_remove);
+    if (self->pipe_fd >= 0) {
+        close(self->pipe_fd);
+        self->pipe_fd = -1;
+    }
+    if (self->pipe_buf) {
+        g_string_free(self->pipe_buf, true);
+        self->pipe_buf = nullptr;
+    }
+}
+
 static gboolean menu_pipe_submenu(gpointer key, gpointer val, gpointer data)
 {
     ObMenu *menu = val;
@@ -142,8 +158,11 @@ static gboolean menu_pipe_submenu(gpointer key, gpointer val, gpointer data)
 static void clear_cache(gpointer key, gpointer val, gpointer data)
 {
     ObMenu *menu = val;
-    if (menu->execute)
+    if (menu->execute) {
+        menu_pipe_cancel(menu);
+        menu->pipe_loaded = false;
         menu_clear_entries(menu);
+    }
 }
 
 void menu_clear_pipe_caches()
@@ -154,35 +173,110 @@ void menu_clear_pipe_caches()
     g_hash_table_foreach(menu_hash, clear_cache, nullptr);
 }
 
-void menu_pipe_execute(ObMenu *self)
+static gboolean menu_pipe_read_cb(gint fd, GIOCondition condition,
+                                  gpointer user_data)
 {
-    gchar *output;
-    GError *err = nullptr;
+    ObMenu *self = user_data;
+    gchar chunk[4096];
 
-    if (!self->execute)
-        return;
-    if (self->entries) /* the entries are already created and cached */
-        return;
-
-    if (!g_spawn_command_line_sync(self->execute, &output, nullptr, nullptr, &err)) {
-        g_message(_("Failed to execute command for pipe-menu \"%s\": %s"),
-                  self->name, err->message);
-        g_error_free(err);
-        return;
+    while (true) {
+        gssize n = read(fd, chunk, sizeof(chunk));
+        if (n > 0) {
+            g_string_append_len(self->pipe_buf, chunk, n);
+            continue;
+        }
+        if (n < 0) {
+            if (errno == EINTR)
+                continue;
+            if (errno == EAGAIN || errno == EWOULDBLOCK)
+                return G_SOURCE_CONTINUE;
+        }
+        break; /* EOF or read error */
     }
 
-    if (obt_xml_load_mem(menu_parse_inst, output, strlen(output),
+    /* Pipe finished: detach source and close fd */
+    self->pipe_source_id = 0;
+    close(self->pipe_fd);
+    self->pipe_fd = -1;
+    self->pipe_loaded = true;
+
+    GString *buf = g_steal_pointer(&self->pipe_buf);
+
+    /* Drop the "Loading..." placeholder (visible frames hold their own refs
+       until menu_frame_update() rebuilds them below) */
+    g_clear_list(&self->entries, (GDestroyNotify)menu_entry_unref);
+    self->more_menu->entries = nullptr;
+
+    if (buf->len > 0 &&
+        obt_xml_load_mem(menu_parse_inst, buf->str, (guint)buf->len,
                          "openbox_pipe_menu"))
     {
         menu_parse_state.pipe_creator = self;
         menu_parse_state.parent = self;
         obt_xml_tree_from_root(menu_parse_inst);
         obt_xml_close(menu_parse_inst);
+        menu_parse_state.parent = nullptr;
+        menu_parse_state.pipe_creator = nullptr;
     } else {
         g_message(_("Invalid output from pipe-menu \"%s\""), self->execute);
     }
+    g_string_free(buf, true);
 
-    g_free(output);
+    /* Live-refresh any visible menu frame displaying this pipe menu */
+    for (GList *it = menu_frame_visible; it; it = g_list_next(it)) {
+        ObMenuFrame *f = it->data;
+        if (f->menu == self) {
+            gint dx, dy;
+            menu_frame_update(f);
+            menu_frame_move_on_screen(f, f->area.x, f->area.y, &dx, &dy);
+        }
+    }
+
+    return G_SOURCE_REMOVE;
+}
+
+void menu_pipe_execute(ObMenu *self)
+{
+    g_auto(GStrv) argv = nullptr;
+    g_autoptr(GError) err = nullptr;
+    gint stdout_fd = -1;
+
+    if (!self->execute)
+        return;
+    if (self->pipe_loaded || self->pipe_source_id != 0)
+        return;
+
+    if (!g_shell_parse_argv(self->execute, nullptr, &argv, &err)) {
+        g_message(_("Failed to execute command for pipe-menu \"%s\": %s"),
+                  self->name, err->message);
+        self->pipe_loaded = true;
+        return;
+    }
+
+    if (!g_spawn_async_with_pipes(nullptr, argv, nullptr,
+                                  G_SPAWN_SEARCH_PATH |
+                                      G_SPAWN_STDERR_TO_DEV_NULL,
+                                  nullptr, nullptr, nullptr,
+                                  nullptr, &stdout_fd, nullptr, &err))
+    {
+        g_message(_("Failed to execute command for pipe-menu \"%s\": %s"),
+                  self->name, err->message);
+        self->pipe_loaded = true;
+        return;
+    }
+
+    g_unix_set_fd_nonblocking(stdout_fd, true, nullptr);
+
+    /* Show a non-blocking placeholder while the subprocess runs */
+    ObMenuEntry *loading =
+        menu_add_normal(self, -1, _("Loading..."), nullptr, false);
+    loading->data.normal.enabled = false;
+
+    self->pipe_fd = stdout_fd;
+    self->pipe_buf = g_string_new(nullptr);
+    self->pipe_source_id =
+        g_unix_fd_add(stdout_fd, G_IO_IN | G_IO_HUP | G_IO_ERR,
+                      menu_pipe_read_cb, self);
 }
 
 static ObMenu* menu_from_name(gchar *name)
@@ -388,6 +482,7 @@ ObMenu* menu_new(const gchar *name, const gchar *title,
     ObMenu *self;
 
     self = g_new0(ObMenu, 1);
+    self->pipe_fd = -1;
     self->name = g_strdup(name);
     self->data = data;
 
@@ -430,6 +525,8 @@ static void menu_destroy_hash_value(ObMenu *self)
                 menu_frame_hide_all();
         }
     }
+
+    menu_pipe_cancel(self);
 
     if (self->destroy_func)
         self->destroy_func(self, self->data);

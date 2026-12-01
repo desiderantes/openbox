@@ -129,6 +129,7 @@ bool menu_frame_show_submenu(ObMenuFrame *self, ObMenuFrame *parent,
 void menu_frame_hide_all(void);
 void menu_frame_hide_all_client(struct _ObClient *client);
 
+void menu_frame_update(ObMenuFrame *self);
 void menu_frame_render(ObMenuFrame *self);
 
 void menu_frame_select(ObMenuFrame *self, ObMenuEntryFrame *entry,
