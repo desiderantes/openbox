@@ -57,7 +57,6 @@ gboolean obt_display_open(const char *display_name)
         XSetErrorHandler(xerror_handler);
 
         /* read what extensions are present */
-#ifdef XKB
         major = XkbMajorVersion;
         minor = XkbMinorVersion;
         obt_display_extension_xkb =
@@ -66,7 +65,6 @@ gboolean obt_display_open(const char *display_name)
                               &major, &minor);
         if (!obt_display_extension_xkb)
             g_message("XKB extension is not present on the server or too old");
-#endif
 
 #ifdef SHAPE
         obt_display_extension_shape =

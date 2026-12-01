@@ -17,9 +17,11 @@
 */
 
 #include "obt/display.h"
+#include "obt/internal.h"
 #include "obt/keyboard.h"
 
 #include <X11/Xlib.h>
+#include <X11/XKBlib.h>
 #include <X11/keysym.h>
 
 struct _ObtIC
@@ -34,20 +36,13 @@ struct _ObtIC
         ShiftMask (1<<0), LockMask (1<<1), ControlMask (1<<2), Mod1Mask (1<<3),
         Mod2Mask (1<<4), Mod3Mask (1<<5), Mod4Mask (1<<6), Mod5Mask (1<<7)
 */
-#define NUM_MASKS 8
 #define ALL_MASKS 0xff /* an or'ing of all 8 keyboard masks */
-
-/* Get the bitflag for the n'th modifier mask */
-#define nth_mask(n) (1 << n)
 
 static void set_modkey_mask(guchar mask, KeySym sym);
 static void xim_init(void);
-void obt_keyboard_shutdown();
-void obt_keyboard_context_renew(ObtIC *ic);
+static void obt_keyboard_context_renew(ObtIC *ic);
 
-static XModifierKeymap *modmap;
-static KeySym *keymap;
-static gint min_keycode, max_keycode, keysyms_per_keycode;
+static XkbDescPtr xkb = NULL;
 /*! This is a bitmask of the different masks for each modifier key */
 static guchar modkeys_keys[OBT_KEYBOARD_NUM_MODKEYS];
 
@@ -64,44 +59,37 @@ static GSList *xic_all = NULL;
 
 void obt_keyboard_reload(void)
 {
-    gint i, j, k;
-
     if (started) obt_keyboard_shutdown(); /* free stuff */
     started = TRUE;
 
     xim_init();
 
     /* reset the keys to not be bound to any masks */
-    for (i = 0; i < OBT_KEYBOARD_NUM_MODKEYS; ++i)
+    for (gint i = 0; i < OBT_KEYBOARD_NUM_MODKEYS; ++i)
         modkeys_keys[i] = 0;
-
-    modmap = XGetModifierMapping(obt_display);
-    /* note: modmap->max_keypermod can be 0 when there is no valid key layout
-       available */
-
-    XDisplayKeycodes(obt_display, &min_keycode, &max_keycode);
-    keymap = XGetKeyboardMapping(obt_display, min_keycode,
-                                 max_keycode - min_keycode + 1,
-                                 &keysyms_per_keycode);
 
     alt_l = meta_l = super_l = hyper_l = FALSE;
 
-    /* go through each of the modifier masks (eg ShiftMask, CapsMask...) */
-    for (i = 0; i < NUM_MASKS; ++i) {
-        /* go through each keycode that is bound to the mask */
-        for (j = 0; j < modmap->max_keypermod; ++j) {
-            KeySym sym;
-            /* get a keycode that is bound to the mask (i) */
-            KeyCode keycode = modmap->modifiermap[i*modmap->max_keypermod + j];
-            if (keycode) {
-                /* go through each keysym bound to the given keycode */
-                for (k = 0; k < keysyms_per_keycode; ++k) {
-                    sym = keymap[(keycode-min_keycode) * keysyms_per_keycode +
-                                 k];
-                    if (sym != NoSymbol) {
-                        /* bind the key to the mask (e.g. Alt_L => Mod1Mask) */
-                        set_modkey_mask(nth_mask(i), sym);
-                    }
+    if (obt_display_extension_xkb) {
+        xkb = XkbGetMap(obt_display, XkbKeySymsMask | XkbModifierMapMask,
+                        XkbUseCoreKbd);
+        if (!xkb)
+            g_warning("Failed to fetch XKB keyboard map");
+    }
+
+    if (xkb && xkb->map && xkb->map->modmap) {
+        for (guint kc = xkb->min_key_code; kc <= xkb->max_key_code; ++kc) {
+            guchar mask = xkb->map->modmap[kc];
+            if (!mask)
+                continue;
+
+            gint ngroups = XkbKeyNumGroups(xkb, kc);
+            for (gint g = 0; g < ngroups; ++g) {
+                gint width = XkbKeyGroupWidth(xkb, kc, g);
+                for (gint l = 0; l < width; ++l) {
+                    KeySym sym = XkbKeySymEntry(xkb, kc, l, g);
+                    if (sym != NoSymbol)
+                        set_modkey_mask(mask, sym);
                 }
             }
         }
@@ -117,10 +105,10 @@ void obt_keyboard_shutdown(void)
 {
     GSList *it;
 
-    XFreeModifiermap(modmap);
-    modmap = NULL;
-    XFree(keymap);
-    keymap = NULL;
+    if (xkb) {
+        XkbFreeKeyboard(xkb, 0, true);
+        xkb = nullptr;
+    }
     for (it = xic_all; it; it = g_slist_next(it)) {
         ObtIC* ic = it->data;
         if (ic->xic) {
@@ -191,18 +179,17 @@ void xim_init(void)
 
 guint obt_keyboard_keyevent_to_modmask(XEvent *e)
 {
-    gint i, masknum;
-
     g_return_val_if_fail(e->type == KeyPress || e->type == KeyRelease,
                          OBT_KEYBOARD_MODKEY_NONE);
 
-    for (masknum = 0; masknum < NUM_MASKS; ++masknum)
-        for (i = 0; i < modmap->max_keypermod; ++i) {
-            KeyCode c = modmap->modifiermap[masknum*modmap->max_keypermod + i];
-            if (c == e->xkey.keycode)
-                return 1<<masknum;
-        }
-    return 0;
+    if (!xkb || !xkb->map || !xkb->map->modmap)
+        return 0;
+
+    if (e->xkey.keycode < xkb->min_key_code ||
+        e->xkey.keycode > xkb->max_key_code)
+        return 0;
+
+    return xkb->map->modmap[e->xkey.keycode];
 }
 
 guint obt_keyboard_only_modmasks(guint mask)
@@ -267,22 +254,28 @@ static void set_modkey_mask(guchar mask, KeySym sym)
 
 KeyCode* obt_keyboard_keysym_to_keycode(KeySym sym)
 {
-    KeyCode *ret;
-    gint i, j, n;
+    GArray *ret = g_array_new(TRUE, FALSE, sizeof(KeyCode));
 
-    ret = g_new(KeyCode, 1);
-    n = 0;
-    ret[n] = 0;
-
-    /* go through each keycode and look for the keysym */
-    for (i = min_keycode; i <= max_keycode; ++i)
-        for (j = 0; j < keysyms_per_keycode; ++j)
-            if (sym == keymap[(i-min_keycode) * keysyms_per_keycode + j]) {
-                ret = g_renew(KeyCode, ret, ++n + 1);
-                ret[n-1] = i;
-                ret[n] = 0;
+    if (xkb && xkb->map) {
+        /* go through each keycode and look for the keysym */
+        for (guint kc = xkb->min_key_code; kc <= xkb->max_key_code; ++kc) {
+            bool found = false;
+            gint ngroups = XkbKeyNumGroups(xkb, kc);
+            for (gint g = 0; !found && g < ngroups; ++g) {
+                gint width = XkbKeyGroupWidth(xkb, kc, g);
+                for (gint l = 0; l < width; ++l) {
+                    if (XkbKeySymEntry(xkb, kc, l, g) == sym) {
+                        KeyCode code = (KeyCode)kc;
+                        g_array_append_val(ret, code);
+                        found = true;
+                        break;
+                    }
+                }
             }
-    return ret;
+        }
+    }
+
+    return (KeyCode *)g_array_free(ret, FALSE);
 }
 
 gunichar obt_keyboard_keypress_to_unichar(ObtIC *ic, XEvent *ev)
@@ -324,7 +317,7 @@ gunichar obt_keyboard_keypress_to_unichar(ObtIC *ic, XEvent *ev)
         }
 
         if ((status == XLookupChars || status == XLookupBoth)) {
-            if ((guchar)buf[0] >= 32) { /* not an ascii control character */
+            if (len > 0 && (guchar)buf[0] >= 32) { /* not an ascii control character */
 #ifndef X_HAVE_UTF8_STRING
                 /* convert to utf8 */
                 gchar *buf2 = buf;
@@ -339,7 +332,7 @@ gunichar obt_keyboard_keypress_to_unichar(ObtIC *ic, XEvent *ev)
             /* this key doesn't have a text representation, it is a command
                key of some sort */;
         else
-            g_message("Bad keycode lookup. Keysym 0x%x Status: %s\n",
+            g_message("Bad keycode lookup. Keysym 0x%x Status: %s",
                       (guint) sym,
                       (status == XBufferOverflow ? "BufferOverflow" :
                        status == XLookupNone ? "XLookupNone" :
@@ -350,7 +343,7 @@ gunichar obt_keyboard_keypress_to_unichar(ObtIC *ic, XEvent *ev)
         buf = fixbuf;
         bufsz = sizeof(fixbuf);
         len = XLookupString(&ev->xkey, buf, bufsz, &sym, NULL);
-        if ((guchar)buf[0] >= 32) /* not an ascii control character */
+        if (len > 0 && (guchar)buf[0] >= 32) /* not an ascii control character */
             got_string = TRUE;
     }
 
@@ -367,16 +360,22 @@ gunichar obt_keyboard_keypress_to_unichar(ObtIC *ic, XEvent *ev)
 
 KeySym obt_keyboard_keypress_to_keysym(XEvent *ev)
 {
-    KeySym sym;
+    KeySym sym = None;
 
     g_return_val_if_fail(ev->type == KeyPress, None);
 
-    sym = None;
-    XLookupString(&ev->xkey, NULL, 0, &sym, NULL);
+    if (obt_display_extension_xkb) {
+        if (!XkbLookupKeySym(obt_display, ev->xkey.keycode, ev->xkey.state,
+                             NULL, &sym))
+            return None;
+    }
+    else {
+        XLookupString(&ev->xkey, NULL, 0, &sym, NULL);
+    }
     return sym;
 }
 
-void obt_keyboard_context_renew(ObtIC *ic)
+static void obt_keyboard_context_renew(ObtIC *ic)
 {
     if (xim) {
         ic->xic = XCreateIC(xim,
@@ -385,7 +384,7 @@ void obt_keyboard_context_renew(ObtIC *ic)
                             XNFocusWindow, ic->focus,
                             NULL);
         if (!ic->xic)
-            g_message("Error creating Input Context for window 0x%x 0x%x\n",
+            g_message("Error creating Input Context for window 0x%x 0x%x",
                       (guint)ic->client, (guint)ic->focus);
     }
 }

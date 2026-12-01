@@ -17,12 +17,6 @@ option(
     description: 'Enable X11 Session Management (libSM/libICE) support',
 )
 option(
-    'xkb',
-    type: 'feature',
-    value: 'auto',
-    description: 'Enable XKB extension support',
-)
-option(
     'xshape',
     type: 'feature',
     value: 'auto',

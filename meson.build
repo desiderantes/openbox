@@ -145,21 +145,11 @@ if use_sm
 endif
 
 # X11 extensions
-xkb_opt = get_option('xkb')
-use_xkb = false
-if not xkb_opt.disabled()
-    use_xkb = (
-        cc.has_header('X11/XKBlib.h', dependencies: x11_dep)
-        and cc.has_function('XkbBell', dependencies: x11_dep)
-    )
-    if xkb_opt.enabled() and not use_xkb
-        error(
-            'XKB support requested, but X11/XKBlib.h or XkbBell() was not found',
-        )
-    endif
-endif
-if use_xkb
-    add_project_arguments('-DXKB=1', language: 'c')
+if not (
+    cc.has_header('X11/XKBlib.h', dependencies: x11_dep)
+    and cc.has_function('XkbGetMap', dependencies: x11_dep)
+)
+    error('XKB support is required, but X11/XKBlib.h or XkbGetMap() was not found')
 endif
 
 xshape_opt = get_option('xshape')
@@ -278,7 +268,6 @@ summary(
         'Startup Notification': libsn_dep.found(),
         'X Cursor': xcursor_dep.found(),
         'Session Management': use_sm,
-        'XKB': use_xkb,
         'XShape': use_xshape,
         'XSync': use_xsync,
         'NLS (gettext)': use_nls,

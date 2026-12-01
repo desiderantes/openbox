@@ -149,9 +149,12 @@ void event_startup(gboolean reconfig)
     IceAddConnectionWatch(ice_watch, NULL);
 #endif
 
-#ifdef XKB
-    XkbSetDetectableAutoRepeat(obt_display, True, NULL);
-#endif
+    if (obt_display_extension_xkb) {
+        XkbSetDetectableAutoRepeat(obt_display, True, NULL);
+        XkbSelectEvents(obt_display, XkbUseCoreKbd,
+                        XkbMapNotifyMask | XkbNewKeyboardNotifyMask,
+                        XkbMapNotifyMask | XkbNewKeyboardNotifyMask);
+    }
 
     client_add_destroy_notify(focus_delay_client_dest, NULL);
 }
@@ -198,7 +201,6 @@ static Window event_get_window(XEvent *e)
         window = e->xconfigure.window;
         break;
     default:
-#ifdef XKB
         if (obt_display_extension_xkb &&
             e->type == obt_display_extension_xkb_basep)
         {
@@ -210,7 +212,6 @@ static Window event_get_window(XEvent *e)
                 window = None;
             }
         } else
-#endif
 #ifdef SYNC
         if (obt_display_extension_sync &&
             e->type == obt_display_extension_sync_basep + XSyncAlarmNotify)
@@ -637,9 +638,19 @@ static void event_process(const XEvent *ec, gpointer data)
         event_handle_root(e);
     else if (e->type == MapRequest)
         window_manage(window);
-    else if (e->type == MappingNotify) {
-        /* keyboard layout changes for modifier mapping changes. reload the
-           modifier map, and rebind all the key bindings as appropriate */
+    else if (e->type == MappingNotify ||
+             (obt_display_extension_xkb &&
+              e->type == obt_display_extension_xkb_basep &&
+              (((XkbAnyEvent*)e)->xkb_type == XkbMapNotify ||
+               ((XkbAnyEvent*)e)->xkb_type == XkbNewKeyboardNotify)))
+    {
+        if (obt_display_extension_xkb &&
+            e->type == obt_display_extension_xkb_basep &&
+            ((XkbAnyEvent*)e)->xkb_type == XkbMapNotify)
+            XkbRefreshKeyboardMapping((XkbMapNotifyEvent*)e);
+
+        /* keyboard layout changes or modifier mapping changes. reload the
+           XKB map, and rebind all the key bindings as appropriate */
         if (config_keyboard_rebind_on_mapping_notify) {
             ob_debug("Keyboard map changed. Reloading keyboard bindings.");
             ob_set_state(OB_STATE_RECONFIGURING);
