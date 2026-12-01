@@ -33,6 +33,9 @@ struct _RrInstance {
     Colormap colormap;
     PangoContext *pango;
 
+    gdouble dpi;
+    gdouble scale;
+
     gint red_offset;
     gint green_offset;
     gint blue_offset;

@@ -1,8 +1,8 @@
-#include "obt/bsearch.h"
+#include "bsearch.h"
 
 #include <glib.h>
 
-static void test_empty(void)
+static void test_empty()
 {
     BSEARCH_SETUP();
     int *array = nullptr;
@@ -19,7 +19,7 @@ static void test_empty(void)
     g_assert_cmpuint(BSEARCH_AT(), ==, 10);
 }
 
-static void test_single_element(void)
+static void test_single_element()
 {
     BSEARCH_SETUP();
     int array[1];
@@ -61,7 +61,7 @@ static void test_single_element(void)
     g_assert_false(BSEARCH_FOUND_NEAREST_SMALLER());
 }
 
-static void test_single_element_nonzero_start(void)
+static void test_single_element_nonzero_start()
 {
     BSEARCH_SETUP();
     int array[10];
@@ -104,7 +104,7 @@ static void test_single_element_nonzero_start(void)
     g_assert_false(BSEARCH_FOUND_NEAREST_SMALLER());
 }
 
-static void test_present(void)
+static void test_present()
 {
     BSEARCH_SETUP();
     int array[5] = { 10, 12, 14, 16, 18 };
@@ -137,7 +137,7 @@ static void test_present(void)
     g_assert_false(BSEARCH_FOUND_NEAREST_SMALLER());
 }
 
-static void test_present_nonzero_start(void)
+static void test_present_nonzero_start()
 {
     BSEARCH_SETUP();
     int array[5] = { 10, 12, 14, 16, 18 };
@@ -170,7 +170,7 @@ static void test_present_nonzero_start(void)
     g_assert_false(BSEARCH_FOUND_NEAREST_SMALLER());
 }
 
-static void test_missing(void)
+static void test_missing()
 {
     BSEARCH_SETUP();
     int array[5] = { 10, 12, 14, 16, 18 };
@@ -208,7 +208,7 @@ static void test_missing(void)
     g_assert_true(BSEARCH_FOUND_NEAREST_SMALLER());
 }
 
-static void test_missing_nonzero_start(void)
+static void test_missing_nonzero_start()
 {
     BSEARCH_SETUP();
     int array[5] = { 10, 12, 14, 16, 18 };

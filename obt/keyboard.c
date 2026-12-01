@@ -71,13 +71,15 @@ void obt_keyboard_reload(void)
     alt_l = meta_l = super_l = hyper_l = false;
 
     if (obt_display_extension_xkb) {
-        xkb = XkbGetMap(obt_display, XkbKeySymsMask | XkbModifierMapMask,
+        xkb = XkbGetMap(obt_display,
+                        XkbKeyTypesMask | XkbKeySymsMask | XkbModifierMapMask,
                         XkbUseCoreKbd);
         if (!xkb)
             g_warning("Failed to fetch XKB keyboard map");
     }
 
-    if (xkb && xkb->map && xkb->map->modmap) {
+    if (xkb && xkb->map && xkb->map->types && xkb->map->syms &&
+        xkb->map->modmap) {
         for (guint kc = xkb->min_key_code; kc <= xkb->max_key_code; ++kc) {
             guchar mask = xkb->map->modmap[kc];
             if (!mask)
@@ -256,7 +258,7 @@ KeyCode* obt_keyboard_keysym_to_keycode(KeySym sym)
 {
     GArray *ret = g_array_new(true, false, sizeof(KeyCode));
 
-    if (xkb && xkb->map) {
+    if (xkb && xkb->map && xkb->map->types && xkb->map->syms) {
         /* go through each keycode and look for the keysym */
         for (guint kc = xkb->min_key_code; kc <= xkb->max_key_code; ++kc) {
             bool found = false;

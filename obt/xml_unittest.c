@@ -15,7 +15,7 @@
    See the COPYING file for a copy of the GNU General Public License.
 */
 
-#include "obt/xml.h"
+#include "xml.h"
 
 #include <glib.h>
 #include <string.h>

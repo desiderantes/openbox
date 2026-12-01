@@ -214,7 +214,10 @@ gint main(gint argc, gchar **argv)
             gchar *xml_error_string = nullptr;
             ObPrompt *xmlprompt = nullptr;
 
-            if (reconfigure) obt_keyboard_reload();
+            if (reconfigure) {
+                obt_keyboard_reload();
+                rr_instance_refresh_dpi(ob_rr_inst);
+            }
 
             {
                 /* startup the parsing so everything can register sections

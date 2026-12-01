@@ -20,9 +20,136 @@
 #include "render.h"
 #include "instance.h"
 
+#include <X11/Xatom.h>
+#include <string.h>
+
+constexpr gdouble RR_DEFAULT_DPI = 96.0;
+
 static RrInstance *definst = nullptr;
 
 static void rr_true_color_setup (RrInstance *inst);
+
+static gdouble
+parse_xft_dpi_from_resources (const char *res)
+{
+    if (!res) {
+        return RR_DEFAULT_DPI;
+    }
+
+    const char *p = res;
+    while (*p) {
+        const char *eol = strchr (p, '\n');
+        gsize len = eol ? (gsize)(eol - p) : strlen (p);
+
+        if (len > 8 && strncmp (p, "Xft.dpi:", 8) == 0) {
+            const char *val = p + 8;
+            while (val < p + len && g_ascii_isspace (*val)) {
+                ++val;
+            }
+            char *end = nullptr;
+            gdouble dpi = g_ascii_strtod (val, &end);
+            if (end != val && dpi >= 48.0 && dpi <= 960.0) {
+                return dpi;
+            }
+        }
+
+        if (!eol) {
+            break;
+        }
+        p = eol + 1;
+    }
+
+    return RR_DEFAULT_DPI;
+}
+
+static gdouble
+detect_display_dpi (Display *display)
+{
+    if (!display) {
+        return RR_DEFAULT_DPI;
+    }
+
+    Atom actual_type = None;
+    int actual_format = 0;
+    unsigned long nitems = 0;
+    unsigned long bytes_after = 0;
+    unsigned char *prop = nullptr;
+
+    if (XGetWindowProperty (display, RootWindow (display, 0),
+                            XA_RESOURCE_MANAGER, 0, 65536, False, XA_STRING,
+                            &actual_type, &actual_format, &nitems,
+                            &bytes_after, &prop) == Success &&
+        prop != nullptr) {
+        gdouble dpi = RR_DEFAULT_DPI;
+        if (actual_type == XA_STRING && actual_format == 8 && nitems > 0) {
+            dpi = parse_xft_dpi_from_resources ((const char *)prop);
+        }
+        XFree (prop);
+        return dpi;
+    }
+
+    return RR_DEFAULT_DPI;
+}
+
+void
+rr_instance_set_dpi (RrInstance *inst, gdouble dpi)
+{
+    RrInstance *target = inst ? inst : definst;
+    g_return_if_fail (target != nullptr);
+
+    if (dpi < 48.0 || dpi > 960.0) {
+        dpi = RR_DEFAULT_DPI;
+    }
+
+    target->dpi = dpi;
+    target->scale = MAX (dpi / RR_DEFAULT_DPI, 1.0);
+    if (target->pango) {
+        pango_cairo_context_set_resolution (target->pango, dpi);
+    }
+}
+
+void
+rr_instance_refresh_dpi (RrInstance *inst)
+{
+    RrInstance *target = inst ? inst : definst;
+    g_return_if_fail (target != nullptr);
+
+    rr_instance_set_dpi (target, detect_display_dpi (target->display));
+}
+
+gdouble
+rr_instance_get_dpi (const RrInstance *inst)
+{
+    const RrInstance *target = inst ? inst : definst;
+    return (target && target->dpi > 0.0) ? target->dpi : RR_DEFAULT_DPI;
+}
+
+gdouble
+rr_instance_get_scale (const RrInstance *inst)
+{
+    const RrInstance *target = inst ? inst : definst;
+    return (target && target->scale >= 1.0) ? target->scale : 1.0;
+}
+
+gint
+rr_instance_scale_px (const RrInstance *inst, gint px)
+{
+    if (px == 0) {
+        return 0;
+    }
+
+    gdouble scale = rr_instance_get_scale (inst);
+    if (scale <= 1.0) {
+        return px;
+    }
+
+    gint scaled = (gint)(px > 0 ? (double)px * scale + 0.5
+                                : (double)px * scale - 0.5);
+    if (scaled == 0) {
+        return (px > 0) ? 1 : -1;
+    }
+    return scaled;
+}
 
 RrInstance *
 rr_instance_new_headless (void)
@@ -32,6 +159,7 @@ rr_instance_new_headless (void)
     inst->depth = 32;
     inst->pango = pango_font_map_create_context (
         pango_cairo_font_map_get_default ());
+    rr_instance_set_dpi (inst, RR_DEFAULT_DPI);
 
     inst->red_offset = RrDefaultRedOffset;
     inst->green_offset = RrDefaultGreenOffset;
@@ -55,6 +183,7 @@ RrInstance* rr_instance_new (Display *display, gint screen)
     definst->colormap = DefaultColormap(display, screen);
     definst->pango = pango_font_map_create_context(
         pango_cairo_font_map_get_default());
+    rr_instance_refresh_dpi (definst);
 
     if (definst->visual->class == TrueColor) {
         rr_true_color_setup(definst);

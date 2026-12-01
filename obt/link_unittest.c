@@ -1,4 +1,4 @@
-#include "obt/link.h"
+#include "link.h"
 
 #include <glib.h>
 #include <glib/gstdio.h>

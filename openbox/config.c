@@ -109,7 +109,7 @@ gint     config_resist_edge;
 
 GSList *config_per_app_settings;
 
-ObAppSettings* config_create_app_settings(void)
+ObAppSettings* config_create_app_settings()
 {
     ObAppSettings *settings = g_new0(ObAppSettings, 1);
     settings->type = -1;
@@ -1005,7 +1005,7 @@ typedef struct
     const gchar *actname;
 } ObDefKeyBind;
 
-static void bind_default_keyboard(void)
+static void bind_default_keyboard()
 {
     ObDefKeyBind *it;
     ObDefKeyBind binds[] = {
@@ -1029,7 +1029,7 @@ typedef struct
     const gchar *actname;
 } ObDefMouseBind;
 
-static void bind_default_mouse(void)
+static void bind_default_mouse()
 {
     ObDefMouseBind *it;
     ObDefMouseBind binds[] = {
@@ -1197,7 +1197,7 @@ void config_startup(ObtXmlInst *i)
     obt_xml_register(i, "applications", parse_per_app_settings, nullptr);
 }
 
-void config_shutdown(void)
+void config_shutdown()
 {
     GSList *it;
 

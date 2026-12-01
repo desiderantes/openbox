@@ -378,6 +378,104 @@ static void test_theme_wildcards_and_png_mask (void)
     g_rmdir (tmp_dir);
 }
 
+static void
+test_hidpi_theme_scaling (void)
+{
+    g_autoptr (RrInstance) inst1 = rr_instance_new_headless ();
+    g_autoptr (RrInstance) inst2 = rr_instance_new_headless ();
+    rr_instance_set_dpi (inst2, 192.0);
+
+    g_assert_cmpfloat (rr_instance_get_dpi (inst1), ==, 96.0);
+    g_assert_cmpfloat (rr_instance_get_scale (inst1), ==, 1.0);
+    g_assert_cmpfloat (rr_instance_get_dpi (inst2), ==, 192.0);
+    g_assert_cmpfloat (rr_instance_get_scale (inst2), ==, 2.0);
+
+    g_assert_cmpint (rr_instance_scale_px (inst2, 0), ==, 0);
+    g_assert_cmpint (rr_instance_scale_px (inst2, 3), ==, 6);
+    g_assert_cmpint (rr_instance_scale_px (inst2, -2), ==, -4);
+
+    /* Load Clearlooks at 1x and 2x DPI */
+    g_autofree gchar *clearlooks =
+        g_build_filename (THEMES_SRCDIR, "Clearlooks", nullptr);
+    g_autoptr (RrFont) font1 = rr_font_open_default (inst1);
+    g_autoptr (RrFont) font2 = rr_font_open_default (inst2);
+    g_autoptr (RrTheme) theme1 = rr_theme_new (inst1, clearlooks, false, font1,
+                                               font1, font1, font1, font1, font1);
+    g_autoptr (RrTheme) theme2 = rr_theme_new (inst2, clearlooks, false, font2,
+                                               font2, font2, font2, font2, font2);
+    g_assert_nonnull (theme1);
+    g_assert_nonnull (theme2);
+
+    g_assert_cmpint (theme2->fbwidth, ==, theme1->fbwidth * 2);
+    g_assert_cmpint (theme2->paddingx, ==, theme1->paddingx * 2);
+    g_assert_cmpint (theme2->paddingy, ==, theme1->paddingy * 2);
+    g_assert_cmpint (theme2->handle_height, ==, theme1->handle_height * 2);
+    g_assert_cmpint (theme2->grip_width, ==, theme1->grip_width * 2);
+    g_assert_cmpint (theme2->win_font_height, >, theme1->win_font_height);
+    g_assert_cmpint (theme2->title_height, >, theme1->title_height);
+    g_assert_cmpint (theme2->button_size, >, theme1->button_size);
+
+    /* XBM button & arrow masks scale 2x cleanly */
+    g_assert_nonnull (theme1->btn_close->unpressed_mask);
+    g_assert_nonnull (theme2->btn_close->unpressed_mask);
+    g_assert_cmpint (theme2->btn_close->unpressed_mask->width, ==,
+                     theme1->btn_close->unpressed_mask->width * 2);
+    g_assert_cmpint (theme2->btn_close->unpressed_mask->height, ==,
+                     theme1->btn_close->unpressed_mask->height * 2);
+    g_assert_cmpint (theme2->menu_bullet_mask->width, ==,
+                     theme1->menu_bullet_mask->width * 2);
+    g_assert_cmpint (theme2->down_arrow_mask->width, ==,
+                     theme1->down_arrow_mask->width * 2);
+
+    /* Verify PNG mask scales 2x when loaded at 192 DPI */
+    g_autofree gchar *tmp_dir = g_dir_make_tmp ("obrender-hidpi-XXXXXX", nullptr);
+    g_assert_nonnull (tmp_dir);
+    g_autofree gchar *ob3_dir = g_build_filename (tmp_dir, "openbox-3", nullptr);
+    g_assert_cmpint (g_mkdir_with_parents (ob3_dir, 0700), ==, 0);
+    g_autofree gchar *themerc_path = g_build_filename (ob3_dir, "themerc", nullptr);
+    g_assert_true (g_file_set_contents (themerc_path, "border.width: 1\n", -1, nullptr));
+
+    g_autofree gchar *png_path = g_build_filename (ob3_dir, "close.png", nullptr);
+    cairo_surface_t *surf = cairo_image_surface_create (CAIRO_FORMAT_ARGB32, 8, 8);
+    cairo_t *cr = cairo_create (surf);
+    cairo_set_source_rgba (cr, 1.0, 1.0, 1.0, 1.0);
+    cairo_paint (cr);
+    cairo_destroy (cr);
+    g_assert_cmpint (cairo_surface_write_to_png (surf, png_path), ==,
+                     CAIRO_STATUS_SUCCESS);
+    cairo_surface_destroy (surf);
+
+    g_autofree gchar *svg_path = g_build_filename (ob3_dir, "max.svg", nullptr);
+    static const char svg_data[] =
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">"
+        "<rect x=\"1\" y=\"1\" width=\"8\" height=\"8\" fill=\"#000\"/>"
+        "</svg>\n";
+    g_assert_true (g_file_set_contents (svg_path, svg_data, -1, nullptr));
+
+    g_autoptr (RrTheme) custom1 = rr_theme_new (inst1, tmp_dir, false, font1,
+                                                font1, font1, font1, font1, font1);
+    g_autoptr (RrTheme) custom2 = rr_theme_new (inst2, tmp_dir, false, font2,
+                                                font2, font2, font2, font2, font2);
+    g_assert_nonnull (custom1);
+    g_assert_nonnull (custom2);
+    g_assert_cmpint (custom2->fbwidth, ==, 2);
+    g_assert_nonnull (custom2->btn_close->unpressed_mask);
+    g_assert_cmpint (custom2->btn_close->unpressed_mask->width, ==, 16);
+    g_assert_cmpint (custom2->btn_close->unpressed_mask->height, ==, 16);
+    g_assert_nonnull (custom1->btn_max->unpressed_mask);
+    g_assert_nonnull (custom2->btn_max->unpressed_mask);
+    g_assert_cmpint (custom2->btn_max->unpressed_mask->width, ==,
+                     custom1->btn_max->unpressed_mask->width * 2);
+    g_assert_cmpint (custom2->btn_max->unpressed_mask->height, ==,
+                     custom1->btn_max->unpressed_mask->height * 2);
+
+    g_unlink (svg_path);
+    g_unlink (png_path);
+    g_unlink (themerc_path);
+    g_rmdir (ob3_dir);
+    g_rmdir (tmp_dir);
+}
+
 int main (int argc, char **argv)
 {
     g_test_init (&argc, &argv, nullptr);
@@ -391,6 +489,8 @@ int main (int argc, char **argv)
     g_test_add_func ("/obrender/theme-load-all", test_theme_load_all);
     g_test_add_func ("/obrender/theme-wildcards-and-png-mask",
                      test_theme_wildcards_and_png_mask);
+    g_test_add_func ("/obrender/hidpi-theme-scaling",
+                     test_hidpi_theme_scaling);
 
     return g_test_run ();
 }

@@ -363,7 +363,7 @@ static void client_menu_place(ObMenuFrame *frame, gint *x, gint *y,
     }
 }
 
-void client_menu_startup(void)
+void client_menu_startup()
 {
     ObMenu *menu;
     ObMenuEntry *e;

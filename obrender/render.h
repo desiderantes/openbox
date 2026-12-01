@@ -276,6 +276,12 @@ struct _RrButton {
 [[nodiscard]] RR_API RrInstance* rr_instance_new (Display *display, gint screen);
 RR_API void        rr_instance_free (RrInstance *inst);
 
+RR_API gdouble     rr_instance_get_dpi     (const RrInstance *inst);
+RR_API gdouble     rr_instance_get_scale   (const RrInstance *inst);
+RR_API void        rr_instance_set_dpi     (RrInstance *inst, gdouble dpi);
+RR_API void        rr_instance_refresh_dpi (RrInstance *inst);
+RR_API gint        rr_instance_scale_px    (const RrInstance *inst, gint px);
+
 RR_API Display* rr_display      (const RrInstance *inst);
 RR_API gint     rr_screen       (const RrInstance *inst);
 RR_API Window   rr_root_window   (const RrInstance *inst);

@@ -1,4 +1,4 @@
-#include "obt/paths.h"
+#include "paths.h"
 
 #include <glib.h>
 #include <glib/gstdio.h>

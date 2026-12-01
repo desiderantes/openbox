@@ -393,12 +393,12 @@ void actions_run_acts(GSList *acts,
         event_update_user_time();
 }
 
-bool actions_interactive_act_running(void)
+bool actions_interactive_act_running()
 {
     return interactive_act != nullptr;
 }
 
-void actions_interactive_cancel_act(void)
+void actions_interactive_cancel_act()
 {
     if (interactive_act) {
         if (interactive_act->i_cancel)
@@ -425,7 +425,7 @@ static bool actions_interactive_begin_act(ObActionsAct *act, guint state)
         return false;
 }
 
-static void actions_interactive_end_act(void)
+static void actions_interactive_end_act()
 {
     if (interactive_act) {
         ObActionsAct *ia = interactive_act;

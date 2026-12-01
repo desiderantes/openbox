@@ -255,7 +255,7 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
     theme->osd_font_hilite = get_font(active_osd_font, &default_font, inst);
     theme->osd_font_unhilite = get_font(inactive_osd_font, &default_font,inst);
 
-    /* load direct dimensions */
+    /* load direct dimensions (then scale for HiDPI) */
     READ_INT("menu.overlap", menu_overlap, -100, 100, 0);
     READ_INT("menu.overlap.x", theme->menu_overlap_x, -100, 100, menu_overlap);
     READ_INT("menu.overlap.y", theme->menu_overlap_y, -100, 100, menu_overlap);
@@ -271,6 +271,21 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
     READ_INT("menu.separator.padding.height", theme->menu_sep_paddingy, 0, 100, 3);
     READ_INT("window.client.padding.width", theme->cbwidthx, 0, 100, theme->paddingx);
     READ_INT("window.client.padding.height", theme->cbwidthy, 0, 100, theme->cbwidthx);
+
+    theme->menu_overlap_x = rr_instance_scale_px(inst, theme->menu_overlap_x);
+    theme->menu_overlap_y = rr_instance_scale_px(inst, theme->menu_overlap_y);
+    theme->handle_height = rr_instance_scale_px(inst, theme->handle_height);
+    theme->paddingx = rr_instance_scale_px(inst, theme->paddingx);
+    theme->paddingy = rr_instance_scale_px(inst, theme->paddingy);
+    theme->fbwidth = rr_instance_scale_px(inst, theme->fbwidth);
+    theme->mbwidth = rr_instance_scale_px(inst, theme->mbwidth);
+    theme->obwidth = rr_instance_scale_px(inst, theme->obwidth);
+    theme->ubwidth = rr_instance_scale_px(inst, theme->ubwidth);
+    theme->menu_sep_width = rr_instance_scale_px(inst, theme->menu_sep_width);
+    theme->menu_sep_paddingx = rr_instance_scale_px(inst, theme->menu_sep_paddingx);
+    theme->menu_sep_paddingy = rr_instance_scale_px(inst, theme->menu_sep_paddingy);
+    theme->cbwidthx = rr_instance_scale_px(inst, theme->cbwidthx);
+    theme->cbwidthy = rr_instance_scale_px(inst, theme->cbwidthy);
 
     /* load colors */
     READ_COLOR_("window.active.border.color",
@@ -638,6 +653,7 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
                 i = parse_inline_number(p + strlen("shadowoffset="));
             else
                 i = 1;
+            i = rr_instance_scale_px(inst, i);
             theme->a_focused_label->texture[0].data.text.shadow_offset_x = i;
             theme->a_focused_label->texture[0].data.text.shadow_offset_y = i;
         }
@@ -673,6 +689,7 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
                 i = parse_inline_number(p + strlen("shadowoffset="));
             else
                 i = 1;
+            i = rr_instance_scale_px(inst, i);
             theme->osd_hilite_label->texture[0].data.text.shadow_offset_x = i;
             theme->osd_hilite_label->texture[0].data.text.shadow_offset_y = i;
         }
@@ -755,6 +772,7 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
                 i = parse_inline_number(p + strlen("shadowoffset="));
             else
                 i = 1;
+            i = rr_instance_scale_px(inst, i);
             theme->a_unfocused_label->texture[0].data.text.shadow_offset_x = i;
             theme->a_unfocused_label->texture[0].data.text.shadow_offset_y = i;
         }
@@ -792,6 +810,7 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
                 i = parse_inline_number(p + strlen("shadowoffset="));
             else
                 i = 1;
+            i = rr_instance_scale_px(inst, i);
             theme->osd_unhilite_label->texture[0].data.text.shadow_offset_x=i;
             theme->osd_unhilite_label->texture[0].data.text.shadow_offset_y=i;
         }
@@ -840,6 +859,7 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
                 i = parse_inline_number(p + strlen("shadowoffset="));
             else
                 i = 1;
+            i = rr_instance_scale_px(inst, i);
             theme->a_menu_text_title->texture[0].data.text.shadow_offset_x = i;
             theme->a_menu_text_title->texture[0].data.text.shadow_offset_y = i;
         }
@@ -892,6 +912,7 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
                 i = parse_inline_number(p + strlen("shadowoffset="));
             else
                 i = 1;
+            i = rr_instance_scale_px(inst, i);
             theme->a_menu_text_normal->
                 texture[0].data.text.shadow_offset_x = i;
             theme->a_menu_text_normal->
@@ -985,8 +1006,8 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
         theme->menu_title_height = theme->menu_title_label_height +
             theme->paddingy * 2;
     }
-    theme->button_size = theme->label_height - 2;
-    theme->grip_width = 25;
+    theme->button_size = MAX(1, theme->label_height - rr_instance_scale_px(inst, 2));
+    theme->grip_width = rr_instance_scale_px(inst, 25);
 
     rr_appearance_free(fbs.focused_disabled);
     rr_appearance_free(fbs.unfocused_disabled);
@@ -1463,7 +1484,21 @@ read_xbm_file (const gchar *filepath, gint *out_w, gint *out_h,
 static RrPixmapMask *
 read_pixbuf_mask (const RrInstance *inst, const gchar *filepath)
 {
-    g_autoptr (GdkPixbuf) pb = gdk_pixbuf_new_from_file (filepath, nullptr);
+    g_autoptr (GdkPixbuf) pb = nullptr;
+    gdouble scale = rr_instance_get_scale (inst);
+
+    if (scale > 1.0) {
+        gint nat_w = 0, nat_h = 0;
+        if (gdk_pixbuf_get_file_info (filepath, &nat_w, &nat_h) != nullptr &&
+            nat_w > 0 && nat_h > 0) {
+            pb = gdk_pixbuf_new_from_file_at_size (
+                filepath, rr_instance_scale_px (inst, nat_w),
+                rr_instance_scale_px (inst, nat_h), nullptr);
+        }
+    }
+    if (!pb) {
+        pb = gdk_pixbuf_new_from_file (filepath, nullptr);
+    }
     if (!pb) {
         return nullptr;
     }

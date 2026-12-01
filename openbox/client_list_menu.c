@@ -38,7 +38,7 @@ typedef struct
     guint desktop;
 } DesktopData;
 
-#define SEPARATOR -1
+#define SEPARATOR (-1)
 #define ADD_DESKTOP -2
 #define REMOVE_DESKTOP -3
 

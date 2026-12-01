@@ -18,7 +18,7 @@ static gpointer setup_addlast_func(xmlNodePtr node);
 static gpointer setup_removecurrent_func(xmlNodePtr node);
 static gpointer setup_removelast_func(xmlNodePtr node);
 
-void action_addremovedesktop_startup(void)
+void action_addremovedesktop_startup()
 {
     actions_register("AddDesktop", setup_add_func, free_func, run_func);
     actions_register("RemoveDesktop", setup_remove_func, free_func, run_func);

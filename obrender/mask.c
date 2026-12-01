@@ -54,7 +54,10 @@ rr_pixmap_mask_new (const RrInstance *inst,
         return nullptr;
     }
 
-    cairo_surface_t *surf = cairo_image_surface_create (CAIRO_FORMAT_A8, w, h);
+    gint sw = rr_instance_scale_px (inst, w);
+    gint sh = rr_instance_scale_px (inst, h);
+
+    cairo_surface_t *surf = cairo_image_surface_create (CAIRO_FORMAT_A8, sw, sh);
     if (cairo_surface_status (surf) != CAIRO_STATUS_SUCCESS) {
         cairo_surface_destroy (surf);
         return nullptr;
@@ -64,11 +67,13 @@ rr_pixmap_mask_new (const RrInstance *inst,
     guchar *dst = cairo_image_surface_get_data (surf);
     gint stride = cairo_image_surface_get_stride (surf);
 
-    for (gint row = 0; row < h; ++row) {
-        const guchar *src_row = (const guchar *)data + row * row_bytes;
+    for (gint row = 0; row < sh; ++row) {
+        gint src_y = (row * h) / sh;
+        const guchar *src_row = (const guchar *)data + src_y * row_bytes;
         guchar *dst_row = dst + row * stride;
-        for (gint col = 0; col < w; ++col) {
-            dst_row[col] = ((src_row[col / 8] >> (col % 8)) & 0x1) ? 0xff : 0x00;
+        for (gint col = 0; col < sw; ++col) {
+            gint src_x = (col * w) / sw;
+            dst_row[col] = ((src_row[src_x / 8] >> (src_x % 8)) & 0x1) ? 0xff : 0x00;
         }
     }
     cairo_surface_mark_dirty (surf);

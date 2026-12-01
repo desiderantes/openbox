@@ -3,7 +3,7 @@
 
 static bool run_func(ObActionsData *data, gpointer options);
 
-void action_close_startup(void)
+void action_close_startup()
 {
     actions_register("Close",
                      nullptr, nullptr,
