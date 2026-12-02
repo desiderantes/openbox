@@ -20,6 +20,8 @@
 #define __obt_display_h
 
 #include <X11/Xlib.h>
+#include <X11/Xlib-xcb.h>
+#include <xcb/xcb.h>
 #include <glib.h>
 #include "obt/version.h"
 
@@ -46,6 +48,7 @@ G_BEGIN_DECLS
 [[gnu::visibility("default")]] extern gint     obt_display_extension_sync_basep;
 
 [[gnu::visibility("default")]] extern Display* obt_display;
+[[gnu::visibility("default")]] extern xcb_connection_t* obt_xcb_conn;
 
 /*! Open the X display.  You should call g_set_prgname() before calling this
   function for X Input Methods to work correctly. */

@@ -27,6 +27,7 @@
 #include <unistd.h>
 
 Display* obt_display = nullptr;
+xcb_connection_t* obt_xcb_conn = nullptr;
 
 bool obt_display_error_occured = false;
 
@@ -53,6 +54,9 @@ bool obt_display_open(const char *display_name)
     if (d) {
         gint junk, major, minor;
         (void)junk, (void)major, (void)minor;
+
+        obt_xcb_conn = XGetXCBConnection(d);
+        g_assert(obt_xcb_conn != nullptr);
 
         if (fcntl(ConnectionNumber(d), F_SETFD, 1) == -1)
             g_message("Failed to set display as close-on-exec");
@@ -114,6 +118,7 @@ void obt_display_close()
     obt_keyboard_shutdown();
     if (obt_display) {
         obt_xqueue_destroy();
+        obt_xcb_conn = nullptr;
         XCloseDisplay(obt_display);
         obt_display = nullptr;
     }

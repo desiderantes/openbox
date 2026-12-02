@@ -21,15 +21,150 @@
 #include "obt/display.h"
 
 #include <X11/Xatom.h>
+#include <stdlib.h>
 #include <string.h>
 
 Atom prop_atoms[OBT_PROP_NUM_ATOMS];
 bool prop_started = false;
 
-#define CREATE_NAME(var, name) (prop_atoms[OBT_PROP_##var] = \
-                                XInternAtom((obt_display), (name), false))
-#define CREATE(var) CREATE_NAME(var, #var)
-#define CREATE_(var) CREATE_NAME(var, "_" #var)
+typedef struct {
+    ObtPropAtom id;
+    const char *name;
+} ObtAtomDef;
+
+#define ATOM_DEF_NAME(var, name) { OBT_PROP_##var, (name) }
+#define ATOM_DEF(var) ATOM_DEF_NAME(var, #var)
+#define ATOM_DEF_(var) ATOM_DEF_NAME(var, "_" #var)
+
+static const ObtAtomDef atom_defs[] = {
+    ATOM_DEF(CARDINAL),
+    ATOM_DEF(WINDOW),
+    ATOM_DEF(PIXMAP),
+    ATOM_DEF(ATOM),
+    ATOM_DEF(STRING),
+    ATOM_DEF(COMPOUND_TEXT),
+    ATOM_DEF(UTF8_STRING),
+
+    ATOM_DEF(MANAGER),
+
+    ATOM_DEF(WM_COLORMAP_WINDOWS),
+    ATOM_DEF(WM_PROTOCOLS),
+    ATOM_DEF(WM_STATE),
+    ATOM_DEF(WM_CHANGE_STATE),
+    ATOM_DEF(WM_DELETE_WINDOW),
+    ATOM_DEF(WM_TAKE_FOCUS),
+    ATOM_DEF(WM_NAME),
+    ATOM_DEF(WM_ICON_NAME),
+    ATOM_DEF(WM_CLASS),
+    ATOM_DEF(WM_WINDOW_ROLE),
+    ATOM_DEF(WM_CLIENT_MACHINE),
+    ATOM_DEF(WM_COMMAND),
+    ATOM_DEF(WM_CLIENT_LEADER),
+    ATOM_DEF(WM_TRANSIENT_FOR),
+    ATOM_DEF_(MOTIF_WM_HINTS),
+    ATOM_DEF_(MOTIF_WM_INFO),
+
+    ATOM_DEF(SM_CLIENT_ID),
+
+    ATOM_DEF_(NET_WM_FULL_PLACEMENT),
+
+    ATOM_DEF_(NET_SUPPORTED),
+    ATOM_DEF_(NET_CLIENT_LIST),
+    ATOM_DEF_(NET_CLIENT_LIST_STACKING),
+    ATOM_DEF_(NET_NUMBER_OF_DESKTOPS),
+    ATOM_DEF_(NET_DESKTOP_GEOMETRY),
+    ATOM_DEF_(NET_DESKTOP_VIEWPORT),
+    ATOM_DEF_(NET_CURRENT_DESKTOP),
+    ATOM_DEF_(NET_DESKTOP_NAMES),
+    ATOM_DEF_(NET_ACTIVE_WINDOW),
+    ATOM_DEF_(NET_WORKAREA),
+    ATOM_DEF_(NET_SUPPORTING_WM_CHECK),
+    ATOM_DEF_(NET_DESKTOP_LAYOUT),
+    ATOM_DEF_(NET_SHOWING_DESKTOP),
+
+    ATOM_DEF_(NET_CLOSE_WINDOW),
+    ATOM_DEF_(NET_WM_MOVERESIZE),
+    ATOM_DEF_(NET_MOVERESIZE_WINDOW),
+    ATOM_DEF_(NET_REQUEST_FRAME_EXTENTS),
+    ATOM_DEF_(NET_RESTACK_WINDOW),
+
+    ATOM_DEF_(NET_STARTUP_ID),
+
+    ATOM_DEF_(NET_WM_NAME),
+    ATOM_DEF_(NET_WM_VISIBLE_NAME),
+    ATOM_DEF_(NET_WM_ICON_NAME),
+    ATOM_DEF_(NET_WM_VISIBLE_ICON_NAME),
+    ATOM_DEF_(NET_WM_DESKTOP),
+    ATOM_DEF_(NET_WM_WINDOW_TYPE),
+    ATOM_DEF_(NET_WM_STATE),
+    ATOM_DEF_(NET_WM_STRUT),
+    ATOM_DEF_(NET_WM_STRUT_PARTIAL),
+    ATOM_DEF_(NET_WM_ICON),
+    ATOM_DEF_(NET_WM_ICON_GEOMETRY),
+    ATOM_DEF_(NET_WM_PID),
+    ATOM_DEF_(NET_WM_ALLOWED_ACTIONS),
+    ATOM_DEF_(NET_WM_WINDOW_OPACITY),
+    ATOM_DEF_(NET_WM_USER_TIME),
+    ATOM_DEF_(KDE_NET_WM_FRAME_STRUT),
+    ATOM_DEF_(NET_FRAME_EXTENTS),
+
+    ATOM_DEF_(NET_WM_PING),
+    ATOM_DEF_(NET_WM_SYNC_REQUEST),
+    ATOM_DEF_(NET_WM_SYNC_REQUEST_COUNTER),
+
+    ATOM_DEF_(NET_WM_WINDOW_TYPE_DESKTOP),
+    ATOM_DEF_(NET_WM_WINDOW_TYPE_DOCK),
+    ATOM_DEF_(NET_WM_WINDOW_TYPE_TOOLBAR),
+    ATOM_DEF_(NET_WM_WINDOW_TYPE_MENU),
+    ATOM_DEF_(NET_WM_WINDOW_TYPE_UTILITY),
+    ATOM_DEF_(NET_WM_WINDOW_TYPE_SPLASH),
+    ATOM_DEF_(NET_WM_WINDOW_TYPE_DIALOG),
+    ATOM_DEF_(NET_WM_WINDOW_TYPE_NORMAL),
+    ATOM_DEF_(NET_WM_WINDOW_TYPE_POPUP_MENU),
+
+    ATOM_DEF_(NET_WM_ACTION_MOVE),
+    ATOM_DEF_(NET_WM_ACTION_RESIZE),
+    ATOM_DEF_(NET_WM_ACTION_MINIMIZE),
+    ATOM_DEF_(NET_WM_ACTION_SHADE),
+    ATOM_DEF_(NET_WM_ACTION_MAXIMIZE_HORZ),
+    ATOM_DEF_(NET_WM_ACTION_MAXIMIZE_VERT),
+    ATOM_DEF_(NET_WM_ACTION_FULLSCREEN),
+    ATOM_DEF_(NET_WM_ACTION_CHANGE_DESKTOP),
+    ATOM_DEF_(NET_WM_ACTION_CLOSE),
+    ATOM_DEF_(NET_WM_ACTION_ABOVE),
+    ATOM_DEF_(NET_WM_ACTION_BELOW),
+
+    ATOM_DEF_(NET_WM_STATE_MODAL),
+    ATOM_DEF_(NET_WM_STATE_MAXIMIZED_VERT),
+    ATOM_DEF_(NET_WM_STATE_MAXIMIZED_HORZ),
+    ATOM_DEF_(NET_WM_STATE_SHADED),
+    ATOM_DEF_(NET_WM_STATE_SKIP_TASKBAR),
+    ATOM_DEF_(NET_WM_STATE_SKIP_PAGER),
+    ATOM_DEF_(NET_WM_STATE_HIDDEN),
+    ATOM_DEF_(NET_WM_STATE_FULLSCREEN),
+    ATOM_DEF_(NET_WM_STATE_ABOVE),
+    ATOM_DEF_(NET_WM_STATE_BELOW),
+    ATOM_DEF_(NET_WM_STATE_DEMANDS_ATTENTION),
+
+    ATOM_DEF_(KDE_WM_CHANGE_STATE),
+    ATOM_DEF_(KDE_NET_WM_WINDOW_TYPE_OVERRIDE),
+
+    ATOM_DEF_(OPENBOX_PID),
+    ATOM_DEF_(OB_THEME),
+    ATOM_DEF_(OB_CONFIG_FILE),
+    ATOM_DEF_(OB_WM_ACTION_UNDECORATE),
+    ATOM_DEF_(OB_WM_STATE_UNDECORATED),
+    ATOM_DEF_(OB_LAST_DESKTOP),
+    ATOM_DEF_(OB_CONTROL),
+    ATOM_DEF_(OB_VERSION),
+    ATOM_DEF_(OB_APP_ROLE),
+    ATOM_DEF_(OB_APP_TITLE),
+    ATOM_DEF_(OB_APP_NAME),
+    ATOM_DEF_(OB_APP_CLASS),
+    ATOM_DEF_(OB_APP_GROUP_NAME),
+    ATOM_DEF_(OB_APP_GROUP_CLASS),
+    ATOM_DEF_(OB_APP_TYPE),
+};
 
 void obt_prop_startup()
 {
@@ -37,93 +172,26 @@ void obt_prop_startup()
     prop_started = true;
 
     g_assert(obt_display);
+    g_assert(obt_xcb_conn);
 
-    CREATE(CARDINAL);
-    CREATE(WINDOW);
-    CREATE(PIXMAP);
-    CREATE(ATOM);
-    CREATE(STRING);
-    CREATE(COMPOUND_TEXT);
-    CREATE(UTF8_STRING);
+    /* Pipeline all atom interning requests in a single round-trip */
+    xcb_intern_atom_cookie_t cookies[G_N_ELEMENTS(atom_defs)];
+    for (gsize i = 0; i < G_N_ELEMENTS(atom_defs); ++i) {
+        cookies[i] = xcb_intern_atom(obt_xcb_conn, 0,
+                                     (uint16_t)strlen(atom_defs[i].name),
+                                     atom_defs[i].name);
+    }
 
-    CREATE(MANAGER);
-
-    CREATE(WM_COLORMAP_WINDOWS);
-    CREATE(WM_PROTOCOLS);
-    CREATE(WM_STATE);
-    CREATE(WM_CHANGE_STATE);
-    CREATE(WM_DELETE_WINDOW);
-    CREATE(WM_TAKE_FOCUS);
-    CREATE(WM_NAME);
-    CREATE(WM_ICON_NAME);
-    CREATE(WM_CLASS);
-    CREATE(WM_WINDOW_ROLE);
-    CREATE(WM_CLIENT_MACHINE);
-    CREATE(WM_COMMAND);
-    CREATE(WM_CLIENT_LEADER);
-    CREATE(WM_TRANSIENT_FOR);
-    CREATE_(MOTIF_WM_HINTS);
-    CREATE_(MOTIF_WM_INFO);
-
-    CREATE(SM_CLIENT_ID);
-
-    CREATE_(NET_WM_FULL_PLACEMENT);
-
-    CREATE_(NET_SUPPORTED);
-    CREATE_(NET_CLIENT_LIST);
-    CREATE_(NET_CLIENT_LIST_STACKING);
-    CREATE_(NET_NUMBER_OF_DESKTOPS);
-    CREATE_(NET_DESKTOP_GEOMETRY);
-    CREATE_(NET_DESKTOP_VIEWPORT);
-    CREATE_(NET_CURRENT_DESKTOP);
-    CREATE_(NET_DESKTOP_NAMES);
-    CREATE_(NET_ACTIVE_WINDOW);
-/*    CREATE_(NET_RESTACK_WINDOW);*/
-    CREATE_(NET_WORKAREA);
-    CREATE_(NET_SUPPORTING_WM_CHECK);
-    CREATE_(NET_DESKTOP_LAYOUT);
-    CREATE_(NET_SHOWING_DESKTOP);
-
-    CREATE_(NET_CLOSE_WINDOW);
-    CREATE_(NET_WM_MOVERESIZE);
-    CREATE_(NET_MOVERESIZE_WINDOW);
-    CREATE_(NET_REQUEST_FRAME_EXTENTS);
-    CREATE_(NET_RESTACK_WINDOW);
-
-    CREATE_(NET_STARTUP_ID);
-
-    CREATE_(NET_WM_NAME);
-    CREATE_(NET_WM_VISIBLE_NAME);
-    CREATE_(NET_WM_ICON_NAME);
-    CREATE_(NET_WM_VISIBLE_ICON_NAME);
-    CREATE_(NET_WM_DESKTOP);
-    CREATE_(NET_WM_WINDOW_TYPE);
-    CREATE_(NET_WM_STATE);
-    CREATE_(NET_WM_STRUT);
-    CREATE_(NET_WM_STRUT_PARTIAL);
-    CREATE_(NET_WM_ICON);
-    CREATE_(NET_WM_ICON_GEOMETRY);
-    CREATE_(NET_WM_PID);
-    CREATE_(NET_WM_ALLOWED_ACTIONS);
-    CREATE_(NET_WM_WINDOW_OPACITY);
-    CREATE_(NET_WM_USER_TIME);
-/*  CREATE_(NET_WM_USER_TIME_WINDOW); */
-    CREATE_(KDE_NET_WM_FRAME_STRUT);
-    CREATE_(NET_FRAME_EXTENTS);
-
-    CREATE_(NET_WM_PING);
-    CREATE_(NET_WM_SYNC_REQUEST);
-    CREATE_(NET_WM_SYNC_REQUEST_COUNTER);
-
-    CREATE_(NET_WM_WINDOW_TYPE_DESKTOP);
-    CREATE_(NET_WM_WINDOW_TYPE_DOCK);
-    CREATE_(NET_WM_WINDOW_TYPE_TOOLBAR);
-    CREATE_(NET_WM_WINDOW_TYPE_MENU);
-    CREATE_(NET_WM_WINDOW_TYPE_UTILITY);
-    CREATE_(NET_WM_WINDOW_TYPE_SPLASH);
-    CREATE_(NET_WM_WINDOW_TYPE_DIALOG);
-    CREATE_(NET_WM_WINDOW_TYPE_NORMAL);
-    CREATE_(NET_WM_WINDOW_TYPE_POPUP_MENU);
+    for (gsize i = 0; i < G_N_ELEMENTS(atom_defs); ++i) {
+        xcb_intern_atom_reply_t *reply =
+            xcb_intern_atom_reply(obt_xcb_conn, cookies[i], nullptr);
+        if (reply) {
+            prop_atoms[atom_defs[i].id] = reply->atom;
+            free(reply);
+        } else {
+            prop_atoms[atom_defs[i].id] = None;
+        }
+    }
 
     prop_atoms[OBT_PROP_NET_WM_MOVERESIZE_SIZE_TOPLEFT] = 0;
     prop_atoms[OBT_PROP_NET_WM_MOVERESIZE_SIZE_TOP] = 1;
@@ -138,31 +206,6 @@ void obt_prop_startup()
     prop_atoms[OBT_PROP_NET_WM_MOVERESIZE_MOVE_KEYBOARD] = 10;
     prop_atoms[OBT_PROP_NET_WM_MOVERESIZE_CANCEL] = 11;
 
-    CREATE_(NET_WM_ACTION_MOVE);
-    CREATE_(NET_WM_ACTION_RESIZE);
-    CREATE_(NET_WM_ACTION_MINIMIZE);
-    CREATE_(NET_WM_ACTION_SHADE);
-    CREATE_(NET_WM_ACTION_MAXIMIZE_HORZ);
-    CREATE_(NET_WM_ACTION_MAXIMIZE_VERT);
-    CREATE_(NET_WM_ACTION_FULLSCREEN);
-    CREATE_(NET_WM_ACTION_CHANGE_DESKTOP);
-    CREATE_(NET_WM_ACTION_CLOSE);
-    CREATE_(NET_WM_ACTION_ABOVE);
-    CREATE_(NET_WM_ACTION_BELOW);
-
-    CREATE_(NET_WM_STATE_MODAL);
-/*    CREATE_(NET_WM_STATE_STICKY);*/
-    CREATE_(NET_WM_STATE_MAXIMIZED_VERT);
-    CREATE_(NET_WM_STATE_MAXIMIZED_HORZ);
-    CREATE_(NET_WM_STATE_SHADED);
-    CREATE_(NET_WM_STATE_SKIP_TASKBAR);
-    CREATE_(NET_WM_STATE_SKIP_PAGER);
-    CREATE_(NET_WM_STATE_HIDDEN);
-    CREATE_(NET_WM_STATE_FULLSCREEN);
-    CREATE_(NET_WM_STATE_ABOVE);
-    CREATE_(NET_WM_STATE_BELOW);
-    CREATE_(NET_WM_STATE_DEMANDS_ATTENTION);
-
     prop_atoms[OBT_PROP_NET_WM_STATE_ADD] = 1;
     prop_atoms[OBT_PROP_NET_WM_STATE_REMOVE] = 0;
     prop_atoms[OBT_PROP_NET_WM_STATE_TOGGLE] = 2;
@@ -173,30 +216,6 @@ void obt_prop_startup()
     prop_atoms[OBT_PROP_NET_WM_TOPRIGHT] = 1;
     prop_atoms[OBT_PROP_NET_WM_BOTTOMRIGHT] = 2;
     prop_atoms[OBT_PROP_NET_WM_BOTTOMLEFT] = 3;
-
-    CREATE_(KDE_WM_CHANGE_STATE);
-    CREATE_(KDE_NET_WM_WINDOW_TYPE_OVERRIDE);
-
-/*
-    CREATE_NAME(ROOTPMAPId, "_XROOTPMAP_ID");
-    CREATE_NAME(ESETROOTId, "ESETROOT_PMAP_ID");
-*/
-
-    CREATE_(OPENBOX_PID);
-    CREATE_(OB_THEME);
-    CREATE_(OB_CONFIG_FILE);
-    CREATE_(OB_WM_ACTION_UNDECORATE);
-    CREATE_(OB_WM_STATE_UNDECORATED);
-    CREATE_(OB_LAST_DESKTOP);
-    CREATE_(OB_CONTROL);
-    CREATE_(OB_VERSION);
-    CREATE_(OB_APP_ROLE);
-    CREATE_(OB_APP_TITLE);
-    CREATE_(OB_APP_NAME);
-    CREATE_(OB_APP_CLASS);
-    CREATE_(OB_APP_GROUP_NAME);
-    CREATE_(OB_APP_GROUP_CLASS);
-    CREATE_(OB_APP_TYPE);
 }
 
 Atom obt_prop_atom(ObtPropAtom a)
@@ -210,36 +229,30 @@ static bool get_prealloc(Window win, Atom prop, Atom type, gint size,
                              guchar *data, gulong num)
 {
     bool ret = false;
-    gint res;
-    guchar *xdata = nullptr;
-    Atom ret_type;
-    gint ret_size;
-    gulong ret_items, bytes_left;
-    glong num32 = 32 / size * num; /* num in 32-bit elements */
+    uint32_t num32 = (uint32_t)((32 / size) * num); /* num in 32-bit elements */
+    xcb_generic_error_t *err = nullptr;
+    xcb_get_property_cookie_t cookie =
+        xcb_get_property(obt_xcb_conn, 0, (xcb_window_t)win, (xcb_atom_t)prop,
+                         (xcb_atom_t)type, 0, num32);
+    xcb_get_property_reply_t *reply =
+        xcb_get_property_reply(obt_xcb_conn, cookie, &err);
 
-    res = XGetWindowProperty(obt_display, win, prop, 0l, num32,
-                             false, type, &ret_type, &ret_size,
-                             &ret_items, &bytes_left, &xdata);
-    if (res == Success && ret_items && xdata) {
-        if (ret_size == size && ret_items >= num) {
-            guint i;
-            for (i = 0; i < num; ++i)
-                switch (size) {
-                case 8:
-                    data[i] = xdata[i];
-                    break;
-                case 16:
-                    ((guint16*)data)[i] = ((gushort*)xdata)[i];
-                    break;
-                case 32:
-                    ((guint32*)data)[i] = ((gulong*)xdata)[i];
-                    break;
-                default:
-                    g_assert_not_reached(); /* unhandled size */
-                }
+    if (err) {
+        free(err);
+        free(reply);
+        return false;
+    }
+
+    if (reply) {
+        gsize elem_bytes = (gsize)(size / 8);
+        gsize len = (gsize)xcb_get_property_value_length(reply);
+        gsize ret_items = elem_bytes ? (len / elem_bytes) : 0;
+
+        if (reply->format == size && ret_items >= num) {
+            memcpy(data, xcb_get_property_value(reply), num * elem_bytes);
             ret = true;
         }
-        XFree(xdata);
+        free(reply);
     }
     return ret;
 }
@@ -248,38 +261,31 @@ static bool get_all(Window win, Atom prop, Atom type, gint size,
                         guchar **data, guint *num)
 {
     bool ret = false;
-    gint res;
-    guchar *xdata = nullptr;
-    Atom ret_type;
-    gint ret_size;
-    gulong ret_items, bytes_left;
+    xcb_generic_error_t *err = nullptr;
+    xcb_get_property_cookie_t cookie =
+        xcb_get_property(obt_xcb_conn, 0, (xcb_window_t)win, (xcb_atom_t)prop,
+                         (xcb_atom_t)type, 0, UINT32_MAX);
+    xcb_get_property_reply_t *reply =
+        xcb_get_property_reply(obt_xcb_conn, cookie, &err);
 
-    res = XGetWindowProperty(obt_display, win, prop, 0l, G_MAXLONG,
-                             false, type, &ret_type, &ret_size,
-                             &ret_items, &bytes_left, &xdata);
-    if (res == Success) {
-        if (ret_size == size && ret_items > 0) {
-            guint i;
+    if (err) {
+        free(err);
+        free(reply);
+        return false;
+    }
 
-            *data = g_malloc(ret_items * (size / 8));
-            for (i = 0; i < ret_items; ++i)
-                switch (size) {
-                case 8:
-                    (*data)[i] = xdata[i];
-                    break;
-                case 16:
-                    ((guint16*)*data)[i] = ((gushort*)xdata)[i];
-                    break;
-                case 32:
-                    ((guint32*)*data)[i] = ((gulong*)xdata)[i];
-                    break;
-                default:
-                    g_assert_not_reached(); /* unhandled size */
-                }
-            *num = ret_items;
+    if (reply) {
+        gsize elem_bytes = (gsize)(size / 8);
+        gsize len = (gsize)xcb_get_property_value_length(reply);
+        gsize ret_items = elem_bytes ? (len / elem_bytes) : 0;
+
+        if (reply->format == size && ret_items > 0) {
+            *data = g_malloc(ret_items * elem_bytes);
+            memcpy(*data, xcb_get_property_value(reply), ret_items * elem_bytes);
+            *num = (guint)ret_items;
             ret = true;
         }
-        XFree(xdata);
+        free(reply);
     }
     return ret;
 }
@@ -481,7 +487,7 @@ bool obt_prop_get_array32(Window win, Atom prop, Atom type, guint32 **ret,
 bool obt_prop_get_text(Window win, Atom prop, ObtPropTextType type,
                            gchar **ret_string)
 {
-    XTextProperty tprop;
+    XTextProperty tprop = {};
     gchar *str;
     bool ret = false;
 
@@ -501,7 +507,7 @@ bool obt_prop_get_array_text(Window win, Atom prop,
                                  ObtPropTextType type,
                                  gchar ***ret_strings)
 {
-    XTextProperty tprop;
+    XTextProperty tprop = {};
     gchar **strs;
     bool ret = false;
 
@@ -519,21 +525,35 @@ bool obt_prop_get_array_text(Window win, Atom prop,
 
 void obt_prop_set32(Window win, Atom prop, Atom type, gulong val)
 {
-    XChangeProperty(obt_display, win, prop, type, 32, PropModeReplace,
-                    (guchar*)&val, 1);
+    uint32_t v = (uint32_t)val;
+    xcb_change_property(obt_xcb_conn, XCB_PROP_MODE_REPLACE,
+                        (xcb_window_t)win, (xcb_atom_t)prop,
+                        (xcb_atom_t)type, 32, 1, &v);
 }
 
 void obt_prop_set_array32(Window win, Atom prop, Atom type, gulong *val,
                       guint num)
 {
-    XChangeProperty(obt_display, win, prop, type, 32, PropModeReplace,
-                    (guchar*)val, num);
+    uint32_t stack_buf[64];
+    g_autofree uint32_t *heap_buf = nullptr;
+    uint32_t *buf = stack_buf;
+
+    if (num > G_N_ELEMENTS(stack_buf))
+        buf = heap_buf = g_new(uint32_t, num);
+    for (guint i = 0; i < num; ++i)
+        buf[i] = (uint32_t)val[i];
+
+    xcb_change_property(obt_xcb_conn, XCB_PROP_MODE_REPLACE,
+                        (xcb_window_t)win, (xcb_atom_t)prop,
+                        (xcb_atom_t)type, 32, num, buf);
 }
 
 void obt_prop_set_text(Window win, Atom prop, const gchar *val)
 {
-    XChangeProperty(obt_display, win, prop, OBT_PROP_ATOM(UTF8_STRING), 8,
-                    PropModeReplace, (const guchar*)val, strlen(val));
+    xcb_change_property(obt_xcb_conn, XCB_PROP_MODE_REPLACE,
+                        (xcb_window_t)win, (xcb_atom_t)prop,
+                        (xcb_atom_t)OBT_PROP_ATOM(UTF8_STRING), 8,
+                        (uint32_t)strlen(val), val);
 }
 
 void obt_prop_set_array_text(Window win, Atom prop, const gchar *const *strs)
@@ -545,13 +565,15 @@ void obt_prop_set_array_text(Window win, Atom prop, const gchar *const *strs)
         str = g_string_append(str, *s);
         str = g_string_append_c(str, '\0');
     }
-    XChangeProperty(obt_display, win, prop, OBT_PROP_ATOM(UTF8_STRING), 8,
-                    PropModeReplace, (guchar*)str->str, str->len);
+    xcb_change_property(obt_xcb_conn, XCB_PROP_MODE_REPLACE,
+                        (xcb_window_t)win, (xcb_atom_t)prop,
+                        (xcb_atom_t)OBT_PROP_ATOM(UTF8_STRING), 8,
+                        (uint32_t)str->len, str->str);
 }
 
 void obt_prop_erase(Window win, Atom prop)
 {
-    XDeleteProperty(obt_display, win, prop);
+    xcb_delete_property(obt_xcb_conn, (xcb_window_t)win, (xcb_atom_t)prop);
 }
 
 void obt_prop_message(gint screen, Window about, Atom messagetype,
