@@ -85,15 +85,10 @@ openbox_deps = [
     pangocairo_dep,
     xml_dep,
     x11_dep,
+    xext_dep,
     xi_dep,
     xrandr_dep,
 ]
-if use_xshape
-    openbox_deps += xshape_dep
-endif
-if use_xsync
-    openbox_deps += xsync_dep
-endif
 if xcursor_dep.found()
     openbox_deps += xcursor_dep
 endif

@@ -113,6 +113,7 @@ cairo_dep = dependency('cairo', version: '>= 1.18.0')
 gdk_pixbuf_dep = dependency('gdk-pixbuf-2.0', version: '>= 2.44.0')
 xml_dep = dependency('libxml-2.0', version: '>= 2.12.0')
 x11_dep = dependency('x11', version: '>= 1.8.0')
+xext_dep = dependency('xext', version: '>= 1.3.0')
 xi_dep = dependency('xi', version: '>= 1.7.0')
 xrandr_dep = dependency('xrandr', version: '>= 1.5.0')
 xau_dep = dependency('xau', version: '>= 1.0.11')
@@ -160,52 +161,18 @@ if not (
     error('XInput2 support is required, but X11/extensions/XInput2.h or XIQueryVersion() was not found')
 endif
 
-xshape_opt = get_option('xshape')
-xshape_dep = dependency('xext', version: '>= 1.3.0', required: xshape_opt)
-use_xshape = false
-if xshape_dep.found()
-    use_xshape = (
-        cc.has_header(
-        'X11/extensions/shape.h',
-            dependencies: [x11_dep, xshape_dep],
-            )
-        and cc.has_function(
-        'XShapeCombineShape',
-            dependencies: [x11_dep, xshape_dep],
-            )
-    )
-    if xshape_opt.enabled() and not use_xshape
-        error(
-            'XShape support requested, but X11/extensions/shape.h or XShapeCombineShape() was not found',
-        )
-    endif
-endif
-if use_xshape
-    add_project_arguments('-DSHAPE=1', language: 'c')
+if not (
+    cc.has_header('X11/extensions/shape.h', dependencies: [x11_dep, xext_dep])
+    and cc.has_function('XShapeCombineShape', dependencies: [x11_dep, xext_dep])
+)
+    error('XShape support is required, but X11/extensions/shape.h or XShapeCombineShape() was not found')
 endif
 
-xsync_opt = get_option('xsync')
-xsync_dep = dependency('xext', version: '>= 1.3.0', required: xsync_opt)
-use_xsync = false
-if xsync_dep.found()
-    use_xsync = (
-        cc.has_header(
-        'X11/extensions/sync.h',
-            dependencies: [x11_dep, xsync_dep],
-            )
-        and cc.has_function(
-        'XSyncInitialize',
-            dependencies: [x11_dep, xsync_dep],
-            )
-    )
-    if xsync_opt.enabled() and not use_xsync
-        error(
-            'XSync support requested, but X11/extensions/sync.h or XSyncInitialize() was not found',
-        )
-    endif
-endif
-if use_xsync
-    add_project_arguments('-DSYNC=1', language: 'c')
+if not (
+    cc.has_header('X11/extensions/sync.h', dependencies: [x11_dep, xext_dep])
+    and cc.has_function('XSyncInitialize', dependencies: [x11_dep, xext_dep])
+)
+    error('XSync support is required, but X11/extensions/sync.h or XSyncInitialize() was not found')
 endif
 
 nls_opt = get_option('nls')
@@ -276,8 +243,6 @@ summary(
         'Startup Notification': libsn_dep.found(),
         'X Cursor': xcursor_dep.found(),
         'Session Management': use_sm,
-        'XShape': use_xshape,
-        'XSync': use_xsync,
         'NLS (gettext)': use_nls,
         'Optional tests': get_option('tests'),
     },

@@ -308,10 +308,8 @@ bool screen_annex()
     supported[i++] = OBT_PROP_ATOM(NET_REQUEST_FRAME_EXTENTS);
     supported[i++] = OBT_PROP_ATOM(NET_RESTACK_WINDOW);
     supported[i++] = OBT_PROP_ATOM(NET_STARTUP_ID);
-#ifdef SYNC
     supported[i++] = OBT_PROP_ATOM(NET_WM_SYNC_REQUEST);
     supported[i++] = OBT_PROP_ATOM(NET_WM_SYNC_REQUEST_COUNTER);
-#endif
     supported[i++] = OBT_PROP_ATOM(NET_WM_PID);
     supported[i++] = OBT_PROP_ATOM(NET_WM_PING);
 

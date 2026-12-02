@@ -20,10 +20,7 @@
 #define __moveresize_h
 
 #include <glib.h>
-
-#ifdef SYNC
 #include <X11/extensions/sync.h>
-#endif
 
 struct _ObClient;
 
@@ -35,9 +32,7 @@ typedef enum {
 
 extern bool moveresize_in_progress;
 extern struct _ObClient *moveresize_client;
-#ifdef SYNC
 extern XSyncAlarm moveresize_alarm;
-#endif
 
 void moveresize_startup(bool reconfig);
 void moveresize_shutdown(bool reconfig);

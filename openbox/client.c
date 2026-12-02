@@ -1262,9 +1262,7 @@ static void client_get_all(ObClient *self, bool real)
             self->desktop = DESKTOP_ALL;
     }
 
-#ifdef SYNC
     client_update_sync_request_counter(self);
-#endif
 
     client_get_colormap(self);
     client_update_strut(self);
@@ -1390,7 +1388,6 @@ static void client_get_shaped(ObClient *self)
 {
     self->shaped = false;
     self->shaped_input = false;
-#ifdef SHAPE
     if (obt_display_extension_shape) {
         gint foo;
         guint ufoo;
@@ -1420,7 +1417,6 @@ static void client_get_shaped(ObClient *self)
         }
 #endif
     }
-#endif
 }
 
 void client_update_transient_for(ObClient *self)
@@ -1683,19 +1679,16 @@ void client_update_protocols(ObClient *self)
                 /* if this protocol is requested, then the window will allow
                    pings to determine if it is still alive */
                 self->ping = true;
-#ifdef SYNC
             else if (proto[i] == OBT_PROP_ATOM(NET_WM_SYNC_REQUEST))
                 /* if this protocol is requested, then resizing the
                    window will be synchronized between the frame and the
                    client */
                 self->sync_request = true;
-#endif
         }
         g_free(proto);
     }
 }
 
-#ifdef SYNC
 void client_update_sync_request_counter(ObClient *self)
 {
     guint32 i;
@@ -1712,7 +1705,6 @@ void client_update_sync_request_counter(ObClient *self)
     } else
         self->sync_counter = None;
 }
-#endif
 
 static void client_get_colormap(ObClient *self)
 {

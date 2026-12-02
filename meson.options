@@ -17,18 +17,6 @@ option(
     description: 'Enable X11 Session Management (libSM/libICE) support',
 )
 option(
-    'xshape',
-    type: 'feature',
-    value: 'auto',
-    description: 'Enable XShape extension support',
-)
-option(
-    'xsync',
-    type: 'feature',
-    value: 'auto',
-    description: 'Enable XSync extension support',
-)
-option(
     'nls',
     type: 'feature',
     value: 'auto',

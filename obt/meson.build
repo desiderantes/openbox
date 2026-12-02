@@ -42,17 +42,12 @@ obt_sources = files(
 
 obt_deps = [
     x11_dep,
+    xext_dep,
     xi_dep,
     xrandr_dep,
     glib_dep,
     xml_dep,
 ]
-if use_xshape
-    obt_deps += xshape_dep
-endif
-if use_xsync
-    obt_deps += xsync_dep
-endif
 
 libobt = library(
     'obt',
@@ -75,7 +70,7 @@ libobt = library(
 obt_dep = declare_dependency(
     link_with: libobt,
     include_directories: root_inc,
-    dependencies: [glib_dep, xml_dep, x11_dep, xi_dep, xrandr_dep],
+    dependencies: [glib_dep, xml_dep, x11_dep, xext_dep, xi_dep, xrandr_dep],
 )
 meson.override_dependency(f'obt-@obt_version@', obt_dep)
 
@@ -86,7 +81,7 @@ pkg.generate(
     description: 'Openbox Toolkit Library',
     version: obt_version,
     subdirs: 'openbox' / obt_version,
-    requires: [glib_dep, xml_dep, x11_dep, xi_dep, xrandr_dep],
+    requires: [glib_dep, xml_dep, x11_dep, xext_dep, xi_dep, xrandr_dep],
 )
 
 obt_tests = [

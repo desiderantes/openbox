@@ -26,13 +26,9 @@
 #include <X11/Xutil.h> /* shape.h uses Region which is in here */
 #include <X11/XKBlib.h>
 #include <X11/extensions/XInput2.h>
-#ifdef    SHAPE
 #include <X11/extensions/shape.h>
-#endif
 #include <X11/extensions/Xrandr.h>
-#ifdef    SYNC
 #include <X11/extensions/sync.h>
-#endif
 
 G_BEGIN_DECLS
 

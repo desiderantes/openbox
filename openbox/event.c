@@ -211,14 +211,11 @@ static Window event_get_window(XEvent *e)
             default:
                 window = None;
             }
-        } else
-#ifdef SYNC
-        if (obt_display_extension_sync &&
-            e->type == obt_display_extension_sync_basep + XSyncAlarmNotify)
+        } else if (obt_display_extension_sync &&
+                   e->type == obt_display_extension_sync_basep + XSyncAlarmNotify)
         {
             window = None;
         } else
-#endif
             window = e->xany.window;
     }
     return window;
@@ -251,13 +248,11 @@ static inline Time event_get_timestamp(const XEvent *e)
         t = e->xcrossing.time;
         break;
     default:
-#ifdef SYNC
         if (obt_display_extension_sync &&
             e->type == obt_display_extension_sync_basep + XSyncAlarmNotify)
         {
             t = ((const XSyncAlarmNotifyEvent*)e)->time;
         }
-#endif
         /* if more event types are anticipated, get their timestamp
            explicitly */
         break;
@@ -800,7 +795,6 @@ static void event_process(const XEvent *ec, gpointer data)
                          e->xconfigurerequest.value_mask, &xwc);
         obt_display_ignore_errors(false);
     }
-#ifdef SYNC
     else if (obt_display_extension_sync &&
              e->type == obt_display_extension_sync_basep + XSyncAlarmNotify)
     {
@@ -808,7 +802,6 @@ static void event_process(const XEvent *ec, gpointer data)
         if (se->alarm == moveresize_alarm && moveresize_in_progress)
             moveresize_event(e);
     }
-#endif
 
     if (e->type == ButtonPress || e->type == ButtonRelease) {
         ObWindow *w;
@@ -1822,7 +1815,6 @@ static void event_handle_client(ObClient *client, XEvent *e)
         else if (msgtype == OBT_PROP_ATOM(NET_WM_WINDOW_OPACITY)) {
             client_update_opacity(client);
         }
-#ifdef SYNC
         else if (msgtype == OBT_PROP_ATOM(NET_WM_SYNC_REQUEST_COUNTER)) {
             /* if they are resizing right now this would cause weird behaviour.
                if one day a user reports clients stop resizing, then handle
@@ -1832,14 +1824,11 @@ static void event_handle_client(ObClient *client, XEvent *e)
                 moveresize_end(false);
             client_update_sync_request_counter(client);
         }
-#endif
         break;
     case ColormapNotify:
         client_update_colormap(client, e->xcolormap.colormap);
         break;
     default:
-        ;
-#ifdef SHAPE
         {
             int kind;
             if (obt_display_extension_shape &&
@@ -1863,7 +1852,6 @@ static void event_handle_client(ObClient *client, XEvent *e)
                 frame_adjust_shape_kind(client->frame, kind);
             }
         }
-#endif
     }
 }
 

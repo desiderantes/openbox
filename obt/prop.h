@@ -156,10 +156,8 @@ typedef enum {
 
     /* application protocols */
     OBT_PROP_NET_WM_PING,
-#ifdef SYNC
     OBT_PROP_NET_WM_SYNC_REQUEST,
     OBT_PROP_NET_WM_SYNC_REQUEST_COUNTER,
-#endif
 
     OBT_PROP_NET_WM_WINDOW_TYPE_DESKTOP,
     OBT_PROP_NET_WM_WINDOW_TYPE_DOCK,

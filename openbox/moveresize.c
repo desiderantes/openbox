@@ -46,9 +46,7 @@
 
 bool moveresize_in_progress = false;
 ObClient *moveresize_client = nullptr;
-#ifdef SYNC
 XSyncAlarm moveresize_alarm = None;
-#endif
 
 static bool moving = false; /* TRUE - moving, FALSE - resizing */
 
@@ -65,9 +63,7 @@ static bool edge_warp_odd = false;
 static guint edge_warp_timer = 0;
 static ObDirection key_resize_edge = -1;
 static guint waiting_for_sync;
-#ifdef SYNC
 static guint sync_timer = 0;
-#endif
 
 static ObPopup *popup = nullptr;
 
@@ -75,9 +71,7 @@ static void do_move(bool keyboard, gint keydist);
 static void do_resize();
 static void do_edge_warp(gint x, gint y);
 static void cancel_edge_warp();
-#ifdef SYNC
 static gboolean sync_timeout_func(gpointer data);
-#endif
 
 static void client_dest(ObClient *client, gpointer data)
 {
@@ -268,7 +262,6 @@ void moveresize_start(ObClient *c, gint x, gint y, guint b, guint32 cnr)
     moveresize_in_progress = true;
     waiting_for_sync = 0;
 
-#ifdef SYNC
     if (config_resize_redraw && !moving && obt_display_extension_sync &&
         moveresize_client->sync_request && moveresize_client->sync_counter &&
         !moveresize_client->not_responding)
@@ -306,7 +299,6 @@ void moveresize_start(ObClient *c, gint x, gint y, guint b, guint32 cnr)
                                             XSyncCAEvents,
                                             &aa);
     }
-#endif
 }
 
 void moveresize_end(bool cancel)
@@ -318,7 +310,6 @@ void moveresize_end(bool cancel)
     popup->client = nullptr;
 
     if (!moving) {
-#ifdef SYNC
         /* turn off the alarm */
         if (moveresize_alarm != None) {
             XSyncDestroyAlarm(obt_display, moveresize_alarm);
@@ -326,7 +317,6 @@ void moveresize_end(bool cancel)
         }
 
         g_clear_handle_id(&sync_timer, g_source_remove);
-#endif
     }
 
     /* don't use client_move() here, use the same width/height as
@@ -408,7 +398,6 @@ static void do_resize()
            that many times already, so forget about waiting more */
         (waiting_for_sync == 0 || waiting_for_sync > SYNC_TIMEOUTS))
     {
-#ifdef SYNC
         if (config_resize_redraw && obt_display_extension_sync &&
             /* don't send another sync when one is pending */
             waiting_for_sync == 0 &&
@@ -442,7 +431,6 @@ static void do_resize()
             g_clear_handle_id(&sync_timer, g_source_remove);
             sync_timer = g_timeout_add(2000, sync_timeout_func, nullptr);
         }
-#endif
 
         /* force a ConfigureNotify, it is part of the spec for SYNC resizing
            and MUST follow the sync counter notification */
@@ -459,7 +447,6 @@ static void do_resize()
         popup_coords(moveresize_client, "%d x %d", lw, lh);
 }
 
-#ifdef SYNC
 static gboolean sync_timeout_func(gpointer data)
 {
     ++waiting_for_sync; /* we timed out waiting for our sync... */
@@ -472,7 +459,6 @@ static gboolean sync_timeout_func(gpointer data)
     else
         return true; /* keep waiting */
 }
-#endif
 
 static void calc_resize(bool keyboard, gint keydist, gint *dw, gint *dh,
                         ObDirection dir)
@@ -1098,14 +1084,12 @@ bool moveresize_event(XEvent *e)
             }
         }
     }
-#ifdef SYNC
     else if (e->type == obt_display_extension_sync_basep + XSyncAlarmNotify)
     {
         waiting_for_sync = 0; /* we got our sync... */
         do_resize(); /* ...so try resize if there is more change pending */
         used = true;
     }
-#endif
 
     if (used && moveresize_client == focus_client)
         event_update_user_time();

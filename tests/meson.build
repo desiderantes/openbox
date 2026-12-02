@@ -52,14 +52,12 @@ foreach name : manual_tests
     )
 endforeach
 
-if use_xshape
-    executable(
-        'shape',
-        files('shape.c'),
-        dependencies: [glib_dep, x11_dep, xshape_dep],
-        install: false,
-    )
-endif
+executable(
+    'shape',
+    files('shape.c'),
+    dependencies: [glib_dep, x11_dep, xext_dep],
+    install: false,
+)
 
 xtst_dep = dependency('xtst', required: false)
 if xtst_dep.found()

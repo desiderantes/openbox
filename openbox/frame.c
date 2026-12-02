@@ -273,7 +273,6 @@ void frame_adjust_theme(ObFrame *self)
     set_theme_statics(self);
 }
 
-#ifdef SHAPE
 void frame_adjust_shape_kind(ObFrame *self, int kind)
 {
     gint num;
@@ -324,15 +323,12 @@ void frame_adjust_shape_kind(ObFrame *self, int kind)
                                 ShapeUnion, Unsorted);
     }
 }
-#endif
 
 void frame_adjust_shape(ObFrame *self)
 {
-#ifdef SHAPE
-  frame_adjust_shape_kind(self, ShapeBounding);
+    frame_adjust_shape_kind(self, ShapeBounding);
 #ifdef ShapeInput
-  frame_adjust_shape_kind(self, ShapeInput);
-#endif
+    frame_adjust_shape_kind(self, ShapeInput);
 #endif
 }
 
