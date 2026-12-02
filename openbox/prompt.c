@@ -18,6 +18,7 @@
 
 #include "prompt.h"
 #include "openbox.h"
+#include "grab.h"
 #include "screen.h"
 #include "client.h"
 #include "group.h"
@@ -171,6 +172,9 @@ ObPrompt* prompt_new(const gchar *msg, const gchar *title,
         /* listen for button presses on the buttons */
         XSelectInput(obt_display, self->button[i].window,
                      ButtonPressMask | ButtonReleaseMask | ButtonMotionMask);
+        grab_xi_select_pointer_mask(self->button[i].window,
+                                    ButtonPressMask | ButtonReleaseMask |
+                                    ButtonMotionMask);
     }
 
     prompt_list = g_list_prepend(prompt_list, self);

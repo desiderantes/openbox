@@ -88,6 +88,9 @@ typedef bool (*ObtXQueueMatchFunc)(XEvent *e, gpointer data);
 [[gnu::visibility("default")]] bool obt_xqueue_remove_local(XEvent *event_return,
                                          ObtXQueueMatchFunc match, gpointer data);
 
+/*! Free any cookie data associated with a GenericEvent removed from the queue. */
+[[gnu::visibility("default")]] void obt_xqueue_free_event(XEvent *e);
+
 typedef void (*ObtXQueueFunc)(const XEvent *ev, gpointer data);
 
 /*! Begin listening for X events in the default GMainContext, and feed them

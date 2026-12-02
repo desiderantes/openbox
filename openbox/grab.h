@@ -55,4 +55,8 @@ void ungrab_all_keys(Window win);
 void grab_key_passive_count(int change);
 void ungrab_passive_key(void);
 
+void grab_set_pointer_device(gint deviceid);
+gint grab_pointer_device(void);
+void grab_xi_select_pointer_mask(Window win, glong core_mask);
+
 #endif

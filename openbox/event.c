@@ -297,20 +297,44 @@ static void event_hack_mods(XEvent *e)
     }
 }
 
+static bool event_match_motion_window(XEvent *e, gpointer data)
+{
+    Window win = *(Window *)data;
+    if (e->type == MotionNotify)
+        return e->xmotion.window == win;
+    if (obt_display_extension_xi &&
+        e->type == GenericEvent &&
+        e->xcookie.extension == obt_display_extension_xi_opcode &&
+        e->xcookie.evtype == XI_Motion &&
+        e->xcookie.data)
+    {
+        const XIDeviceEvent *dev = e->xcookie.data;
+        return dev->event == win;
+    }
+    return false;
+}
+
 static void event_compress_motion(XEvent *e)
 {
     if (e->type != MotionNotify) return;
 
     XEvent ce;
-    ObtXQueueWindowType wt;
+    Window win = e->xmotion.window;
 
-    wt.window = e->xmotion.window;
-    wt.type = MotionNotify;
-    while (obt_xqueue_remove_local(&ce, obt_xqueue_match_window_type, &wt)) {
-        e->xmotion.x = ce.xmotion.x;
-        e->xmotion.y = ce.xmotion.y;
-        e->xmotion.x_root = ce.xmotion.x_root;
-        e->xmotion.y_root = ce.xmotion.y_root;
+    while (obt_xqueue_remove_local(&ce, event_match_motion_window, &win)) {
+        if (ce.type == MotionNotify) {
+            e->xmotion.x = ce.xmotion.x;
+            e->xmotion.y = ce.xmotion.y;
+            e->xmotion.x_root = ce.xmotion.x_root;
+            e->xmotion.y_root = ce.xmotion.y_root;
+        } else if (ce.type == GenericEvent && ce.xcookie.data) {
+            const XIDeviceEvent *dev = ce.xcookie.data;
+            e->xmotion.x = (gint)dev->event_x;
+            e->xmotion.y = (gint)dev->event_y;
+            e->xmotion.x_root = (gint)dev->root_x;
+            e->xmotion.y_root = (gint)dev->root_y;
+            obt_xqueue_free_event(&ce);
+        }
     }
 }
 
@@ -451,6 +475,78 @@ static void print_focusevent(XEvent *e)
 
 }
 
+static bool event_translate_xi2(const XEvent *ec, XEvent *out)
+{
+    if (!obt_display_extension_xi ||
+        ec->type != GenericEvent ||
+        ec->xcookie.extension != obt_display_extension_xi_opcode ||
+        !ec->xcookie.data)
+        return false;
+
+    switch (ec->xcookie.evtype) {
+    case XI_HierarchyChanged: {
+        const XIHierarchyEvent *he = ec->xcookie.data;
+        ob_debug("XI2 device hierarchy changed (flags=0x%x)", he->flags);
+        if (he->flags & (XIMasterAdded | XIMasterRemoved))
+            grab_set_pointer_device(0);
+        return true;
+    }
+    case XI_ButtonPress:
+    case XI_ButtonRelease: {
+        const XIDeviceEvent *dev = ec->xcookie.data;
+        grab_set_pointer_device(dev->deviceid);
+        *out = (XEvent){
+            .xbutton = {
+                .type = (ec->xcookie.evtype == XI_ButtonPress)
+                            ? ButtonPress
+                            : ButtonRelease,
+                .serial = dev->serial,
+                .send_event = dev->send_event,
+                .display = dev->display,
+                .window = dev->event,
+                .root = dev->root,
+                .subwindow = dev->child,
+                .time = dev->time,
+                .x = (gint)dev->event_x,
+                .y = (gint)dev->event_y,
+                .x_root = (gint)dev->root_x,
+                .y_root = (gint)dev->root_y,
+                .state = (guint)dev->mods.effective,
+                .button = (guint)dev->detail,
+                .same_screen = True,
+            },
+        };
+        return false;
+    }
+    case XI_Motion: {
+        const XIDeviceEvent *dev = ec->xcookie.data;
+        grab_set_pointer_device(dev->deviceid);
+        *out = (XEvent){
+            .xmotion = {
+                .type = MotionNotify,
+                .serial = dev->serial,
+                .send_event = dev->send_event,
+                .display = dev->display,
+                .window = dev->event,
+                .root = dev->root,
+                .subwindow = dev->child,
+                .time = dev->time,
+                .x = (gint)dev->event_x,
+                .y = (gint)dev->event_y,
+                .x_root = (gint)dev->root_x,
+                .y_root = (gint)dev->root_y,
+                .state = (guint)dev->mods.effective,
+                .is_hint = NotifyNormal,
+                .same_screen = True,
+            },
+        };
+        return false;
+    }
+    default:
+        return true;
+    }
+}
+
 static void event_process(const XEvent *ec, gpointer data)
 {
     XEvent ee, *e;
@@ -465,6 +561,8 @@ static void event_process(const XEvent *ec, gpointer data)
 
     /* make a copy we can mangle */
     ee = *ec;
+    if (event_translate_xi2(ec, &ee))
+        return;
     e = &ee;
 
     window = event_get_window(e);

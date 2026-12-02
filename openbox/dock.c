@@ -100,6 +100,7 @@ void dock_startup(bool reconfig)
                                 CWOverrideRedirect | CWEventMask |
                                 CWDontPropagate,
                                 &attrib);
+    grab_xi_select_pointer_mask(dock->frame, DOCK_EVENT_MASK);
     dock->a_frame = rr_appearance_copy(ob_rr_theme->osd_bg);
     XSetWindowBorder(obt_display, dock->frame,
                      rr_color_to_pixel(ob_rr_inst, ob_rr_theme->osd_border_color));

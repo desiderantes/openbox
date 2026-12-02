@@ -193,7 +193,11 @@ void mouse_replay_pointer()
 {
     if (replay_pointer_needed) {
         /* replay the pointer event before any windows move */
-        XAllowEvents(obt_display, ReplayPointer, event_time());
+        if (obt_display_extension_xi && grab_pointer_device() != 0)
+            XIAllowEvents(obt_display, grab_pointer_device(),
+                          XIReplayDevice, event_time());
+        else
+            XAllowEvents(obt_display, ReplayPointer, event_time());
         replay_pointer_needed = false;
     }
 }

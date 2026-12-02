@@ -199,6 +199,27 @@ bool screen_annex()
                        RRScreenChangeNotifyMask | RROutputChangeNotifyMask |
                        RRCrtcChangeNotifyMask);
 
+    if (obt_display_extension_xi) {
+        guchar master_bits[XIMaskLen(XI_LASTEVENT)] = {};
+        guchar all_bits[XIMaskLen(XI_LASTEVENT)] = {};
+        XISetMask(master_bits, XI_ButtonPress);
+        XISetMask(master_bits, XI_ButtonRelease);
+        XISetMask(all_bits, XI_HierarchyChanged);
+        XIEventMask masks[2] = {
+            {
+                .deviceid = XIAllMasterDevices,
+                .mask_len = sizeof(master_bits),
+                .mask = master_bits,
+            },
+            {
+                .deviceid = XIAllDevices,
+                .mask_len = sizeof(all_bits),
+                .mask = all_bits,
+            },
+        };
+        XISelectEvents(obt_display, obt_root(ob_screen), masks, 2);
+    }
+
     screen_set_root_cursor();
 
     /* set the OPENBOX_PID hint */
@@ -465,6 +486,13 @@ void screen_shutdown(bool reconfig)
 
     if (obt_display_extension_randr)
         XRRSelectInput(obt_display, obt_root(ob_screen), 0);
+    if (obt_display_extension_xi) {
+        XIEventMask masks[2] = {
+            { .deviceid = XIAllMasterDevices, .mask_len = 0, .mask = nullptr },
+            { .deviceid = XIAllDevices, .mask_len = 0, .mask = nullptr },
+        };
+        XISelectEvents(obt_display, obt_root(ob_screen), masks, 2);
+    }
     XSelectInput(obt_display, obt_root(ob_screen), NoEventMask);
 
     /* we're not running here no more! */

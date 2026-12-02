@@ -57,11 +57,13 @@ static void frame_adjust_cursors(ObFrame *self);
 static Window createWindow(Window parent, Visual *visual,
                            gulong mask, XSetWindowAttributes *attrib)
 {
-    return XCreateWindow(obt_display, parent, 0, 0, 1, 1, 0,
-                         (visual ? 32 : rr_depth(ob_rr_inst)), InputOutput,
-                         (visual ? visual : rr_visual(ob_rr_inst)),
-                         mask, attrib);
-
+    Window w = XCreateWindow(obt_display, parent, 0, 0, 1, 1, 0,
+                             (visual ? 32 : rr_depth(ob_rr_inst)), InputOutput,
+                             (visual ? visual : rr_visual(ob_rr_inst)),
+                             mask, attrib);
+    if ((mask & CWEventMask) && attrib)
+        grab_xi_select_pointer_mask(w, attrib->event_mask);
+    return w;
 }
 
 static Visual *check_32bit_client(ObClient *c)
@@ -1011,6 +1013,7 @@ void frame_grab_client(ObFrame *self)
     /* select the event mask on the client's parent (to receive config/map
        req's) the ButtonPress is to catch clicks on the client border */
     XSelectInput(obt_display, self->window, FRAME_EVENTMASK);
+    grab_xi_select_pointer_mask(self->window, FRAME_EVENTMASK);
 
     /* set all the windows for the frame in the window_map */
     window_add(&self->window, CLIENT_AS_WINDOW(self->client));

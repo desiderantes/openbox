@@ -60,9 +60,12 @@ static gboolean submenu_hide_timeout(gpointer data);
 static Window createWindow(Window parent, gulong mask,
                            XSetWindowAttributes *attrib)
 {
-    return XCreateWindow(obt_display, parent, 0, 0, 1, 1, 0,
-                         rr_depth(ob_rr_inst), InputOutput,
-                         rr_visual(ob_rr_inst), mask, attrib);
+    Window w = XCreateWindow(obt_display, parent, 0, 0, 1, 1, 0,
+                             rr_depth(ob_rr_inst), InputOutput,
+                             rr_visual(ob_rr_inst), mask, attrib);
+    if ((mask & CWEventMask) && attrib)
+        grab_xi_select_pointer_mask(w, attrib->event_mask);
+    return w;
 }
 
 static void client_dest(ObClient *client, gpointer data)

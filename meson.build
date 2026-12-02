@@ -113,6 +113,7 @@ cairo_dep = dependency('cairo', version: '>= 1.18.0')
 gdk_pixbuf_dep = dependency('gdk-pixbuf-2.0', version: '>= 2.44.0')
 xml_dep = dependency('libxml-2.0', version: '>= 2.12.0')
 x11_dep = dependency('x11', version: '>= 1.8.0')
+xi_dep = dependency('xi', version: '>= 1.7.0')
 xrandr_dep = dependency('xrandr', version: '>= 1.5.0')
 xau_dep = dependency('xau', version: '>= 1.0.11')
 add_project_arguments('-DAUTH=1', language: 'c')
@@ -150,6 +151,13 @@ if not (
     and cc.has_function('XkbGetMap', dependencies: x11_dep)
 )
     error('XKB support is required, but X11/XKBlib.h or XkbGetMap() was not found')
+endif
+
+if not (
+    cc.has_header('X11/extensions/XInput2.h', dependencies: [x11_dep, xi_dep])
+    and cc.has_function('XIQueryVersion', dependencies: [x11_dep, xi_dep])
+)
+    error('XInput2 support is required, but X11/extensions/XInput2.h or XIQueryVersion() was not found')
 endif
 
 xshape_opt = get_option('xshape')

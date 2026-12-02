@@ -101,6 +101,9 @@ static bool read_events(bool block)
         if (XNextEvent(obt_display, &e) != Success)
             return false;
 
+        if (e.type == GenericEvent)
+            XGetEventData(obt_display, &e.xcookie);
+
         grow(); /* make sure there is room */
 
         ++qnum;
@@ -177,11 +180,21 @@ void obt_xqueue_init()
     qnum = 0;
 }
 
+void obt_xqueue_free_event(XEvent *e)
+{
+    if (e && e->type == GenericEvent && e->xcookie.data)
+        XFreeEventData(obt_display, &e->xcookie);
+}
+
 void obt_xqueue_destroy()
 {
     if (x_source_handle != nullptr) {
         g_source_destroy(x_source_handle);
         g_clear_pointer(&x_source_handle, g_source_unref);
+    }
+    if (q != nullptr) {
+        for (gulong i = 0; i < qnum; ++i)
+            obt_xqueue_free_event(&q[(qstart + i) % qsz]);
     }
     g_clear_pointer(&callbacks, g_free);
     n_callbacks = 0;
@@ -345,6 +358,7 @@ static gboolean event_read(GSource *source, GSourceFunc callback,
         guint i;
         for (i = 0; i < n_callbacks; ++i)
             callbacks[i].func(&ev, callbacks[i].data);
+        obt_xqueue_free_event(&ev);
     }
 
     return true; /* repeat */

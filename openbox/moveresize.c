@@ -671,6 +671,25 @@ static void cancel_edge_warp()
     g_clear_handle_id(&edge_warp_timer, g_source_remove);
 }
 
+static bool match_motion_event(XEvent *e, gpointer data)
+{
+    if (e->type == MotionNotify)
+        return true;
+    if (obt_display_extension_xi &&
+        e->type == GenericEvent &&
+        e->xcookie.extension == obt_display_extension_xi_opcode &&
+        e->xcookie.evtype == XI_Motion)
+        return true;
+    return false;
+}
+
+static void drain_motion_events()
+{
+    XEvent ce;
+    while (obt_xqueue_remove_local(&ce, match_motion_event, nullptr))
+        obt_xqueue_free_event(&ce);
+}
+
 static void move_with_keys(KeySym sym, guint state)
 {
     gint dx = 0, dy = 0, ox = cur_x, oy = cur_y;
@@ -719,11 +738,7 @@ static void move_with_keys(KeySym sym, guint state)
     XWarpPointer(obt_display, None, None, 0, 0, 0, 0, dx, dy);
     /* steal the motion events this causes */
     XSync(obt_display, false);
-    {
-        XEvent ce;
-        while (obt_xqueue_remove_local(&ce, obt_xqueue_match_type,
-                                   GINT_TO_POINTER(MotionNotify)));
-    }
+    drain_motion_events();
     screen_pointer_pos(&px, &py);
 
     cur_x += dx;
@@ -911,11 +926,7 @@ static void resize_with_keys(KeySym sym, guint state)
     XWarpPointer(obt_display, None, None, 0, 0, 0, 0, pdx, pdy);
     /* steal the motion events this causes */
     XSync(obt_display, false);
-    {
-        XEvent ce;
-        while (obt_xqueue_remove_local(&ce, obt_xqueue_match_type,
-                                   GINT_TO_POINTER(MotionNotify)));
-    }
+    drain_motion_events();
     screen_pointer_pos(&px, &py);
 
     do_resize();

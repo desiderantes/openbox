@@ -69,4 +69,10 @@ if xtst_dep.found()
         dependencies: [glib_dep, x11_dep, xtst_dep],
         install: false,
     )
+    executable(
+        'xinput2',
+        files('xinput2.c'),
+        dependencies: [glib_dep, x11_dep, xtst_dep],
+        install: false,
+    )
 endif

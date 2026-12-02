@@ -85,6 +85,7 @@ openbox_deps = [
     pangocairo_dep,
     xml_dep,
     x11_dep,
+    xi_dep,
     xrandr_dep,
 ]
 if use_xshape

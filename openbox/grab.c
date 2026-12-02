@@ -41,6 +41,8 @@ static guint pgrabs = 0;
 static Time  grab_time = CurrentTime;
 static gint passive_count = 0;
 static ObtIC *ic = nullptr;
+static gint xi_pointer_device = 0;
+static gint xi_grab_device = 0;
 
 static Time ungrab_time()
 {
@@ -106,6 +108,52 @@ bool grab_keyboard_full(bool grab)
     return ret;
 }
 
+void grab_set_pointer_device(gint deviceid)
+{
+    xi_pointer_device = deviceid;
+}
+
+gint grab_pointer_device()
+{
+    if (xi_pointer_device == 0 && obt_display_extension_xi) {
+        gint devid = 0;
+        if (XIGetClientPointer(obt_display, None, &devid))
+            xi_pointer_device = devid;
+    }
+    return xi_pointer_device;
+}
+
+void grab_xi_select_pointer_mask(Window win, glong core_mask)
+{
+    if (!obt_display_extension_xi)
+        return;
+
+    guchar mask_bits[XIMaskLen(XI_LASTEVENT)] = {};
+    bool any = false;
+
+    if (core_mask & ButtonPressMask) {
+        XISetMask(mask_bits, XI_ButtonPress);
+        any = true;
+    }
+    if (core_mask & ButtonReleaseMask) {
+        XISetMask(mask_bits, XI_ButtonRelease);
+        any = true;
+    }
+    if (core_mask & (PointerMotionMask | ButtonMotionMask)) {
+        XISetMask(mask_bits, XI_Motion);
+        any = true;
+    }
+    if (!any)
+        return;
+
+    XIEventMask evmask = {
+        .deviceid = XIAllMasterDevices,
+        .mask_len = sizeof(mask_bits),
+        .mask = mask_bits,
+    };
+    XISelectEvents(obt_display, win, &evmask, 1);
+}
+
 bool grab_pointer_full(bool grab, bool owner_events,
                            bool confine, ObCursor cur)
 {
@@ -113,11 +161,31 @@ bool grab_pointer_full(bool grab, bool owner_events,
 
     if (grab) {
         if (pgrabs++ == 0) {
-            ret = XGrabPointer(obt_display, grab_window(), owner_events,
-                               GRAB_PTR_MASK,
-                               GrabModeAsync, GrabModeAsync,
-                               (confine ? obt_root(ob_screen) : None),
-                               ob_cursor(cur), event_time()) == Success;
+            if (obt_display_extension_xi && grab_pointer_device() != 0) {
+                guchar mask_bits[XIMaskLen(XI_LASTEVENT)] = {};
+                XISetMask(mask_bits, XI_ButtonPress);
+                XISetMask(mask_bits, XI_ButtonRelease);
+                XISetMask(mask_bits, XI_Motion);
+                XIEventMask evmask = {
+                    .deviceid = grab_pointer_device(),
+                    .mask_len = sizeof(mask_bits),
+                    .mask = mask_bits,
+                };
+                ret = XIGrabDevice(obt_display, grab_pointer_device(),
+                                   grab_window(), event_time(),
+                                   ob_cursor(cur),
+                                   XIGrabModeAsync, XIGrabModeAsync,
+                                   owner_events, &evmask) == Success;
+                if (ret)
+                    xi_grab_device = grab_pointer_device();
+            } else {
+                ret = XGrabPointer(obt_display, grab_window(), owner_events,
+                                   GRAB_PTR_MASK,
+                                   GrabModeAsync, GrabModeAsync,
+                                   (confine ? obt_root(ob_screen) : None),
+                                   ob_cursor(cur), event_time()) == Success;
+                xi_grab_device = 0;
+            }
             if (!ret)
                 --pgrabs;
             else
@@ -126,7 +194,12 @@ bool grab_pointer_full(bool grab, bool owner_events,
             ret = true;
     } else if (pgrabs > 0) {
         if (--pgrabs == 0) {
-            XUngrabPointer(obt_display, ungrab_time());
+            if (xi_grab_device != 0) {
+                XIUngrabDevice(obt_display, xi_grab_device, ungrab_time());
+                xi_grab_device = 0;
+            } else {
+                XUngrabPointer(obt_display, ungrab_time());
+            }
         }
         ret = true;
     }
@@ -188,6 +261,38 @@ void grab_button_full(guint button, guint state, Window win, guint mask,
 {
     guint i;
 
+    if (obt_display_extension_xi) {
+        XIGrabModifiers mods[MASK_LIST_SIZE];
+        guchar mask_bits[XIMaskLen(XI_LASTEVENT)] = {};
+
+        for (i = 0; i < MASK_LIST_SIZE; ++i) {
+            mods[i].modifiers = state | mask_list[i];
+            mods[i].status = 0;
+        }
+        if (mask & ButtonPressMask)
+            XISetMask(mask_bits, XI_ButtonPress);
+        if (mask & ButtonReleaseMask)
+            XISetMask(mask_bits, XI_ButtonRelease);
+        if (mask & (PointerMotionMask | ButtonMotionMask))
+            XISetMask(mask_bits, XI_Motion);
+
+        XIEventMask evmask = {
+            .deviceid = XIAllMasterDevices,
+            .mask_len = sizeof(mask_bits),
+            .mask = mask_bits,
+        };
+
+        obt_display_ignore_errors(true);
+        gint nfailed = XIGrabButton(
+            obt_display, XIAllMasterDevices, button, win, ob_cursor(cur),
+            pointer_mode == GrabModeSync ? XIGrabModeSync : XIGrabModeAsync,
+            XIGrabModeAsync, False, &evmask, MASK_LIST_SIZE, mods);
+        obt_display_ignore_errors(false);
+        if (obt_display_error_occured || nfailed > 0)
+            ob_debug("Failed to grab button %d modifiers %d", button, state);
+        return;
+    }
+
     /* can get BadAccess from these */
     obt_display_ignore_errors(true);
     for (i = 0; i < MASK_LIST_SIZE; ++i)
@@ -201,6 +306,17 @@ void grab_button_full(guint button, guint state, Window win, guint mask,
 void ungrab_button(guint button, guint state, Window win)
 {
     guint i;
+
+    if (obt_display_extension_xi) {
+        XIGrabModifiers mods[MASK_LIST_SIZE];
+        for (i = 0; i < MASK_LIST_SIZE; ++i) {
+            mods[i].modifiers = state | mask_list[i];
+            mods[i].status = 0;
+        }
+        XIUngrabButton(obt_display, XIAllMasterDevices, button, win,
+                       MASK_LIST_SIZE, mods);
+        return;
+    }
 
     for (i = 0; i < MASK_LIST_SIZE; ++i)
         XUngrabButton(obt_display, button, state | mask_list[i], win);

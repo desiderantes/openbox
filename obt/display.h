@@ -25,6 +25,7 @@
 
 #include <X11/Xutil.h> /* shape.h uses Region which is in here */
 #include <X11/XKBlib.h>
+#include <X11/extensions/XInput2.h>
 #ifdef    SHAPE
 #include <X11/extensions/shape.h>
 #endif
@@ -39,6 +40,8 @@ G_BEGIN_DECLS
 
 [[gnu::visibility("default")]] extern bool obt_display_extension_xkb;
 [[gnu::visibility("default")]] extern gint     obt_display_extension_xkb_basep;
+[[gnu::visibility("default")]] extern bool obt_display_extension_xi;
+[[gnu::visibility("default")]] extern gint     obt_display_extension_xi_opcode;
 [[gnu::visibility("default")]] extern bool obt_display_extension_shape;
 [[gnu::visibility("default")]] extern gint     obt_display_extension_shape_basep;
 [[gnu::visibility("default")]] extern bool obt_display_extension_randr;

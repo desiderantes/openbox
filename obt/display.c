@@ -32,6 +32,8 @@ bool obt_display_error_occured = false;
 
 bool obt_display_extension_xkb       = false;
 gint     obt_display_extension_xkb_basep;
+bool obt_display_extension_xi        = false;
+gint     obt_display_extension_xi_opcode;
 bool obt_display_extension_shape     = false;
 gint     obt_display_extension_shape_basep;
 bool obt_display_extension_randr     = false;
@@ -65,6 +67,16 @@ bool obt_display_open(const char *display_name)
                               &major, &minor);
         if (!obt_display_extension_xkb)
             g_message("XKB extension is not present on the server or too old");
+
+        major = 2;
+        minor = 2;
+        obt_display_extension_xi =
+            XQueryExtension(d, "XInputExtension",
+                            &obt_display_extension_xi_opcode, &junk, &junk) &&
+            XIQueryVersion(d, &major, &minor) == Success &&
+            major >= 2;
+        if (!obt_display_extension_xi)
+            g_message("XInput2 extension is not present on the server or too old");
 
 #ifdef SHAPE
         obt_display_extension_shape =
