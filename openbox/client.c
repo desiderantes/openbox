@@ -123,8 +123,7 @@ void client_startup(bool reconfig)
 
 void client_shutdown(bool reconfig)
 {
-    rr_image_unref(client_default_icon);
-    client_default_icon = nullptr;
+    g_clear_pointer(&client_default_icon, rr_image_unref);
 
     if (reconfig) return;
 }
@@ -2491,20 +2490,8 @@ static void client_get_session_ids(ObClient *self)
 
     if (got) {
         /* merge/mash them all together */
-        gchar *merge = nullptr;
-        gint i;
-
-        for (i = 0; ss[i]; ++i) {
-            gchar *tmp = merge;
-            if (merge)
-                merge = g_strconcat(merge, ss[i], nullptr);
-            else
-                merge = g_strconcat(ss[i], nullptr);
-            g_free(tmp);
-        }
+        self->wm_command = ss[0] ? g_strjoinv("", ss) : nullptr;
         g_strfreev(ss);
-
-        self->wm_command = merge;
     }
 
     /* get the WM_CLIENT_MACHINE */

@@ -96,7 +96,7 @@ static void free_func(gpointer options)
         g_free(o->sn_icon);
         g_free(o->sn_wmclass);
         g_free(o->prompt);
-        if (o->data) g_free(o->data);
+        g_free(o->data);
         g_free(o);
     }
 }
@@ -132,28 +132,23 @@ static void prompt_cleanup(ObPrompt *p, gpointer options)
 /* Replace occurrences of $variables */
 static gchar* expand_variables(gchar* cmd, ObActionsData* data)
 {
-    gchar *c, *before, *expand;
-
-    expand = nullptr;
-    before = cmd;
+    gchar *c, *before = cmd;
+    g_autoptr(GString) expand = nullptr;
 
     while ((c = strchr(before, '$'))) {
+        if (!expand)
+            expand = g_string_new(nullptr);
+
+        g_string_append_len(expand, before, c - before);
+
         if ((c[1] == 'p' || c[1] == 'P') &&
             (c[2] == 'i' || c[2] == 'I') &&
             (c[3] == 'd' || c[3] == 'D') &&
             !g_ascii_isalnum(c[4]))
         {
             /* found $pid */
-            gchar *tmp;
-
-            *c = '\0';
-            tmp = expand;
-            expand = g_strdup_printf("%s%s%u",
-                                     (expand ? expand : ""),
-                                     before,
-                                     data->client ? data->client->pid : 0);
-            g_free(tmp);
-
+            g_string_append_printf(expand, "%u",
+                                   data->client ? data->client->pid : 0);
             before = c + 4; /* 4 = strlen("$pid") */
         }
         else if ((c[1] == 'w' || c[1] == 'W') &&
@@ -162,16 +157,8 @@ static gchar* expand_variables(gchar* cmd, ObActionsData* data)
                  !g_ascii_isalnum(c[4]))
         {
             /* found $wid */
-            gchar *tmp;
-
-            *c = '\0';
-            tmp = expand;
-            expand = g_strdup_printf("%s%s%lu",
-                                     (expand ? expand : ""),
-                                     before,
-                                     data->client ? data->client->window : 0);
-            g_free(tmp);
-
+            g_string_append_printf(expand, "%lu",
+                                   data->client ? data->client->window : 0);
             before = c + 4; /* 4 = strlen("$wid") */
         }
         else if ((c[1] == 'p' || c[1] == 'P') &&
@@ -184,44 +171,23 @@ static gchar* expand_variables(gchar* cmd, ObActionsData* data)
                  !g_ascii_isalnum(c[8]))
         {
             /* found $pointer */
-            gchar *tmp;
-
-            *c = '\0';
-            tmp = expand;
-            expand = g_strdup_printf("%s%s%u %u",
-                                     (expand ? expand : ""),
-                                     before,
-                                     data->x, data->y);
-            g_free(tmp);
-
-            before = c + 8; /* 4 = strlen("$pointer") */
+            g_string_append_printf(expand, "%u %u", data->x, data->y);
+            before = c + 8; /* 8 = strlen("$pointer") */
         }
         else {
             /* found something unknown, copy the $ and continue */
-            gchar *tmp;
-
-            *c = '\0';
-            tmp = expand;
-            expand = g_strdup_printf("%s%s$",
-                                     (expand ? expand : ""),
-                                     before);
-            g_free(tmp);
-
+            g_string_append_c(expand, '$');
             before = c + 1; /* 1 = strlen("$") */
         }
     }
 
     if (expand) {
-        gchar *tmp;
-
         /* add on the end of the string after the last replacement */
-        tmp = expand;
-        expand = g_strconcat(expand, before, nullptr);
-        g_free(tmp);
+        g_string_append(expand, before);
 
         /* replace the command with the expanded one */
         g_free(cmd);
-        cmd = expand;
+        cmd = g_string_free(g_steal_pointer(&expand), false);
     }
     return cmd;
 }
@@ -229,9 +195,9 @@ static gchar* expand_variables(gchar* cmd, ObActionsData* data)
 /* Always return FALSE because its not interactive */
 static bool run_func(ObActionsData *data, gpointer options)
 {
-    GError *e;
-    gchar **argv = nullptr;
-    gchar *cmd;
+    g_autoptr(GError) e = nullptr;
+    g_auto(GStrv) argv = nullptr;
+    g_autofree gchar *cmd = nullptr;
     Options *o = options;
 
     if (!o->cmd) return false;
@@ -266,13 +232,11 @@ static bool run_func(ObActionsData *data, gpointer options)
         data->uact != OB_USER_ACTION_KEYBOARD_KEY_NO_REPEAT)
         event_cancel_all_key_grabs();
 
-    e = nullptr;
     if (!g_shell_parse_argv(cmd, nullptr, &argv, &e)) {
         g_message("%s", e->message);
-        g_error_free(e);
     }
     else {
-        gchar *program = nullptr;
+        g_autofree gchar *program = nullptr;
         bool ok;
 
         if (o->sn) {
@@ -284,26 +248,19 @@ static bool run_func(ObActionsData *data, gpointer options)
                                        screen_desktop);
         }
 
-        e = nullptr;
         ok = g_spawn_async(nullptr, argv, nullptr,
                            G_SPAWN_SEARCH_PATH |
                            G_SPAWN_DO_NOT_REAP_CHILD,
                            nullptr, nullptr, nullptr, &e);
         if (!ok) {
             g_message("%s", e->message);
-            g_error_free(e);
         }
 
         if (o->sn) {
             if (!ok) sn_spawn_cancel();
             g_unsetenv("DESKTOP_STARTUP_ID");
         }
-
-        g_free(program);
-        g_strfreev(argv);
     }
-
-    g_free(cmd);
 
     return false;
 }

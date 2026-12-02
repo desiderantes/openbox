@@ -98,12 +98,12 @@ void menu_frame_startup(bool reconfig)
 
 void menu_frame_shutdown(bool reconfig)
 {
-    rr_appearance_free(a_sep);
+    g_clear_pointer(&a_sep, rr_appearance_free);
 
     if (reconfig) return;
 
     client_remove_destroy_notify(client_dest);
-    g_hash_table_destroy(menu_frame_map);
+    g_clear_pointer(&menu_frame_map, g_hash_table_destroy);
 }
 
 ObMenuFrame* menu_frame_new(ObMenu *menu, guint show_from, ObClient *client)

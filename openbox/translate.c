@@ -63,25 +63,22 @@ static guint translate_modifier(gchar *str)
 
 bool translate_button(const gchar *str, guint *state, guint *button)
 {
-    gchar **parsed;
+    g_auto(GStrv) parsed = g_strsplit(str, "-", -1);
     gchar *l;
     gint i;
-    bool ret = false;
-
-    parsed = g_strsplit(str, "-", -1);
 
     /* first, find the button (last token) */
     l = nullptr;
     for (i = 0; parsed[i] != nullptr; ++i)
         l = parsed[i];
     if (l == nullptr)
-        goto translation_fail;
+        return false;
 
     /* figure out the mod mask */
     *state = 0;
     for (i = 0; parsed[i] != l; ++i) {
         guint m = translate_modifier(parsed[i]);
-        if (!m) goto translation_fail;
+        if (!m) return false;
         *state |= m;
     }
 
@@ -93,24 +90,17 @@ bool translate_button(const gchar *str, guint *state, guint *button)
     else if (!g_ascii_strcasecmp("Down", l)) *button = 5;
     else if (!g_ascii_strncasecmp("Button", l, 6)) *button = atoi(l+6);
     if (!*button)
-        goto translation_fail;
+        return false;
 
-    ret = true;
-
-translation_fail:
-    g_strfreev(parsed);
-    return ret;
+    return true;
 }
 
 bool translate_key(const gchar *str, guint *state, guint *keycode)
 {
-    gchar **parsed;
+    g_auto(GStrv) parsed = g_strsplit(str, "-", -1);
     gchar *l;
     gint i;
-    bool ret = false;
     KeySym sym;
-
-    parsed = g_strsplit(str, "-", -1);
 
     *state = *keycode = 0;
 
@@ -119,13 +109,13 @@ bool translate_key(const gchar *str, guint *state, guint *keycode)
     for (i = 0; parsed[i] != nullptr; ++i)
         l = parsed[i];
     if (l == nullptr)
-        goto translation_fail;
+        return false;
 
     /* figure out the mod mask */
     *state = 0;
     for (i = 0; parsed[i] != l; ++i) {
         guint m = translate_modifier(parsed[i]);
-        if (!m) goto translation_fail;
+        if (!m) return false;
         *state |= m;
     }
 
@@ -136,25 +126,21 @@ bool translate_key(const gchar *str, guint *state, guint *keycode)
         *keycode = strtol(l, &end, 16);
         if (*l == '\0' || *end != '\0') {
             g_message(_("Invalid key code \"%s\" in key binding"), l);
-            goto translation_fail;
+            return false;
         }
     } else {
         /* figure out the keycode */
         sym = XStringToKeysym(l);
         if (sym == NoSymbol) {
             g_message(_("Invalid key name \"%s\" in key binding"), l);
-            goto translation_fail;
+            return false;
         }
         *keycode = XKeysymToKeycode(obt_display, sym);
     }
     if (!*keycode) {
         g_message(_("Requested key \"%s\" does not exist on the display"), l);
-        goto translation_fail;
+        return false;
     }
 
-    ret = true;
-
-translation_fail:
-    g_strfreev(parsed);
-    return ret;
+    return true;
 }

@@ -36,7 +36,7 @@ void group_shutdown(bool reconfig)
 {
     if (reconfig) return;
 
-    g_hash_table_destroy(group_map);
+    g_clear_pointer(&group_map, g_hash_table_destroy);
 }
 
 ObGroup *group_add(Window leader, ObClient *client)

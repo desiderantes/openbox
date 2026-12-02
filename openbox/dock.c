@@ -125,7 +125,7 @@ void dock_shutdown(bool reconfig)
         return;
     }
 
-    g_hash_table_destroy(dock->dock_map);
+    g_clear_pointer(&dock->dock_map, g_hash_table_destroy);
 
     XDestroyWindow(obt_display, dock->frame);
     rr_appearance_free(dock->a_frame);
@@ -138,7 +138,7 @@ void dock_manage(Window icon_win, Window name_win)
 {
     ObDockApp *app;
     XWindowAttributes attrib;
-    gchar **data;
+    g_auto(GStrv) data = nullptr;
 
     app = g_new0(ObDockApp, 1);
     app->name_win = name_win;
@@ -150,7 +150,6 @@ void dock_manage(Window icon_win, Window name_win)
             if (data[1])
                 app->class = g_strdup(data[1]);
         }
-        g_strfreev(data);
     }
 
     if (app->name == nullptr) app->name = g_strdup("");

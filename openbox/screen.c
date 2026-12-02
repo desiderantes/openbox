@@ -476,8 +476,7 @@ void screen_shutdown(bool reconfig)
 
     XDestroyWindow(obt_display, screen_support_win);
 
-    g_strfreev(screen_desktop_names);
-    screen_desktop_names = nullptr;
+    g_clear_pointer(&screen_desktop_names, g_strfreev);
 }
 
 void screen_resize()

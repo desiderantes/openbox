@@ -410,18 +410,16 @@ gint main(gint argc, gchar **argv)
         obt_signal_stop();
         if (restart_path != nullptr) {
             gint argcp;
-            gchar **argvp;
-            GError *err = nullptr;
+            g_auto(GStrv) argvp = nullptr;
+            g_autoptr(GError) err = nullptr;
 
             /* run other window manager */
             if (g_shell_parse_argv(restart_path, &argcp, &argvp, &err)) {
                 execvp(argvp[0], argvp);
-                g_strfreev(argvp);
             } else {
                 g_message(
                     _("Restart failed to execute new executable \"%s\": %s"),
                     restart_path, err->message);
-                g_error_free(err);
             }
         }
 
@@ -546,25 +544,21 @@ static void remove_args(gint *argc, gchar **argv, gint index, gint num)
 
 static void run_startup_cmd()
 {
-    gchar **argv = nullptr;
-    GError *e = nullptr;
-    bool ok;
+    g_auto(GStrv) argv = nullptr;
+    g_autoptr(GError) e = nullptr;
 
     if (!g_shell_parse_argv(startup_cmd, nullptr, &argv, &e)) {
         g_message("Error parsing startup command: %s",
                   e->message);
-        g_error_free(e);
-        e = nullptr;
+        return;
     }
-    ok = g_spawn_async(nullptr, argv, nullptr,
+    if (!g_spawn_async(nullptr, argv, nullptr,
                        G_SPAWN_SEARCH_PATH |
                        G_SPAWN_DO_NOT_REAP_CHILD,
-                       nullptr, nullptr, nullptr, &e);
-    if (!ok) {
+                       nullptr, nullptr, nullptr, &e))
+    {
         g_message("Error launching startup command: %s",
                   e->message);
-        g_error_free(e);
-        e = nullptr;
     }
 }
 

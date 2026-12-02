@@ -164,8 +164,7 @@ done_cycle:
 
     focus_cycle_target = nullptr;
     focus_cycle_type = OB_CYCLE_NONE;
-    g_list_free(order);
-    order = nullptr;
+    g_clear_list(&order, nullptr);
 
     focus_cycle_draw_indicator(nullptr);
     focus_cycle_popup_hide();

@@ -142,24 +142,17 @@ static void grab_all_clients(bool grab)
         mouse_grab_for_client(it->data, grab);
 }
 
+static void mouse_binding_free(ObMouseBinding *b)
+{
+    for (gint j = 0; j < OB_NUM_MOUSE_ACTIONS; ++j)
+        g_slist_free_full(b->actions[j], (GDestroyNotify)actions_act_unref);
+    g_free(b);
+}
+
 void mouse_unbind_all()
 {
-    gint i;
-    GSList *it;
-
-    for(i = 0; i < OB_FRAME_NUM_CONTEXTS; ++i) {
-        for (it = bound_contexts[i]; it; it = g_slist_next(it)) {
-            ObMouseBinding *b = it->data;
-            gint j;
-
-            for (j = 0; j < OB_NUM_MOUSE_ACTIONS; ++j)
-                g_slist_free_full(b->actions[j],
-                                  (GDestroyNotify)actions_act_unref);
-            g_free(b);
-        }
-        g_slist_free(bound_contexts[i]);
-        bound_contexts[i] = nullptr;
-    }
+    for (gint i = 0; i < OB_FRAME_NUM_CONTEXTS; ++i)
+        g_clear_slist(&bound_contexts[i], (GDestroyNotify)mouse_binding_free);
 }
 
 static ObUserAction mouse_action_to_user_action(ObMouseAction a)

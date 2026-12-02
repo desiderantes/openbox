@@ -367,8 +367,13 @@ static void parse_per_app_settings(xmlNodePtr node, gpointer d)
 
         bool name_set, class_set, role_set, title_set,
             type_set, group_name_set, group_class_set;
-        gchar *name = nullptr, *class = nullptr, *role = nullptr, *title = nullptr,
-            *type_str = nullptr, *group_name = nullptr, *group_class = nullptr;
+        g_autofree gchar *name = nullptr;
+        g_autofree gchar *class = nullptr;
+        g_autofree gchar *role = nullptr;
+        g_autofree gchar *title = nullptr;
+        g_autofree gchar *type_str = nullptr;
+        g_autofree gchar *group_name = nullptr;
+        g_autofree gchar *group_class = nullptr;
         ObClientType type;
 
         class_set = obt_xml_attr_string(app, "class", &class);
@@ -422,14 +427,6 @@ static void parse_per_app_settings(xmlNodePtr node, gpointer d)
         if (type_set)
             settings->type = type;
 
-        g_free(name);
-        g_free(class);
-        g_free(group_name);
-        g_free(group_class);
-        g_free(role);
-        g_free(title);
-        g_free(type_str);
-
         parse_single_per_app_settings(app, settings);
         config_per_app_settings = g_slist_append(config_per_app_settings,
                                                  (gpointer)settings);
@@ -448,7 +445,9 @@ static void parse_per_app_settings(xmlNodePtr node, gpointer d)
 
 static void parse_key(xmlNodePtr node, GList *keylist)
 {
-    gchar *keystring, **keys, **key;
+    g_autofree gchar *keystring = nullptr;
+    g_auto(GStrv) keys = nullptr;
+    gchar **key;
     xmlNodePtr n;
     bool is_chroot = false;
     bool grab = true;
@@ -487,9 +486,6 @@ static void parse_key(xmlNodePtr node, GList *keylist)
             keyboard_chroot(keylist);
         keylist = g_list_delete_link(keylist, g_list_last(keylist));
     }
-
-    g_strfreev(keys);
-    g_free(keystring);
 }
 
 static void parse_keyboard(xmlNodePtr node, gpointer d)
@@ -529,8 +525,6 @@ static void parse_keyboard(xmlNodePtr node, gpointer d)
 static void parse_mouse(xmlNodePtr node, gpointer d)
 {
     xmlNodePtr n, nbut, nact;
-    gchar *buttonstr;
-    gchar *cxstr;
     ObMouseAction mact;
 
     mouse_unbind_all();
@@ -555,7 +549,8 @@ static void parse_mouse(xmlNodePtr node, gpointer d)
          n;
          n = obt_xml_find_node(n->next, "context"))
     {
-        gchar *modcxstr;
+        g_autofree gchar *cxstr = nullptr;
+        g_autofree gchar *modcxstr = nullptr;
         ObFrameContext cx;
 
         if (!obt_xml_attr_string(n, "name", &cxstr))
@@ -578,8 +573,9 @@ static void parse_mouse(xmlNodePtr node, gpointer d)
                  nbut;
                  nbut = obt_xml_find_node(nbut->next, "mousebind"))
             {
-
-                gchar **button, **buttons;
+                g_autofree gchar *buttonstr = nullptr;
+                g_auto(GStrv) buttons = nullptr;
+                gchar **button;
 
                 if (!obt_xml_attr_string(nbut, "button", &buttonstr))
                     continue;
@@ -613,12 +609,8 @@ static void parse_mouse(xmlNodePtr node, gpointer d)
                         actions_act_unref(action);
                     }
                 }
-                g_strfreev(buttons);
-                g_free(buttonstr);
             }
         }
-        g_free(modcxstr);
-        g_free(cxstr);
     }
 }
 
@@ -707,12 +699,10 @@ static void parse_theme(xmlNodePtr node, gpointer d)
     node = node->children;
 
     if ((n = obt_xml_find_node(node, "name"))) {
-        gchar *c;
+        g_autofree gchar *c = obt_xml_node_string(n);
 
         g_free(config_theme);
-        c = obt_xml_node_string(n);
         config_theme = obt_paths_expand_tilde(c);
-        g_free(c);
     }
     if ((n = obt_xml_find_node(node, "titleLayout"))) {
         gchar *c, *d;
@@ -743,7 +733,7 @@ static void parse_theme(xmlNodePtr node, gpointer d)
     {
         xmlNodePtr   fnode;
         RrFont     **font;
-        gchar       *name = g_strdup(RrDefaultFontFamily);
+        g_autofree gchar *name = g_strdup(RrDefaultFontFamily);
         gint         size = RrDefaultFontSize;
         RrFontWeight weight = RrDefaultFontWeight;
         RrFontSlant  slant = RrDefaultFontSlant;
@@ -778,27 +768,23 @@ static void parse_theme(xmlNodePtr node, gpointer d)
             }
         }
         if ((fnode = obt_xml_find_node(n->children, "weight"))) {
-            gchar *w = obt_xml_node_string(fnode);
+            g_autofree gchar *w = obt_xml_node_string(fnode);
             if (!g_ascii_strcasecmp(w, "Bold"))
                 weight = RR_FONTWEIGHT_BOLD;
-            g_free(w);
         }
         if ((fnode = obt_xml_find_node(n->children, "slant"))) {
-            gchar *s = obt_xml_node_string(fnode);
+            g_autofree gchar *s = obt_xml_node_string(fnode);
             if (!g_ascii_strcasecmp(s, "Italic"))
                 slant = RR_FONTSLANT_ITALIC;
             if (!g_ascii_strcasecmp(s, "Oblique"))
                 slant = RR_FONTSLANT_OBLIQUE;
-            g_free(s);
         }
 
         *font = rr_font_open(ob_rr_inst, name, size, weight, slant);
-        g_free(name);
 
         if ((fnode = obt_xml_find_node(n->children, "description"))) {
-            gchar *s = obt_xml_node_string(fnode);
+            g_autofree gchar *s = obt_xml_node_string(fnode);
             rr_font_description_from_string(*font, s);
-            g_free(s);
         }
     }
 }
@@ -1197,33 +1183,30 @@ void config_startup(ObtXmlInst *i)
     obt_xml_register(i, "applications", parse_per_app_settings, nullptr);
 }
 
+static void app_settings_free(ObAppSettings *itd)
+{
+    g_clear_pointer(&itd->name, g_pattern_spec_free);
+    g_clear_pointer(&itd->role, g_pattern_spec_free);
+    g_clear_pointer(&itd->title, g_pattern_spec_free);
+    g_clear_pointer(&itd->class, g_pattern_spec_free);
+    g_clear_pointer(&itd->group_name, g_pattern_spec_free);
+    g_clear_pointer(&itd->group_class, g_pattern_spec_free);
+    g_free(itd);
+}
+
 void config_shutdown()
 {
-    GSList *it;
+    g_clear_pointer(&config_theme, g_free);
+    g_clear_pointer(&config_title_layout, g_free);
 
-    g_free(config_theme);
-
-    g_free(config_title_layout);
-
-    rr_font_close(config_font_activewindow);
-    rr_font_close(config_font_inactivewindow);
-    rr_font_close(config_font_menuitem);
-    rr_font_close(config_font_menutitle);
-    rr_font_close(config_font_activeosd);
-    rr_font_close(config_font_inactiveosd);
+    g_clear_pointer(&config_font_activewindow, rr_font_close);
+    g_clear_pointer(&config_font_inactivewindow, rr_font_close);
+    g_clear_pointer(&config_font_menuitem, rr_font_close);
+    g_clear_pointer(&config_font_menutitle, rr_font_close);
+    g_clear_pointer(&config_font_activeosd, rr_font_close);
+    g_clear_pointer(&config_font_inactiveosd, rr_font_close);
 
     g_clear_slist(&config_desktops_names, g_free);
     g_clear_slist(&config_menu_files, g_free);
-
-    for (it = config_per_app_settings; it; it = g_slist_next(it)) {
-        ObAppSettings *itd = (ObAppSettings *)it->data;
-        if (itd->name) g_pattern_spec_free(itd->name);
-        if (itd->role) g_pattern_spec_free(itd->role);
-        if (itd->title) g_pattern_spec_free(itd->title);
-        if (itd->class) g_pattern_spec_free(itd->class);
-        if (itd->group_name) g_pattern_spec_free(itd->group_name);
-        if (itd->group_class) g_pattern_spec_free(itd->group_class);
-        g_free(it->data);
-    }
-    g_slist_free(config_per_app_settings);
+    g_clear_slist(&config_per_app_settings, (GDestroyNotify)app_settings_free);
 }

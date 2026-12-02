@@ -124,16 +124,14 @@ void menu_startup(bool reconfig)
 
 void menu_shutdown(bool reconfig)
 {
-    obt_xml_instance_unref(menu_parse_inst);
-    menu_parse_inst = nullptr;
+    g_clear_pointer(&menu_parse_inst, obt_xml_instance_unref);
 
     menu_frame_hide_all();
 
     client_list_combined_menu_shutdown(reconfig);
     client_list_menu_shutdown(reconfig);
 
-    g_hash_table_destroy(menu_hash);
-    menu_hash = nullptr;
+    g_clear_pointer(&menu_hash, g_hash_table_destroy);
 }
 
 static void menu_pipe_cancel(ObMenu *self)
@@ -200,7 +198,7 @@ static gboolean menu_pipe_read_cb(gint fd, GIOCondition condition,
     self->pipe_fd = -1;
     self->pipe_loaded = true;
 
-    GString *buf = g_steal_pointer(&self->pipe_buf);
+    g_autoptr(GString) buf = g_steal_pointer(&self->pipe_buf);
 
     /* Drop the "Loading..." placeholder (visible frames hold their own refs
        until menu_frame_update() rebuilds them below) */
@@ -220,7 +218,6 @@ static gboolean menu_pipe_read_cb(gint fd, GIOCondition condition,
     } else {
         g_message(_("Invalid output from pipe-menu \"%s\""), self->execute);
     }
-    g_string_free(buf, true);
 
     /* Live-refresh any visible menu frame displaying this pipe menu */
     for (GList *it = menu_frame_visible; it; it = g_list_next(it)) {
@@ -324,10 +321,8 @@ static gunichar parse_shortcut(const gchar *label, bool allow_shortcut,
             escape = false;
             i = strchr(i, '_');
             if (i && *(i+1) == '_') {
-                gchar *j;
-
                 /* remove the escape '_' from the string */
-                for (j = i; *j != '\0'; ++j)
+                for (gchar *j = i; *j != '\0'; ++j)
                     *j = *(j+1);
 
                 ++i;
