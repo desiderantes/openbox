@@ -352,13 +352,16 @@ static void desktop_popups_new()
         desktop_popups[i] = pager_popup_new();
         desktop_popups[i]->popup->a_text->texture[0].data.text.font = ob_rr_theme->menu_title_font;
         pager_popup_height(desktop_popups[i], POPUP_HEIGHT);
+        if (screen_desktop_names)
+            pager_popup_text_width_to_strings(desktop_popups[i],
+                                              screen_desktop_names,
+                                              screen_num_desktops);
     }
 }
 
 void screen_startup(bool reconfig)
 {
     gchar **names = nullptr;
-    guint i;
     guint32 d;
     bool namesexist = false;
 
@@ -366,14 +369,6 @@ void screen_startup(bool reconfig)
 
     if (reconfig) {
         screen_update_layout();
-
-        /* On reconfig, the desktop popups were reallocated, and their
-          width needs to be restored. */
-        for (i = 0; i < screen_num_monitors; i++) {
-            pager_popup_text_width_to_strings(desktop_popups[i],
-                                              screen_desktop_names,
-                                              screen_num_desktops);
-        }
         return;
     }
 
