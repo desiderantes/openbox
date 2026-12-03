@@ -53,6 +53,13 @@ foreach name : manual_tests
 endforeach
 
 executable(
+    'hideshow',
+    files('hideshow.c'),
+    dependencies: [xcb_dep],
+    install: false,
+)
+
+executable(
     'shape',
     files('shape.c'),
     dependencies: [glib_dep, x11_dep, xext_dep],
