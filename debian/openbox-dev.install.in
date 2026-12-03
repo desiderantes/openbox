@@ -1,0 +1,5 @@
+usr/include/openbox/
+usr/lib/*/libobt.so
+usr/lib/*/libobrender.so
+usr/lib/*/pkgconfig/obt-@OBT_VERSION@.pc
+usr/lib/*/pkgconfig/obrender-@RR_VERSION@.pc

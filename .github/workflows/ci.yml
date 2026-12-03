@@ -4,6 +4,7 @@ on:
   push:
     branches: [main, work]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   build:
@@ -114,4 +115,4 @@ jobs:
 
       - name: Check dist tarball
         if: ${{ matrix.check_dist == true }}
-        run: meson dist -C build ${ACT:+--allow-dirty}
+        run: meson dist -C build --formats xztar ${ACT:+--allow-dirty}

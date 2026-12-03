@@ -1,0 +1,82 @@
+Source: openbox
+Section: x11
+Priority: optional
+Maintainer: @PKG_MAINTAINER@
+Build-Depends:
+ debhelper-compat (= 13),
+ gettext,
+ libcairo2-dev (>= @MIN_CAIRO_VERSION@),
+ libgdk-pixbuf-2.0-dev (>= @MIN_GDK_PIXBUF_VERSION@),
+ libglib2.0-dev (>= @MIN_GLIB_VERSION@),
+ libice-dev (>= @MIN_ICE_VERSION@),
+ libpango1.0-dev (>= @MIN_PANGO_VERSION@),
+ libsm-dev (>= @MIN_SM_VERSION@),
+ libstartup-notification0-dev (>= @MIN_LIBSN_VERSION@),
+ libx11-dev (>= @MIN_X11_VERSION@),
+ libx11-xcb-dev (>= @MIN_X11_XCB_VERSION@),
+ libxau-dev (>= @MIN_XAU_VERSION@),
+ libxcb1-dev (>= @MIN_XCB_VERSION@),
+ libxcursor-dev (>= @MIN_XCURSOR_VERSION@),
+ libxext-dev (>= @MIN_XEXT_VERSION@),
+ libxi-dev (>= @MIN_XI_VERSION@),
+ libxml2-dev (>= @MIN_XML_VERSION@),
+ libxrandr-dev (>= @MIN_XRANDR_VERSION@),
+ meson (>= @MIN_MESON_VERSION@),
+ ninja-build,
+ pkgconf | pkg-config
+Standards-Version: 4.7.0
+Homepage: https://openbox.org/
+Rules-Requires-Root: no
+
+Package: openbox
+Architecture: any
+Depends:
+ libobrender@RR_SOVERSION@ (= ${binary:Version}),
+ libobt@OBT_SOVERSION@ (= ${binary:Version}),
+ ${misc:Depends},
+ ${shlibs:Depends}
+Provides: x-window-manager
+Description: A minimalistic, highly configurable, next generation window manager with extensive standards support.
+
+Package: libobt@OBT_SOVERSION@
+Section: libs
+Architecture: any
+Multi-Arch: same
+Depends: ${misc:Depends}, ${shlibs:Depends}
+Description: parsing library for Openbox
+ Openbox Toolkit (obt) provides configuration parsing, XDG paths, XML helpers,
+ keyboard/X11 utilities, and desktop-entry handling used by Openbox and tools.
+
+Package: libobrender@RR_SOVERSION@
+Section: libs
+Architecture: any
+Multi-Arch: same
+Depends:
+ libobt@OBT_SOVERSION@ (= ${binary:Version}),
+ ${misc:Depends},
+ ${shlibs:Depends}
+Description: rendering library for Openbox themes
+ Openbox Render (obrender) handles theme parsing, gradients, fonts, icons, and
+ HiDPI-aware window decoration rendering for Openbox.
+
+Package: openbox-dev
+Section: libdevel
+Architecture: any
+Multi-Arch: same
+Depends:
+ libcairo2-dev (>= @MIN_CAIRO_VERSION@),
+ libgdk-pixbuf-2.0-dev (>= @MIN_GDK_PIXBUF_VERSION@),
+ libglib2.0-dev (>= @MIN_GLIB_VERSION@),
+ libobrender@RR_SOVERSION@ (= ${binary:Version}),
+ libobt@OBT_SOVERSION@ (= ${binary:Version}),
+ libpango1.0-dev (>= @MIN_PANGO_VERSION@),
+ libx11-dev (>= @MIN_X11_VERSION@),
+ libx11-xcb-dev (>= @MIN_X11_XCB_VERSION@),
+ libxcb1-dev (>= @MIN_XCB_VERSION@),
+ libxext-dev (>= @MIN_XEXT_VERSION@),
+ libxi-dev (>= @MIN_XI_VERSION@),
+ libxml2-dev (>= @MIN_XML_VERSION@),
+ libxrandr-dev (>= @MIN_XRANDR_VERSION@),
+ ${misc:Depends}
+Description: development files for the Openbox window manager
+ Headers and pkg-config files for building against libobt and libobrender.

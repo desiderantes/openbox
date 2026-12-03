@@ -1,0 +1,160 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  dist:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc \
+            gettext \
+            pkg-config \
+            meson \
+            ninja-build \
+            xz-utils \
+            libglib2.0-dev \
+            libpango1.0-dev \
+            libxml2-dev \
+            libx11-dev \
+            libx11-xcb-dev \
+            libxcb1-dev \
+            libxau-dev \
+            libxcursor-dev \
+            libxext-dev \
+            libxi-dev \
+            libcairo2-dev \
+            libxrandr-dev \
+            libsm-dev \
+            libice-dev \
+            libstartup-notification0-dev \
+            libgdk-pixbuf-2.0-dev
+
+      - name: Build dist tarball
+        run: |
+          ./scripts/review.sh --no-tests --dist dist-out
+          ls -la dist-out
+
+      - name: Upload dist artifact
+        if: ${{ !env.ACT }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: openbox-dist
+          path: dist-out/*
+          if-no-files-found: error
+
+  deb:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install build and packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            debhelper \
+            dpkg-dev \
+            fakeroot \
+            gcc \
+            gettext \
+            pkg-config \
+            meson \
+            ninja-build \
+            libglib2.0-dev \
+            libpango1.0-dev \
+            libxml2-dev \
+            libx11-dev \
+            libx11-xcb-dev \
+            libxcb1-dev \
+            libxau-dev \
+            libxcursor-dev \
+            libxext-dev \
+            libxi-dev \
+            libcairo2-dev \
+            libxrandr-dev \
+            libsm-dev \
+            libice-dev \
+            libstartup-notification0-dev \
+            libgdk-pixbuf-2.0-dev
+
+      - name: Build .deb packages
+        run: |
+          ./scripts/review.sh --no-tests --deb deb-out
+          ls -la deb-out
+          for pkg in deb-out/*.deb; do
+            echo "=== $pkg ==="
+            dpkg-deb -I "$pkg"
+          done
+
+      - name: Upload .deb artifacts
+        if: ${{ !env.ACT }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: openbox-deb
+          path: deb-out/*
+          if-no-files-found: error
+
+  rpm:
+    runs-on: ubuntu-26.04
+    container:
+      image: fedora:latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install build and RPM packaging dependencies
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            rpm-build \
+            redhat-rpm-config \
+            git-core \
+            tar \
+            xz \
+            findutils \
+            gcc \
+            gettext \
+            meson \
+            ninja-build \
+            pkgconf-pkg-config \
+            cairo-devel \
+            gdk-pixbuf2-devel \
+            glycin-loaders \
+            glib2-devel \
+            libICE-devel \
+            libSM-devel \
+            libX11-devel \
+            libXau-devel \
+            libXcursor-devel \
+            libXext-devel \
+            libXi-devel \
+            libXrandr-devel \
+            libxcb-devel \
+            libxml2-devel \
+            pango-devel \
+            startup-notification-devel
+
+      - name: Build .rpm packages
+        run: |
+          ./scripts/review.sh --no-tests --rpm rpm-out
+          ls -la rpm-out
+          for pkg in rpm-out/*.rpm; do
+            echo "=== $pkg ==="
+            rpm -qpi "$pkg"
+          done
+
+      - name: Upload .rpm artifacts
+        if: ${{ !env.ACT }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: openbox-rpm
+          path: rpm-out/*
+          if-no-files-found: error

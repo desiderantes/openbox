@@ -1,0 +1,118 @@
+Name:           openbox
+Version:        @OB_VERSION@
+Release:        1%{?dist}
+Summary:        A minimalistic, highly configurable, next generation window manager with extensive standards support
+
+License:        GPL-2.0-or-later
+URL:            https://openbox.org/
+Source0:        %{name}-%{version}.tar.xz
+
+BuildRequires:  gcc
+BuildRequires:  gettext
+BuildRequires:  glycin-loaders
+BuildRequires:  meson >= @MIN_MESON_VERSION@
+BuildRequires:  ninja-build
+BuildRequires:  pkgconfig(cairo) >= @MIN_CAIRO_VERSION@
+BuildRequires:  pkgconfig(gdk-pixbuf-2.0) >= @MIN_GDK_PIXBUF_VERSION@
+BuildRequires:  pkgconfig(glib-2.0) >= @MIN_GLIB_VERSION@
+BuildRequires:  pkgconfig(ice) >= @MIN_ICE_VERSION@
+BuildRequires:  pkgconfig(libstartup-notification-1.0) >= @MIN_LIBSN_VERSION@
+BuildRequires:  pkgconfig(libxml-2.0) >= @MIN_XML_VERSION@
+BuildRequires:  pkgconfig(pango) >= @MIN_PANGO_VERSION@
+BuildRequires:  pkgconfig(pangocairo) >= @MIN_PANGO_VERSION@
+BuildRequires:  pkgconfig(sm) >= @MIN_SM_VERSION@
+BuildRequires:  pkgconfig(x11) >= @MIN_X11_VERSION@
+BuildRequires:  pkgconfig(x11-xcb) >= @MIN_X11_XCB_VERSION@
+BuildRequires:  pkgconfig(xau) >= @MIN_XAU_VERSION@
+BuildRequires:  pkgconfig(xcb) >= @MIN_XCB_VERSION@
+BuildRequires:  pkgconfig(xcursor) >= @MIN_XCURSOR_VERSION@
+BuildRequires:  pkgconfig(xext) >= @MIN_XEXT_VERSION@
+BuildRequires:  pkgconfig(xi) >= @MIN_XI_VERSION@
+BuildRequires:  pkgconfig(xrandr) >= @MIN_XRANDR_VERSION@
+
+Requires:       %{name}-libs%{?_isa} = %{version}-%{release}
+
+%description
+A minimalistic, highly configurable, next generation window manager with extensive standards support.
+
+%package libs
+Summary:        Shared libraries for %{name}
+
+%description libs
+Shared libraries (libobt and libobrender) used by Openbox and its tools.
+
+%package devel
+Summary:        Development files for %{name}
+Requires:       %{name}-libs%{?_isa} = %{version}-%{release}
+
+%description devel
+Header files and pkg-config metadata for building against libobt and
+libobrender.
+
+%prep
+%autosetup
+
+%build
+%meson \
+    -Dstartup-notification=enabled \
+    -Dxcursor=enabled \
+    -Dsession-management=enabled \
+    -Dnls=enabled \
+    -Dtests=false
+%meson_build
+
+%install
+%meson_install
+rm -f %{buildroot}%{_datadir}/doc/openbox/COPYING
+%find_lang %{name}
+
+%check
+# Restricted build roots and containers (Mock/Koji/Docker/Podman) often block
+# nested bubblewrap namespaces used by gdk-pixbuf2's glycin loaders.
+export GLYCIN_DISABLE_SANDBOX=i-know-the-risks
+%meson_test
+
+%files -f %{name}.lang
+%license COPYING
+%dir %{_sysconfdir}/xdg/openbox
+%config(noreplace) %{_sysconfdir}/xdg/openbox/autostart
+%config(noreplace) %{_sysconfdir}/xdg/openbox/environment
+%config(noreplace) %{_sysconfdir}/xdg/openbox/menu.xml
+%config(noreplace) %{_sysconfdir}/xdg/openbox/rc.xml
+%{_bindir}/gdm-control
+%{_bindir}/gnome-panel-control
+%{_bindir}/obxprop
+%{_bindir}/openbox
+%{_bindir}/openbox-gnome-session
+%{_bindir}/openbox-kde-session
+%{_bindir}/openbox-session
+%{_libexecdir}/openbox-autostart
+%{_libexecdir}/openbox-xdg-autostart
+%{_datadir}/applications/openbox.desktop
+%{_datadir}/doc/openbox/
+%{_datadir}/gnome/wm-properties/openbox.desktop
+%{_datadir}/gnome-session/sessions/openbox-gnome*.session
+%{_datadir}/icons/hicolor/scalable/apps/openbox.svg
+%{_datadir}/man/man1/obxprop.1*
+%{_datadir}/man/man1/openbox*.1*
+%{_datadir}/pixmaps/openbox.png
+%{_datadir}/themes/*/
+%{_datadir}/xsessions/openbox*.desktop
+
+%files libs
+%license COPYING
+%{_libdir}/libobt.so.@OBT_SOVERSION@
+%{_libdir}/libobt.so.@OBT_SOVERSION@.*
+%{_libdir}/libobrender.so.@RR_SOVERSION@
+%{_libdir}/libobrender.so.@RR_SOVERSION@.*
+
+%files devel
+%{_includedir}/openbox/
+%{_libdir}/libobt.so
+%{_libdir}/libobrender.so
+%{_libdir}/pkgconfig/obt-@OBT_VERSION@.pc
+%{_libdir}/pkgconfig/obrender-@RR_VERSION@.pc
+
+%changelog
+* @RPM_DATE@ @PKG_MAINTAINER@ - @OB_VERSION@-1
+- Openbox @OB_VERSION@ modernization release.

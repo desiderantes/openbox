@@ -592,9 +592,11 @@ rr_image_new_from_name (RrImageCache *cache, const gchar *name)
         return self;
     }
 
-    g_autoptr (GdkPixbuf) pixbuf = gdk_pixbuf_new_from_file (name, nullptr);
+    g_autoptr (GError) err = nullptr;
+    g_autoptr (GdkPixbuf) pixbuf = gdk_pixbuf_new_from_file (name, &err);
     if (!pixbuf) {
-        g_message ("Cannot load image \"%s\"", name);
+        g_message ("Cannot load image \"%s\": %s", name,
+                   err ? err->message : "unknown error");
         return nullptr;
     }
 

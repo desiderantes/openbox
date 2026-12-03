@@ -1,0 +1,2 @@
+usr/lib/*/libobrender.so.@RR_SOVERSION@
+usr/lib/*/libobrender.so.@RR_SOVERSION@.*

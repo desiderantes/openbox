@@ -13,6 +13,7 @@ project(
 
 pkg = import('pkgconfig')
 i18n = import('i18n')
+fs = import('fs')
 cc = meson.get_compiler('c')
 
 ob_version = meson.project_version()
@@ -100,31 +101,55 @@ add_project_arguments(
     language: 'c',
 )
 
+# Minimum dependency versions (single source of truth for meson.build, fedora/, and debian/)
+min_versions = {
+    'meson': '1.10.0',
+    'glib': '2.88.0',
+    'pango': '1.57.0',
+    'cairo': '1.18.0',
+    'gdk_pixbuf': '2.44.0',
+    'xml': '2.12.0',
+    'x11': '1.8.0',
+    'x11_xcb': '1.8.0',
+    'xcb': '1.14',
+    'xext': '1.3.0',
+    'xi': '1.7.0',
+    'xrandr': '1.5.0',
+    'xau': '1.0.11',
+    'libsn': '0.12',
+    'xcursor': '1.2.0',
+    'sm': '1.2.0',
+    'ice': '1.1.0',
+}
+
 # Required dependencies
-glib_dep = dependency('glib-2.0', version: '>= 2.88.0')
+glib_dep = dependency('glib-2.0', version: '>= ' + min_versions['glib'])
 add_project_arguments(
     '-DGLIB_VERSION_MIN_REQUIRED=GLIB_VERSION_2_88',
     '-DGLIB_VERSION_MAX_ALLOWED=GLIB_VERSION_2_88',
     language: 'c',
 )
-pango_dep = dependency('pango', version: '>= 1.57.0')
-pangocairo_dep = dependency('pangocairo', version: '>= 1.57.0')
-cairo_dep = dependency('cairo', version: '>= 1.18.0')
-gdk_pixbuf_dep = dependency('gdk-pixbuf-2.0', version: '>= 2.44.0')
-xml_dep = dependency('libxml-2.0', version: '>= 2.12.0')
-x11_dep = dependency('x11', version: '>= 1.8.0')
-x11_xcb_dep = dependency('x11-xcb', version: '>= 1.8.0')
-xcb_dep = dependency('xcb', version: '>= 1.14')
-xext_dep = dependency('xext', version: '>= 1.3.0')
-xi_dep = dependency('xi', version: '>= 1.7.0')
-xrandr_dep = dependency('xrandr', version: '>= 1.5.0')
-xau_dep = dependency('xau', version: '>= 1.0.11')
+pango_dep = dependency('pango', version: '>= ' + min_versions['pango'])
+pangocairo_dep = dependency('pangocairo', version: '>= ' + min_versions['pango'])
+cairo_dep = dependency('cairo', version: '>= ' + min_versions['cairo'])
+gdk_pixbuf_dep = dependency(
+    'gdk-pixbuf-2.0',
+    version: '>= ' + min_versions['gdk_pixbuf'],
+)
+xml_dep = dependency('libxml-2.0', version: '>= ' + min_versions['xml'])
+x11_dep = dependency('x11', version: '>= ' + min_versions['x11'])
+x11_xcb_dep = dependency('x11-xcb', version: '>= ' + min_versions['x11_xcb'])
+xcb_dep = dependency('xcb', version: '>= ' + min_versions['xcb'])
+xext_dep = dependency('xext', version: '>= ' + min_versions['xext'])
+xi_dep = dependency('xi', version: '>= ' + min_versions['xi'])
+xrandr_dep = dependency('xrandr', version: '>= ' + min_versions['xrandr'])
+xau_dep = dependency('xau', version: '>= ' + min_versions['xau'])
 add_project_arguments('-DAUTH=1', language: 'c')
 
 # Optional dependencies
 libsn_dep = dependency(
     'libstartup-notification-1.0',
-    version: '>= 0.12',
+    version: '>= ' + min_versions['libsn'],
     required: get_option('startup-notification'),
 )
 if libsn_dep.found()
@@ -133,7 +158,7 @@ endif
 
 xcursor_dep = dependency(
     'xcursor',
-    version: '>= 1.2.0',
+    version: '>= ' + min_versions['xcursor'],
     required: get_option('xcursor'),
 )
 if xcursor_dep.found()
@@ -141,8 +166,12 @@ if xcursor_dep.found()
 endif
 
 sm_opt = get_option('session-management')
-sm_dep = dependency('sm', version: '>= 1.2.0', required: sm_opt)
-ice_dep = dependency('ice', version: '>= 1.1.0', required: sm_opt)
+sm_dep = dependency('sm', version: '>= ' + min_versions['sm'], required: sm_opt)
+ice_dep = dependency(
+    'ice',
+    version: '>= ' + min_versions['ice'],
+    required: sm_opt,
+)
 use_sm = sm_dep.found() and ice_dep.found()
 if use_sm
     add_project_arguments('-DUSE_SM=1', language: 'c')
@@ -153,28 +182,36 @@ if not (
     cc.has_header('X11/XKBlib.h', dependencies: x11_dep)
     and cc.has_function('XkbGetMap', dependencies: x11_dep)
 )
-    error('XKB support is required, but X11/XKBlib.h or XkbGetMap() was not found')
+    error(
+        'XKB support is required, but X11/XKBlib.h or XkbGetMap() was not found',
+    )
 endif
 
 if not (
     cc.has_header('X11/extensions/XInput2.h', dependencies: [x11_dep, xi_dep])
     and cc.has_function('XIQueryVersion', dependencies: [x11_dep, xi_dep])
 )
-    error('XInput2 support is required, but X11/extensions/XInput2.h or XIQueryVersion() was not found')
+    error(
+        'XInput2 support is required, but X11/extensions/XInput2.h or XIQueryVersion() was not found',
+    )
 endif
 
 if not (
     cc.has_header('X11/extensions/shape.h', dependencies: [x11_dep, xext_dep])
     and cc.has_function('XShapeCombineShape', dependencies: [x11_dep, xext_dep])
 )
-    error('XShape support is required, but X11/extensions/shape.h or XShapeCombineShape() was not found')
+    error(
+        'XShape support is required, but X11/extensions/shape.h or XShapeCombineShape() was not found',
+    )
 endif
 
 if not (
     cc.has_header('X11/extensions/sync.h', dependencies: [x11_dep, xext_dep])
     and cc.has_function('XSyncInitialize', dependencies: [x11_dep, xext_dep])
 )
-    error('XSync support is required, but X11/extensions/sync.h or XSyncInitialize() was not found')
+    error(
+        'XSync support is required, but X11/extensions/sync.h or XSyncInitialize() was not found',
+    )
 endif
 
 nls_opt = get_option('nls')
@@ -213,6 +250,26 @@ install_data(
     install_dir: install_docdir,
 )
 
+# Packaging metadata shared between fedora/ and debian/ templates
+deb_date = run_command('env', 'LC_ALL=C', 'date', '-R', check: true).stdout().strip()
+rpm_date = run_command('env', 'LC_ALL=C', 'date', '+%a %b %d %Y', check: true).stdout().strip()
+
+pkg_conf = configuration_data()
+pkg_conf.set('OB_VERSION', ob_version)
+pkg_conf.set('OBT_VERSION', obt_version)
+pkg_conf.set('OBT_SOVERSION', obt_soversion)
+pkg_conf.set('RR_VERSION', rr_version)
+pkg_conf.set('RR_SOVERSION', rr_soversion)
+pkg_conf.set(
+    'PKG_MAINTAINER',
+    'Mario Daniel Ruiz Saavedra <desiderantes93@gmail.com>',
+)
+pkg_conf.set('DEB_DATE', deb_date)
+pkg_conf.set('RPM_DATE', rpm_date)
+foreach key, ver : min_versions
+    pkg_conf.set('MIN_' + key.to_upper() + '_VERSION', ver)
+endforeach
+
 subdir('obt')
 subdir('obrender')
 subdir('openbox')
@@ -220,12 +277,16 @@ subdir('tools')
 subdir('data')
 subdir('doc')
 subdir('themes')
+subdir('fedora')
+subdir('debian')
 if use_nls
     subdir('po')
 endif
 if get_option('tests')
     subdir('tests')
 endif
+
+meson.add_dist_script('scripts/dist-packaging.sh')
 
 summary(
     {

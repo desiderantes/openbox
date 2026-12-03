@@ -1,6 +1,6 @@
-openbox (@version@) unstable; urgency=low
+openbox (@OB_VERSION@-1) unstable; urgency=medium
 
-  * Upstream release.
+  * Openbox @OB_VERSION@ modernization release.
 
- -- Dana Jansens <danakj@orodu.net>  @time@
+ -- @PKG_MAINTAINER@  @DEB_DATE@
 
