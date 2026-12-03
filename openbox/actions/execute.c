@@ -130,7 +130,7 @@ static void prompt_cleanup(ObPrompt *p, gpointer options)
 }
 
 /* Replace occurrences of $variables */
-static gchar* expand_variables(gchar* cmd, ObActionsData* data)
+gchar* execute_expand_variables(gchar* cmd, ObActionsData* data)
 {
     gchar *c, *before = cmd;
     g_autoptr(GString) expand = nullptr;
@@ -224,7 +224,7 @@ static bool run_func(ObActionsData *data, gpointer options)
         return false;
     }
 
-    cmd = expand_variables(cmd, data);
+    cmd = execute_expand_variables(cmd, data);
 
     /* If there is a keyboard grab going on then we need to cancel
        it so the application can grab things */

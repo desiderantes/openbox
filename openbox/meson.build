@@ -116,3 +116,35 @@ executable(
     export_dynamic: true,
     install: true,
 )
+
+openbox_unit_tests = {
+    'place_overlap': files('place_overlap_unittest.c', 'place_overlap.c'),
+    'keytree': files('keytree_unittest.c', 'keytree.c'),
+    'translate': files('translate_unittest.c', 'translate.c'),
+    'execute': files('execute_unittest.c', 'actions/execute.c'),
+}
+
+foreach name, srcs : openbox_unit_tests
+    t = executable(
+        f'test_@name@',
+        srcs,
+        include_directories: root_inc,
+        implicit_include_directories: false,
+        dependencies: [obt_dep, obrender_dep, glib_dep, xml_dep, x11_dep],
+        c_args: [
+            '-UG_DISABLE_ASSERT',
+            '-DG_LOG_DOMAIN="Openbox-Test"',
+            f'-DLOCALEDIR="@localedir@"',
+            f'-DDATADIR="@datadir@"',
+            f'-DCONFIGDIR="@configdir@"',
+        ],
+        install: false,
+    )
+    test(
+        name,
+        t,
+        args: ['--tap'],
+        protocol: 'tap',
+        suite: 'openbox',
+    )
+endforeach
