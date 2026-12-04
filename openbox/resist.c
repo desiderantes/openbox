@@ -102,15 +102,22 @@ static bool resist_move_window(Rect window,
 void resist_move_windows(ObClient *c, gint resist, gint *x, gint *y)
 {
     GList *it;
-    Rect dock_area;
+    Rect dock_area, c_vis;
+    gint off_x, off_y;
 
     if (!resist) return;
 
     frame_client_gravity(c->frame, x, y);
 
+    client_visible_area(c, &c_vis);
+    off_x = c_vis.x - c->frame->area.x;
+    off_y = c_vis.y - c->frame->area.y;
+    *x += off_x;
+    *y += off_y;
 
     for (it = stacking_list; it; it = g_list_next(it)) {
         ObClient *target;
+        Rect t_vis;
 
         if (!WINDOW_IS_CLIENT(it->data))
             continue;
@@ -123,12 +130,15 @@ void resist_move_windows(ObClient *c, gint resist, gint *x, gint *y)
         if (target->below && !c->below && target->skip_taskbar)
             continue;
 
-        if (resist_move_window(c->frame->area, target->frame->area,
-                               resist, x, y))
+        client_visible_area(target, &t_vis);
+        if (resist_move_window(c_vis, t_vis, resist, x, y))
             break;
     }
     dock_get_area(&dock_area);
-    resist_move_window(c->frame->area, dock_area, resist, x, y);
+    resist_move_window(c_vis, dock_area, resist, x, y);
+
+    *x -= off_x;
+    *y -= off_y;
 
     frame_frame_gravity(c->frame, x, y);
 }
@@ -143,32 +153,38 @@ void resist_move_monitors(ObClient *c, gint resist, gint *x, gint *y)
     gint pl, pt, pr, pb; /* physical screen area edges */
     gint cl, ct, cr, cb; /* current edges */
     gint w, h; /* current size */
-    Rect desired_area;
+    Rect desired_area, c_vis;
+    gint off_x, off_y;
 
     if (!resist) return;
 
     frame_client_gravity(c->frame, x, y);
 
-    w = c->frame->area.width;
-    h = c->frame->area.height;
+    client_visible_area(c, &c_vis);
+    off_x = c_vis.x - c->frame->area.x;
+    off_y = c_vis.y - c->frame->area.y;
+    *x += off_x;
+    *y += off_y;
+
+    w = c_vis.width;
+    h = c_vis.height;
 
     l = *x;
     t = *y;
     r = l + w - 1;
     b = t + h - 1;
 
-    cl = RECT_LEFT(c->frame->area);
-    ct = RECT_TOP(c->frame->area);
-    cr = RECT_RIGHT(c->frame->area);
-    cb = RECT_BOTTOM(c->frame->area);
+    cl = RECT_LEFT(c_vis);
+    ct = RECT_TOP(c_vis);
+    cr = RECT_RIGHT(c_vis);
+    cb = RECT_BOTTOM(c_vis);
 
-    RECT_SET(desired_area, c->frame->area.x, c->frame->area.y,
-             c->frame->area.width, c->frame->area.height);
+    desired_area = c_vis;
 
     for (i = 0; i < screen_num_monitors; ++i) {
         parea = screen_physical_area_monitor(i);
 
-        if (!RECT_INTERSECTS_RECT(*parea, c->frame->area))
+        if (!RECT_INTERSECTS_RECT(*parea, c_vis))
             continue;
 
         area = screen_area(c->desktop, SCREEN_AREA_ALL_MONITORS,
@@ -203,6 +219,9 @@ void resist_move_monitors(ObClient *c, gint resist, gint *x, gint *y)
 
         g_free(area);
     }
+
+    *x -= off_x;
+    *y -= off_y;
 
     frame_frame_gravity(c->frame, x, y);
 }
@@ -294,11 +313,19 @@ void resist_size_windows(ObClient *c, gint resist, gint *w, gint *h,
 {
     GList *it;
     ObClient *target; /* target */
-    Rect dock_area;
+    Rect dock_area, c_vis;
+    gint ext_w, ext_h, vw, vh;
 
     if (!resist) return;
 
+    client_visible_area(c, &c_vis);
+    ext_w = c->frame->area.width - c_vis.width;
+    ext_h = c->frame->area.height - c_vis.height;
+    vw = *w - ext_w;
+    vh = *h - ext_h;
+
     for (it = stacking_list; it; it = g_list_next(it)) {
+        Rect t_vis;
         if (!WINDOW_IS_CLIENT(it->data))
             continue;
         target = it->data;
@@ -310,13 +337,15 @@ void resist_size_windows(ObClient *c, gint resist, gint *w, gint *h,
         if (target->below && !c->below && target->skip_taskbar)
             continue;
 
-        if (resist_size_window(c->frame->area, target->frame->area,
-                               resist, w, h, dir))
+        client_visible_area(target, &t_vis);
+        if (resist_size_window(c_vis, t_vis, resist, &vw, &vh, dir))
             break;
     }
     dock_get_area(&dock_area);
-    resist_size_window(c->frame->area, dock_area,
-                       resist, w, h, dir);
+    resist_size_window(c_vis, dock_area, resist, &vw, &vh, dir);
+
+    *w = vw + ext_w;
+    *h = vh + ext_h;
 }
 
 void resist_size_monitors(ObClient *c, gint resist, gint *w, gint *h,
@@ -329,21 +358,28 @@ void resist_size_monitors(ObClient *c, gint resist, gint *w, gint *h,
     gint al, at, ar, ab; /* screen boundaries */
     gint pl, pt, pr, pb; /* physical screen boundaries */
     guint i;
-    Rect desired_area;
+    Rect desired_area, c_vis;
+    gint ext_w, ext_h, vw, vh;
 
     if (!resist) return;
 
-    l = RECT_LEFT(c->frame->area);
-    r = RECT_RIGHT(c->frame->area);
-    t = RECT_TOP(c->frame->area);
-    b = RECT_BOTTOM(c->frame->area);
+    client_visible_area(c, &c_vis);
+    ext_w = c->frame->area.width - c_vis.width;
+    ext_h = c->frame->area.height - c_vis.height;
+    vw = *w - ext_w;
+    vh = *h - ext_h;
 
-    RECT_SET(desired_area, c->area.x, c->area.y, *w, *h);
+    l = RECT_LEFT(c_vis);
+    r = RECT_RIGHT(c_vis);
+    t = RECT_TOP(c_vis);
+    b = RECT_BOTTOM(c_vis);
+
+    RECT_SET(desired_area, c_vis.x, c_vis.y, vw, vh);
 
     for (i = 0; i < screen_num_monitors; ++i) {
         parea = screen_physical_area_monitor(i);
 
-        if (!RECT_INTERSECTS_RECT(*parea, c->frame->area))
+        if (!RECT_INTERSECTS_RECT(*parea, c_vis))
             continue;
 
         area = screen_area(c->desktop, SCREEN_AREA_ALL_MONITORS,
@@ -367,21 +403,21 @@ void resist_size_monitors(ObClient *c, gint resist, gint *w, gint *h,
         case OB_DIRECTION_NORTH:
         case OB_DIRECTION_SOUTH:
             dlt = l;
-            drb = r + *w - c->frame->area.width;
+            drb = r + vw - c_vis.width;
             if (r <= ar && drb > ar && drb <= ar + resist)
-                *w = ar - l + 1;
+                vw = ar - l + 1;
             else if (r <= pr && drb > pr && drb <= pr + resist)
-                *w = pr - l + 1;
+                vw = pr - l + 1;
             break;
         case OB_DIRECTION_WEST:
         case OB_DIRECTION_NORTHWEST:
         case OB_DIRECTION_SOUTHWEST:
-            dlt = l - *w + c->frame->area.width;
+            dlt = l - vw + c_vis.width;
             drb = r;
             if (l >= al && dlt < al && dlt >= al - resist)
-                *w = r - al + 1;
+                vw = r - al + 1;
             else if (l >= pl && dlt < pl && dlt >= pl - resist)
-                *w = r - pl + 1;
+                vw = r - pl + 1;
             break;
         }
 
@@ -393,24 +429,27 @@ void resist_size_monitors(ObClient *c, gint resist, gint *w, gint *h,
         case OB_DIRECTION_WEST:
         case OB_DIRECTION_EAST:
             dlt = t;
-            drb = b + *h - c->frame->area.height;
+            drb = b + vh - c_vis.height;
             if (b <= ab && drb > ab && drb <= ab + resist)
-                *h = ab - t + 1;
+                vh = ab - t + 1;
             else if (b <= pb && drb > pb && drb <= pb + resist)
-                *h = pb - t + 1;
+                vh = pb - t + 1;
             break;
         case OB_DIRECTION_NORTH:
         case OB_DIRECTION_NORTHWEST:
         case OB_DIRECTION_NORTHEAST:
-            dlt = t - *h + c->frame->area.height;
+            dlt = t - vh + c_vis.height;
             drb = b;
             if (t >= at && dlt < at && dlt >= at - resist)
-                *h = b - at + 1;
+                vh = b - at + 1;
             else if (t >= pt && dlt < pt && dlt >= pt - resist)
-                *h = b - pt + 1;
+                vh = b - pt + 1;
             break;
         }
 
         g_free(area);
     }
+
+    *w = vw + ext_w;
+    *h = vh + ext_h;
 }

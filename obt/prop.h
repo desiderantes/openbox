@@ -204,6 +204,7 @@ typedef enum {
     /* GTK atoms */
 
     OBT_PROP_GTK_SHOW_WINDOW_MENU,
+    OBT_PROP_GTK_FRAME_EXTENTS,
 
 /*
     OBT_PROP_ROOTPMAPID,

@@ -1088,12 +1088,55 @@ void client_move_onscreen(ObClient *self, bool rude)
     }
 }
 
+void client_visible_area(const ObClient *self, Rect *r)
+{
+    *r = self->frame->area;
+    if (self->gtk_frame_extents.left + self->gtk_frame_extents.right < r->width) {
+        r->x += self->gtk_frame_extents.left;
+        r->width -= self->gtk_frame_extents.left + self->gtk_frame_extents.right;
+    }
+    if (self->gtk_frame_extents.top + self->gtk_frame_extents.bottom < r->height) {
+        r->y += self->gtk_frame_extents.top;
+        r->height -= self->gtk_frame_extents.top + self->gtk_frame_extents.bottom;
+    }
+}
+
+void client_update_gtk_frame_extents(ObClient *self)
+{
+    Strut ext = {};
+    guint32 *data = nullptr;
+    guint num = 0;
+
+    if (OBT_PROP_GETA32(self->window, GTK_FRAME_EXTENTS, CARDINAL,
+                        &data, &num)) {
+        if (num == 4) {
+            /* _GTK_FRAME_EXTENTS wire order: left, right, top, bottom */
+            gint left = (gint)MIN(data[0], (guint32)G_MAXINT16);
+            gint right = (gint)MIN(data[1], (guint32)G_MAXINT16);
+            gint top = (gint)MIN(data[2], (guint32)G_MAXINT16);
+            gint bottom = (gint)MIN(data[3], (guint32)G_MAXINT16);
+            STRUT_SET(ext, left, top, right, bottom);
+        }
+        g_free(data);
+    }
+
+    if (!STRUT_EQUAL(self->gtk_frame_extents, ext)) {
+        self->gtk_frame_extents = ext;
+        ob_debug("client 0x%lx _GTK_FRAME_EXTENTS = l:%d r:%d t:%d b:%d",
+                 self->window, ext.left, ext.right, ext.top, ext.bottom);
+        if (self->frame && !self->fullscreen &&
+            (self->max_horz || self->max_vert)) {
+            client_reconfigure(self, false);
+        }
+    }
+}
+
 bool client_find_onscreen(ObClient *self, gint *x, gint *y, gint w, gint h,
                               bool rude)
 {
     gint ox = *x, oy = *y;
     bool rudel = rude, ruder = rude, rudet = rude, rudeb = rude;
-    gint fw, fh;
+    gint fw, fh, gl = 0, gr = 0, gt = 0, gb = 0, vw, vh;
     Rect desired;
     guint i;
     bool found_mon;
@@ -1107,6 +1150,21 @@ bool client_find_onscreen(ObClient *self, gint *x, gint *y, gint w, gint h,
     /* get the requested size of the window with decorations */
     fw = self->frame->size.left + w + self->frame->size.right;
     fh = self->frame->size.top + h + self->frame->size.bottom;
+
+    if (self->gtk_frame_extents.left + self->gtk_frame_extents.right < fw) {
+        gl = self->gtk_frame_extents.left;
+        gr = self->gtk_frame_extents.right;
+        desired.x += gl;
+        desired.width -= gl + gr;
+    }
+    if (self->gtk_frame_extents.top + self->gtk_frame_extents.bottom < fh) {
+        gt = self->gtk_frame_extents.top;
+        gb = self->gtk_frame_extents.bottom;
+        desired.y += gt;
+        desired.height -= gt + gb;
+    }
+    vw = fw - gl - gr;
+    vh = fh - gt - gb;
 
     /* If rudeness wasn't requested, then still be rude in a given direction
        if the client is not moving, only resizing in that direction */
@@ -1174,15 +1232,18 @@ bool client_find_onscreen(ObClient *self, gint *x, gint *y, gint w, gint h,
            titlebar on you. (The user can still do this if they want too, it's
            only limiting the application.
         */
+        gint vx = *x + gl;
+        gint vy = *y + gt;
+
         if (client_normal(self)) {
-            if (!self->strut.right && *x + fw/10 >= a->x + a->width - 1)
-                *x = a->x + a->width - fw/10;
-            if (!self->strut.bottom && *y + fh/10 >= a->y + a->height - 1)
-                *y = a->y + a->height - fh/10;
-            if (!self->strut.left && *x + fw*9/10 - 1 < a->x)
-                *x = a->x - fw*9/10;
-            if (!self->strut.top && *y + fh*9/10 - 1 < a->y)
-                *y = a->y - fh*9/10;
+            if (!self->strut.right && vx + vw/10 >= a->x + a->width - 1)
+                vx = a->x + a->width - vw/10;
+            if (!self->strut.bottom && vy + vh/10 >= a->y + a->height - 1)
+                vy = a->y + a->height - vh/10;
+            if (!self->strut.left && vx + vw*9/10 - 1 < a->x)
+                vx = a->x - vw*9/10;
+            if (!self->strut.top && vy + vh*9/10 - 1 < a->y)
+                vy = a->y - vh*9/10;
         }
 
         /* This here doesn't let windows even a pixel outside the
@@ -1191,13 +1252,16 @@ bool client_find_onscreen(ObClient *self, gint *x, gint *y, gint w, gint h,
            xterm -geometry resolution-width/2 will work fine. Trying to
            place it completely offscreen will be handled in the above code.
            Sorry for this confused comment, i am tired. */
-        if (rudel && !self->strut.left && *x < a->x) *x = a->x;
-        if (ruder && !self->strut.right && *x + fw > a->x + a->width)
-            *x = a->x + MAX(0, a->width - fw);
+        if (rudel && !self->strut.left && vx < a->x) vx = a->x;
+        if (ruder && !self->strut.right && vx + vw > a->x + a->width)
+            vx = a->x + MAX(0, a->width - vw);
 
-        if (rudet && !self->strut.top && *y < a->y) *y = a->y;
-        if (rudeb && !self->strut.bottom && *y + fh > a->y + a->height)
-            *y = a->y + MAX(0, a->height - fh);
+        if (rudet && !self->strut.top && vy < a->y) vy = a->y;
+        if (rudeb && !self->strut.bottom && vy + vh > a->y + a->height)
+            vy = a->y + MAX(0, a->height - vh);
+
+        *x = vx - gl;
+        *y = vy - gt;
 
         g_free(a);
     }
@@ -1265,6 +1329,7 @@ static void client_get_all(ObClient *self, bool real)
 
     client_get_colormap(self);
     client_update_strut(self);
+    client_update_gtk_frame_extents(self);
     client_update_icons(self);
     client_update_icon_geometry(self);
 }
@@ -3049,6 +3114,18 @@ void client_try_configure(ObClient *self, gint *x, gint *y, gint *w, gint *h,
 {
     Rect desired = {*x, *y, *w, *h};
     frame_rect_to_frame(self->frame, &desired);
+    if (self->gtk_frame_extents.left + self->gtk_frame_extents.right <
+        desired.width) {
+        desired.x += self->gtk_frame_extents.left;
+        desired.width -=
+            self->gtk_frame_extents.left + self->gtk_frame_extents.right;
+    }
+    if (self->gtk_frame_extents.top + self->gtk_frame_extents.bottom <
+        desired.height) {
+        desired.y += self->gtk_frame_extents.top;
+        desired.height -=
+            self->gtk_frame_extents.top + self->gtk_frame_extents.bottom;
+    }
 
     /* make the frame recalculate its dimensions n shit without changing
        anything visible for real, this way the constraints below can work with
@@ -3094,12 +3171,14 @@ void client_try_configure(ObClient *self, gint *x, gint *y, gint *w, gint *h,
 
         /* set the size and position if maximized */
         if (self->max_horz) {
-            *x = a->x;
-            *w = a->width - self->frame->size.left - self->frame->size.right;
+            *x = a->x - self->gtk_frame_extents.left;
+            *w = a->width - self->frame->size.left - self->frame->size.right
+                 + self->gtk_frame_extents.left + self->gtk_frame_extents.right;
         }
         if (self->max_vert) {
-            *y = a->y;
-            *h = a->height - self->frame->size.top - self->frame->size.bottom;
+            *y = a->y - self->gtk_frame_extents.top;
+            *h = a->height - self->frame->size.top - self->frame->size.bottom
+                 + self->gtk_frame_extents.top + self->gtk_frame_extents.bottom;
         }
 
         user = false; /* ignore if the client can't be moved/resized when it
@@ -4482,8 +4561,11 @@ void client_find_edge_directional(ObClient *self, ObDirection dir,
     gint edge;
     guint i;
 
+    Rect self_vis;
+    client_visible_area(self, &self_vis);
+
     a = screen_area(self->desktop, SCREEN_AREA_ALL_MONITORS,
-                    &self->frame->area);
+                    &self_vis);
 
     switch (dir) {
     case OB_DIRECTION_NORTH:
@@ -4528,7 +4610,9 @@ void client_find_edge_directional(ObClient *self, ObDirection dir,
 
         ob_debug("trying window %s", cur->title);
 
-        detect_edge(cur->frame->area, dir, my_head, my_size, my_edge_start,
+        Rect cur_vis;
+        client_visible_area(cur, &cur_vis);
+        detect_edge(cur_vis, dir, my_head, my_size, my_edge_start,
                     my_edge_size, dest, near_edge);
     }
     dock_get_area(&dock_area);
@@ -4544,31 +4628,34 @@ void client_find_move_directional(ObClient *self, ObDirection dir,
     gint head, size;
     gint e, e_start, e_size;
     bool near;
+    Rect vis;
+
+    client_visible_area(self, &vis);
 
     switch (dir) {
     case OB_DIRECTION_EAST:
-        head = RECT_RIGHT(self->frame->area);
-        size = self->frame->area.width;
-        e_start = RECT_TOP(self->frame->area);
-        e_size = self->frame->area.height;
+        head = RECT_RIGHT(vis);
+        size = vis.width;
+        e_start = RECT_TOP(vis);
+        e_size = vis.height;
         break;
     case OB_DIRECTION_WEST:
-        head = RECT_LEFT(self->frame->area);
-        size = self->frame->area.width;
-        e_start = RECT_TOP(self->frame->area);
-        e_size = self->frame->area.height;
+        head = RECT_LEFT(vis);
+        size = vis.width;
+        e_start = RECT_TOP(vis);
+        e_size = vis.height;
         break;
     case OB_DIRECTION_NORTH:
-        head = RECT_TOP(self->frame->area);
-        size = self->frame->area.height;
-        e_start = RECT_LEFT(self->frame->area);
-        e_size = self->frame->area.width;
+        head = RECT_TOP(vis);
+        size = vis.height;
+        e_start = RECT_LEFT(vis);
+        e_size = vis.width;
         break;
     case OB_DIRECTION_SOUTH:
-        head = RECT_BOTTOM(self->frame->area);
-        size = self->frame->area.height;
-        e_start = RECT_LEFT(self->frame->area);
-        e_size = self->frame->area.width;
+        head = RECT_BOTTOM(vis);
+        size = vis.height;
+        e_start = RECT_LEFT(vis);
+        e_size = vis.width;
         break;
     default:
         g_assert_not_reached();
@@ -4576,32 +4663,34 @@ void client_find_move_directional(ObClient *self, ObDirection dir,
 
     client_find_edge_directional(self, dir, head, size,
                                  e_start, e_size, &e, &near);
-    *x = self->frame->area.x;
-    *y = self->frame->area.y;
+    gint vx = vis.x;
+    gint vy = vis.y;
     switch (dir) {
     case OB_DIRECTION_EAST:
-        if (near) e -= self->frame->area.width;
+        if (near) e -= vis.width;
         else      e++;
-        *x = e;
+        vx = e;
         break;
     case OB_DIRECTION_WEST:
         if (near) e++;
-        else      e -= self->frame->area.width;
-        *x = e;
+        else      e -= vis.width;
+        vx = e;
         break;
     case OB_DIRECTION_NORTH:
         if (near) e++;
-        else      e -= self->frame->area.height;
-        *y = e;
+        else      e -= vis.height;
+        vy = e;
         break;
     case OB_DIRECTION_SOUTH:
-        if (near) e -= self->frame->area.height;
+        if (near) e -= vis.height;
         else      e++;
-        *y = e;
+        vy = e;
         break;
     default:
         g_assert_not_reached();
     }
+    *x = vx - (vis.x - self->frame->area.x);
+    *y = vy - (vis.y - self->frame->area.y);
     frame_frame_gravity(self->frame, x, y);
 }
 
@@ -4614,6 +4703,9 @@ void client_find_resize_directional(ObClient *self,
     gint e, e_start, e_size, delta;
     bool near;
     ObDirection dir;
+    Rect vis;
+
+    client_visible_area(self, &vis);
 
     bool grow;
     switch (resize_type) {
@@ -4630,7 +4722,7 @@ void client_find_resize_directional(ObClient *self,
 
     switch (side) {
     case OB_DIRECTION_EAST:
-        head = RECT_RIGHT(self->frame->area);
+        head = RECT_RIGHT(vis);
         switch (resize_type) {
         case CLIENT_RESIZE_GROW:
             head += self->size_inc.width - 1;
@@ -4642,12 +4734,12 @@ void client_find_resize_directional(ObClient *self,
             break;
         }
 
-        e_start = RECT_TOP(self->frame->area);
-        e_size = self->frame->area.height;
+        e_start = RECT_TOP(vis);
+        e_size = vis.height;
         dir = grow ? OB_DIRECTION_EAST : OB_DIRECTION_WEST;
         break;
     case OB_DIRECTION_WEST:
-        head = RECT_LEFT(self->frame->area);
+        head = RECT_LEFT(vis);
         switch (resize_type) {
         case CLIENT_RESIZE_GROW:
             head -= self->size_inc.width - 1;
@@ -4659,12 +4751,12 @@ void client_find_resize_directional(ObClient *self,
             break;
         }
 
-        e_start = RECT_TOP(self->frame->area);
-        e_size = self->frame->area.height;
+        e_start = RECT_TOP(vis);
+        e_size = vis.height;
         dir = grow ? OB_DIRECTION_WEST : OB_DIRECTION_EAST;
         break;
     case OB_DIRECTION_NORTH:
-        head = RECT_TOP(self->frame->area);
+        head = RECT_TOP(vis);
         switch (resize_type) {
         case CLIENT_RESIZE_GROW:
             head -= self->size_inc.height - 1;
@@ -4676,12 +4768,12 @@ void client_find_resize_directional(ObClient *self,
             break;
         }
 
-        e_start = RECT_LEFT(self->frame->area);
-        e_size = self->frame->area.width;
+        e_start = RECT_LEFT(vis);
+        e_size = vis.width;
         dir = grow ? OB_DIRECTION_NORTH : OB_DIRECTION_SOUTH;
         break;
     case OB_DIRECTION_SOUTH:
-        head = RECT_BOTTOM(self->frame->area);
+        head = RECT_BOTTOM(vis);
         switch (resize_type) {
         case CLIENT_RESIZE_GROW:
             head += self->size_inc.height - 1;
@@ -4693,8 +4785,8 @@ void client_find_resize_directional(ObClient *self,
             break;
         }
 
-        e_start = RECT_LEFT(self->frame->area);
-        e_size = self->frame->area.width;
+        e_start = RECT_LEFT(vis);
+        e_size = vis.width;
         dir = grow ? OB_DIRECTION_SOUTH : OB_DIRECTION_NORTH;
         break;
     default:
@@ -4712,24 +4804,24 @@ void client_find_resize_directional(ObClient *self,
     switch (side) {
     case OB_DIRECTION_EAST:
         if (grow == near) --e;
-        delta = e - RECT_RIGHT(self->frame->area);
+        delta = e - RECT_RIGHT(vis);
         *w += delta;
         break;
     case OB_DIRECTION_WEST:
         if (grow == near) ++e;
-        delta = RECT_LEFT(self->frame->area) - e;
+        delta = RECT_LEFT(vis) - e;
         *x -= delta;
         *w += delta;
         break;
     case OB_DIRECTION_NORTH:
         if (grow == near) ++e;
-        delta = RECT_TOP(self->frame->area) - e;
+        delta = RECT_TOP(vis) - e;
         *y -= delta;
         *h += delta;
         break;
     case OB_DIRECTION_SOUTH:
         if (grow == near) --e;
-        delta = e - RECT_BOTTOM(self->frame->area);
+        delta = e - RECT_BOTTOM(vis);
         *h += delta;
        break;
     default:

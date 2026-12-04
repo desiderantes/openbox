@@ -77,3 +77,13 @@ if xtst_dep.found()
         install: false,
     )
 endif
+
+xcb_xtest_dep = dependency('xcb-xtest', required: false)
+if xcb_xtest_dep.found()
+    executable(
+        'gtkframeextents',
+        files('gtkframeextents.c'),
+        dependencies: [xcb_dep, xcb_xtest_dep],
+        install: false,
+    )
+endif

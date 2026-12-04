@@ -437,7 +437,7 @@ static bool place_least_overlap(ObClient *c, Rect *head, int *x, int *y,
             dock_get_area(&client_rects[i++]);
         for (it = potential_overlap_clients; it != nullptr; it = g_slist_next(it)) {
             ObClient* potential_overlap_client = (ObClient*)it->data;
-            client_rects[i] = potential_overlap_client->frame->area;
+            client_visible_area(potential_overlap_client, &client_rects[i]);
             i += 1;
         }
         g_slist_free(potential_overlap_clients);
@@ -488,9 +488,20 @@ bool place_client(ObClient *client, bool client_to_be_foregrounded,
     x = &client_area->x;
     y = &client_area->y;
 
-    SIZE_SET(frame_size,
-             *w + client->frame->size.left + client->frame->size.right,
-             *h + client->frame->size.top + client->frame->size.bottom);
+    gint fw = *w + client->frame->size.left + client->frame->size.right;
+    gint fh = *h + client->frame->size.top + client->frame->size.bottom;
+    gint ext_l = 0, ext_r = 0, ext_t = 0, ext_b = 0;
+
+    if (client->gtk_frame_extents.left + client->gtk_frame_extents.right < fw) {
+        ext_l = client->gtk_frame_extents.left;
+        ext_r = client->gtk_frame_extents.right;
+    }
+    if (client->gtk_frame_extents.top + client->gtk_frame_extents.bottom < fh) {
+        ext_t = client->gtk_frame_extents.top;
+        ext_b = client->gtk_frame_extents.bottom;
+    }
+
+    SIZE_SET(frame_size, fw - ext_l - ext_r, fh - ext_t - ext_b);
 
     ret =
         place_per_app_setting_position(client, monitor_area, x, y, settings,
@@ -501,6 +512,9 @@ bool place_client(ObClient *client, bool client_to_be_foregrounded,
     g_assert(ret);
 
     g_free(monitor_area);
+
+    *x -= ext_l;
+    *y -= ext_t;
 
     /* get where the client should be */
     frame_frame_gravity(client->frame, x, y);

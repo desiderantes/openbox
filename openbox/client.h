@@ -159,6 +159,13 @@ struct _ObClient
     */
     StrutPartial strut;
 
+    /*! Client-side drop shadow extents (_GTK_FRAME_EXTENTS)
+      Invisible margins inside the client's window geometry that should be
+      excluded when aligning visible edges to screen edges, maximized
+      workareas, and other windows.
+    */
+    Strut gtk_frame_extents;
+
     /*! The logical size of the window
       The "logical" size of the window is refers to the user's perception of
       the size of the window, and is the value that should be displayed to the
@@ -479,6 +486,14 @@ bool client_find_onscreen(ObClient *self, gint *x, gint *y, gint w, gint h,
               struts if possible.
 */
 void client_move_onscreen(ObClient *self, bool rude);
+
+/*! Read _GTK_FRAME_EXTENTS from the client and update maximized geometry
+    if needed. */
+void client_update_gtk_frame_extents(ObClient *self);
+
+/*! Returns the visible frame area of @self with _GTK_FRAME_EXTENTS shadow
+    margins subtracted (clamped so visible dimensions stay positive). */
+void client_visible_area(const ObClient *self, Rect *r);
 
 /*! dir is either North, South, East or West. It can't be, for example,
   Northwest */

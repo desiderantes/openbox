@@ -1823,6 +1823,9 @@ static void event_handle_client(ObClient *client, XEvent *e)
         else if (msgtype == OBT_PROP_ATOM(NET_WM_WINDOW_OPACITY)) {
             client_update_opacity(client);
         }
+        else if (msgtype == OBT_PROP_ATOM(GTK_FRAME_EXTENTS)) {
+            client_update_gtk_frame_extents(client);
+        }
         else if (msgtype == OBT_PROP_ATOM(NET_WM_SYNC_REQUEST_COUNTER)) {
             /* if they are resizing right now this would cause weird behaviour.
                if one day a user reports clients stop resizing, then handle
