@@ -109,6 +109,44 @@ static bool client_can_steal_focus(ObClient *self,
 static void client_setup_default_decor_and_functions(ObClient *self);
 static void client_setup_decor_undecorated(ObClient *self);
 
+static GHashTable *user_time_win_refs;
+
+static void user_time_window_ref(Window win)
+{
+    if (!user_time_win_refs || win == None || win == obt_root(ob_screen) ||
+        window_find(win))
+        return;
+
+    gpointer key = GUINT_TO_POINTER((guint)win);
+    guint count = GPOINTER_TO_UINT(g_hash_table_lookup(user_time_win_refs, key));
+    if (count == 0) {
+        obt_display_ignore_errors(true);
+        XSelectInput(obt_display, win, PropertyChangeMask);
+        obt_display_ignore_errors(false);
+    }
+    g_hash_table_insert(user_time_win_refs, key, GUINT_TO_POINTER(count + 1));
+}
+
+static void user_time_window_unref(Window win)
+{
+    if (!user_time_win_refs || win == None)
+        return;
+
+    gpointer key = GUINT_TO_POINTER((guint)win);
+    guint count = GPOINTER_TO_UINT(g_hash_table_lookup(user_time_win_refs, key));
+    if (count <= 1) {
+        g_hash_table_remove(user_time_win_refs, key);
+        if (count == 1 && win != obt_root(ob_screen) && !window_find(win)) {
+            obt_display_ignore_errors(true);
+            XSelectInput(obt_display, win, NoEventMask);
+            obt_display_ignore_errors(false);
+        }
+    } else {
+        g_hash_table_insert(user_time_win_refs, key,
+                            GUINT_TO_POINTER(count - 1));
+    }
+}
+
 void client_startup(bool reconfig)
 {
     client_default_icon = rr_image_new_from_data(
@@ -117,6 +155,7 @@ void client_startup(bool reconfig)
 
     if (reconfig) return;
 
+    user_time_win_refs = g_hash_table_new(g_direct_hash, g_direct_equal);
     client_set_list();
 }
 
@@ -125,6 +164,8 @@ void client_shutdown(bool reconfig)
     g_clear_pointer(&client_default_icon, rr_image_unref);
 
     if (reconfig) return;
+
+    g_clear_pointer(&user_time_win_refs, g_hash_table_destroy);
 }
 
 static void client_call_notifies(ObClient *self, GSList *list)
@@ -294,8 +335,13 @@ void client_manage(Window window, ObPrompt *prompt)
     /* tell startup notification that this app started */
     launch_time = sn_app_started(self->startup_id, self->class, self->name);
 
-    if (!OBT_PROP_GET32(self->window, NET_WM_USER_TIME, CARDINAL, &user_time))
+    if (!(self->user_time_window != None &&
+          OBT_PROP_GET32(self->user_time_window, NET_WM_USER_TIME, CARDINAL,
+                         &user_time)) &&
+        !OBT_PROP_GET32(self->window, NET_WM_USER_TIME, CARDINAL, &user_time))
+    {
         user_time = event_time();
+    }
 
     /* do this after we have a frame. it uses the frame to help determine the
        WM_STATE to apply. */
@@ -587,6 +633,11 @@ void client_unmanage(ObClient *self)
     /* we dont want events no more. do this before hiding the frame so we
        don't generate more events */
     XSelectInput(obt_display, self->window, NoEventMask);
+    if (self->user_time_window != None &&
+        self->user_time_window != self->window) {
+        user_time_window_unref(self->user_time_window);
+    }
+    self->user_time_window = None;
 
     /* ignore enter events from the unmap so it doesnt mess with the focus */
     if (!config_focus_under_mouse)
@@ -1101,6 +1152,26 @@ void client_visible_area(const ObClient *self, Rect *r)
     }
 }
 
+void client_update_user_time_window(ObClient *self)
+{
+    guint32 win32 = None;
+    Window new_win = None;
+
+    if (OBT_PROP_GET32(self->window, NET_WM_USER_TIME_WINDOW, WINDOW, &win32))
+        new_win = (Window)win32;
+
+    if (new_win == self->user_time_window)
+        return;
+
+    if (self->user_time_window != None &&
+        self->user_time_window != self->window) {
+        user_time_window_unref(self->user_time_window);
+    }
+    self->user_time_window = new_win;
+    if (new_win != None && new_win != self->window)
+        user_time_window_ref(new_win);
+}
+
 void client_update_gtk_frame_extents(ObClient *self)
 {
     Strut ext = {};
@@ -1330,6 +1401,7 @@ static void client_get_all(ObClient *self, bool real)
     client_get_colormap(self);
     client_update_strut(self);
     client_update_gtk_frame_extents(self);
+    client_update_user_time_window(self);
     client_update_icons(self);
     client_update_icon_geometry(self);
 }

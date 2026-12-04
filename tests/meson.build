@@ -43,6 +43,7 @@ manual_tests = [
     'title',
     'urgent',
     'usertimewin',
+    'usertimewindow',
     'wmhints',
 ]
 

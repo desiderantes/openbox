@@ -80,6 +80,9 @@ struct _ObClient
     /*! The window's decorations. NULL while the window is being managed! */
     struct _ObFrame *frame;
 
+    /*! Auxiliary unmapped window for _NET_WM_USER_TIME_WINDOW (None if unset) */
+    Window user_time_window;
+
     /*! The number of unmap events to ignore on the window */
     gint ignore_unmaps;
 
@@ -490,6 +493,10 @@ void client_move_onscreen(ObClient *self, bool rude);
 /*! Read _GTK_FRAME_EXTENTS from the client and update maximized geometry
     if needed. */
 void client_update_gtk_frame_extents(ObClient *self);
+
+/*! Read _NET_WM_USER_TIME_WINDOW from the client and update PropertyChange
+    selection on the auxiliary window. */
+void client_update_user_time_window(ObClient *self);
 
 /*! Returns the visible frame area of @self with _GTK_FRAME_EXTENTS shadow
     margins subtracted (clamped so visible dimensions stay positive). */

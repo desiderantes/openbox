@@ -113,6 +113,17 @@ static ObClient *unfocus_delay_timeout_client = nullptr;
 
 extern guint button;
 
+static void event_handle_user_time(Window win, Time ev_time)
+{
+    guint32 t;
+    if (OBT_PROP_GET32(win, NET_WM_USER_TIME, CARDINAL, &t) &&
+        t && !event_time_after(t, ev_time) &&
+        (!event_last_user_time || event_time_after(t, event_last_user_time)))
+    {
+        event_last_user_time = t;
+    }
+}
+
 #ifdef USE_SM
 static gboolean ice_handler(gint fd, GIOCondition cond, gpointer conn)
 {
@@ -727,6 +738,12 @@ static void event_process(const XEvent *ec, gpointer data)
         event_handle_root(e);
     else if (e->type == MapRequest)
         window_manage(window);
+    else if (e->type == PropertyNotify &&
+             e->xproperty.atom == OBT_PROP_ATOM(NET_WM_USER_TIME) &&
+             focus_client && focus_client->user_time_window == window)
+    {
+        event_handle_user_time(window, e->xproperty.time);
+    }
     else if (e->type == MappingNotify ||
              (obt_display_extension_xkb &&
               e->type == obt_display_extension_xkb_basep &&
@@ -1810,15 +1827,11 @@ static void event_handle_client(ObClient *client, XEvent *e)
             client_update_icon_geometry(client);
         }
         else if (msgtype == OBT_PROP_ATOM(NET_WM_USER_TIME)) {
-            guint32 t;
-            if (client == focus_client &&
-                OBT_PROP_GET32(client->window, NET_WM_USER_TIME, CARDINAL, &t)
-                && t && !event_time_after(t, e->xproperty.time) &&
-                (!event_last_user_time ||
-                 event_time_after(t, event_last_user_time)))
-            {
-                event_last_user_time = t;
-            }
+            if (client == focus_client)
+                event_handle_user_time(client->window, e->xproperty.time);
+        }
+        else if (msgtype == OBT_PROP_ATOM(NET_WM_USER_TIME_WINDOW)) {
+            client_update_user_time_window(client);
         }
         else if (msgtype == OBT_PROP_ATOM(NET_WM_WINDOW_OPACITY)) {
             client_update_opacity(client);
