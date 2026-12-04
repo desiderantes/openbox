@@ -71,6 +71,7 @@ static void push_to_top(ObClient *client)
 
 void focus_set_client(ObClient *client)
 {
+    ObClient *old;
     Window active;
 
     ob_debug_type(OB_DEBUG_FOCUS,
@@ -79,8 +80,10 @@ void focus_set_client(ObClient *client)
     if (focus_client == client)
         return;
 
+    old = focus_client;
+
     /* uninstall the old colormap, and install the new one */
-    screen_install_colormap(focus_client, false);
+    screen_install_colormap(old, false);
     screen_install_colormap(client, true);
 
     focus_client = client;
@@ -95,8 +98,14 @@ void focus_set_client(ObClient *client)
         focus_cycle_reorder();
     }
 
-    /* set the NET_ACTIVE_WINDOW hint, but preserve it on shutdown */
+    /* set the NET_ACTIVE_WINDOW and _NET_WM_STATE_FOCUSED hints,
+       but preserve them on shutdown */
     if (ob_state() != OB_STATE_EXITING) {
+        if (old != nullptr)
+            client_change_state(old);
+        if (client != nullptr)
+            client_change_state(client);
+
         active = client ? client->window : None;
         OBT_PROP_SET32(obt_root(ob_screen), NET_ACTIVE_WINDOW, WINDOW, active);
     }

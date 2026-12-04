@@ -298,6 +298,7 @@ bool screen_annex()
     supported[i++] = OBT_PROP_ATOM(NET_WM_STATE_ABOVE);
     supported[i++] = OBT_PROP_ATOM(NET_WM_STATE_BELOW);
     supported[i++] = OBT_PROP_ATOM(NET_WM_STATE_DEMANDS_ATTENTION);
+    supported[i++] = OBT_PROP_ATOM(NET_WM_STATE_FOCUSED);
     supported[i++] = OBT_PROP_ATOM(NET_MOVERESIZE_WINDOW);
     supported[i++] = OBT_PROP_ATOM(NET_WM_MOVERESIZE);
     supported[i++] = OBT_PROP_ATOM(NET_WM_USER_TIME);

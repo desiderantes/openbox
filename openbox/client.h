@@ -381,6 +381,9 @@ bool client_enter_focusable(ObClient *self);
 /* Returns if the window is focused */
 bool client_focused(ObClient *self);
 
+/*! Updates the _NET_WM_STATE property on the client window and its frame */
+void client_change_state(ObClient *self);
+
 /*! When the client is resized but not moved, figure out the new position
   for it based on its gravity:
   http://standards.freedesktop.org/wm-spec/wm-spec-1.4.html#id2512541

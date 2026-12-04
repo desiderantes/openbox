@@ -17,6 +17,7 @@ manual_tests = [
     'grouptran2',
     'grouptrancircular',
     'grouptrancircular2',
+    'hideshow',
     'iconifydelay',
     'icons',
     'mapiconic',
@@ -36,6 +37,7 @@ manual_tests = [
     'skiptaskbar2',
     'stackabove',
     'stacking',
+    'statefocused',
     'strut',
     'title',
     'urgent',
@@ -47,17 +49,10 @@ foreach name : manual_tests
     executable(
         name,
         files(f'@name@.c'),
-        dependencies: [glib_dep, x11_dep],
+        dependencies: [glib_dep, x11_dep, xcb_dep],
         install: false,
     )
 endforeach
-
-executable(
-    'hideshow',
-    files('hideshow.c'),
-    dependencies: [xcb_dep],
-    install: false,
-)
 
 executable(
     'shape',

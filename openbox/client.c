@@ -83,7 +83,6 @@ static void client_set_desktop_recursive(ObClient *self,
                                          bool donthide,
                                          bool dontraise);
 static void client_change_allowed_actions(ObClient *self);
-static void client_change_state(ObClient *self);
 static void client_change_wm_state(ObClient *self);
 static void client_apply_startup_state(ObClient *self,
                                        gint x, gint y, gint w, gint h);
@@ -2579,9 +2578,9 @@ static void client_change_wm_state(ObClient *self)
     }
 }
 
-static void client_change_state(ObClient *self)
+void client_change_state(ObClient *self)
 {
-    gulong netstate[12];
+    gulong netstate[13];
     guint num;
 
     num = 0;
@@ -2607,6 +2606,8 @@ static void client_change_state(ObClient *self)
         netstate[num++] = OBT_PROP_ATOM(NET_WM_STATE_BELOW);
     if (self->demands_attention)
         netstate[num++] = OBT_PROP_ATOM(NET_WM_STATE_DEMANDS_ATTENTION);
+    if (client_focused(self))
+        netstate[num++] = OBT_PROP_ATOM(NET_WM_STATE_FOCUSED);
     if (self->undecorated)
         netstate[num++] = OBT_PROP_ATOM(OB_WM_STATE_UNDECORATED);
     OBT_PROP_SETA32(self->window, NET_WM_STATE, ATOM, netstate, num);

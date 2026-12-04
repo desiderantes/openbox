@@ -224,12 +224,13 @@ run_config gcc-minimal gcc \
 
 # 5. Optional live X11 integration tests
 if [ "$RUN_X11" -eq 1 ]; then
-    step "[x11] live integration tests (pipemenu, xinput2)"
+    step "[x11] live integration tests (pipemenu, xinput2, statefocused)"
     ob_bin="$TMP_ROOT/gcc-full/openbox/openbox"
     pipemenu_bin="$TMP_ROOT/gcc-full/tests/pipemenu"
     xi2_bin="$TMP_ROOT/gcc-full/tests/xinput2"
+    statefocused_bin="$TMP_ROOT/gcc-full/tests/statefocused"
 
-    if [ ! -x "$pipemenu_bin" ] || [ ! -x "$xi2_bin" ]; then
+    if [ ! -x "$pipemenu_bin" ] || [ ! -x "$xi2_bin" ] || [ ! -x "$statefocused_bin" ]; then
         echo "X11 integration tests not built (libxtst-dev missing?)" >&2
         exit 1
     fi
@@ -241,6 +242,9 @@ if [ "$RUN_X11" -eq 1 ]; then
         XDG_DATA_DIRS="$ROOT_DIR:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
             xvfb-run -a -s "-screen 0 1280x800x24" \
             "$xi2_bin" "$ob_bin" "$ROOT_DIR/data/rc.xml"
+        XDG_DATA_DIRS="$ROOT_DIR:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
+            xvfb-run -a -s "-screen 0 1280x800x24" \
+            "$statefocused_bin" "$ob_bin" "$ROOT_DIR/data/rc.xml"
     elif command -v Xwayland >/dev/null 2>&1; then
         Xwayland :99 -geometry 1280x800 -noreset >/dev/null 2>&1 &
         xw_pid=$!
@@ -252,6 +256,9 @@ if [ "$RUN_X11" -eq 1 ]; then
         DISPLAY=:99 XDG_SESSION_TYPE=x11 WAYLAND_DISPLAY= \
             XDG_DATA_DIRS="$ROOT_DIR:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
             "$xi2_bin" "$ob_bin" "$ROOT_DIR/data/rc.xml"
+        DISPLAY=:99 XDG_SESSION_TYPE=x11 WAYLAND_DISPLAY= \
+            XDG_DATA_DIRS="$ROOT_DIR:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
+            "$statefocused_bin" "$ob_bin" "$ROOT_DIR/data/rc.xml"
     else
         echo "Neither xvfb-run nor Xwayland found for --x11" >&2
         exit 1
