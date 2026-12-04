@@ -150,6 +150,8 @@ static const ObtAtomDef atom_defs[] = {
     ATOM_DEF_(KDE_WM_CHANGE_STATE),
     ATOM_DEF_(KDE_NET_WM_WINDOW_TYPE_OVERRIDE),
 
+    ATOM_DEF_(GTK_SHOW_WINDOW_MENU),
+
     ATOM_DEF_(OPENBOX_PID),
     ATOM_DEF_(OB_THEME),
     ATOM_DEF_(OB_CONFIG_FILE),
@@ -301,25 +303,62 @@ static bool get_all(Window win, Atom prop, Atom type, gint size,
     otherwise.
 */
 static bool get_text_property(Window win, Atom prop,
-                                  XTextProperty *tprop, ObtPropTextType type)
+                              XTextProperty *tprop, ObtPropTextType type)
 {
-    if (!(XGetTextProperty(obt_display, win, tprop, prop) && tprop->nitems))
-        return false;
-    if (!type)
-        return true; /* no type checking */
-    switch (type) {
-    case OBT_PROP_TEXT_STRING:
-    case OBT_PROP_TEXT_STRING_XPCS:
-    case OBT_PROP_TEXT_STRING_NO_CC:
-        return tprop->encoding == OBT_PROP_ATOM(STRING);
-    case OBT_PROP_TEXT_COMPOUND_TEXT:
-        return tprop->encoding == OBT_PROP_ATOM(COMPOUND_TEXT);
-    case OBT_PROP_TEXT_UTF8_STRING:
-        return tprop->encoding == OBT_PROP_ATOM(UTF8_STRING);
-    default:
-        g_assert_not_reached();
+    xcb_generic_error_t *err = nullptr;
+    xcb_get_property_cookie_t cookie =
+        xcb_get_property(obt_xcb_conn, 0, (xcb_window_t)win, (xcb_atom_t)prop,
+                         XCB_ATOM_ANY, 0, UINT32_MAX);
+    xcb_get_property_reply_t *reply =
+        xcb_get_property_reply(obt_xcb_conn, cookie, &err);
+
+    if (err || !reply) {
+        free(err);
+        free(reply);
         return false;
     }
+
+    int len = xcb_get_property_value_length(reply);
+    if (reply->format != 8 || len <= 0) {
+        free(reply);
+        return false;
+    }
+
+    if (type) {
+        bool match = false;
+        switch (type) {
+        case OBT_PROP_TEXT_STRING:
+        case OBT_PROP_TEXT_STRING_XPCS:
+        case OBT_PROP_TEXT_STRING_NO_CC:
+            match = (reply->type == OBT_PROP_ATOM(STRING));
+            break;
+        case OBT_PROP_TEXT_COMPOUND_TEXT:
+            match = (reply->type == OBT_PROP_ATOM(COMPOUND_TEXT));
+            break;
+        case OBT_PROP_TEXT_UTF8_STRING:
+            match = (reply->type == OBT_PROP_ATOM(UTF8_STRING));
+            break;
+        default:
+            g_assert_not_reached();
+        }
+        if (!match) {
+            free(reply);
+            return false;
+        }
+    }
+
+    /* Allocate with a trailing NUL byte (matching XGetTextProperty) so
+       convert_text_property() can safely walk strings with strlen(). */
+    guchar *buf = g_malloc((gsize)len + 1);
+    memcpy(buf, xcb_get_property_value(reply), (gsize)len);
+    buf[len] = '\0';
+
+    tprop->value = buf;
+    tprop->encoding = reply->type;
+    tprop->format = reply->format;
+    tprop->nitems = (gulong)len;
+    free(reply);
+    return true;
 }
 
 /*! Returns one or more UTF-8 encoded strings from the text property.
@@ -499,7 +538,7 @@ bool obt_prop_get_text(Window win, Atom prop, ObtPropTextType type,
             ret = true;
         }
     }
-    XFree(tprop.value);
+    g_free(tprop.value);
     return ret;
 }
 
@@ -519,7 +558,7 @@ bool obt_prop_get_array_text(Window win, Atom prop,
             ret = true;
         }
     }
-    XFree(tprop.value);
+    g_free(tprop.value);
     return ret;
 }
 
@@ -589,16 +628,16 @@ void obt_prop_message_to(Window to, Window about,
                          glong data0, glong data1, glong data2, glong data3,
                          glong data4, glong mask)
 {
-    XEvent ce;
-    ce.xclient.type = ClientMessage;
-    ce.xclient.message_type = messagetype;
-    ce.xclient.display = obt_display;
-    ce.xclient.window = about;
-    ce.xclient.format = 32;
-    ce.xclient.data.l[0] = data0;
-    ce.xclient.data.l[1] = data1;
-    ce.xclient.data.l[2] = data2;
-    ce.xclient.data.l[3] = data3;
-    ce.xclient.data.l[4] = data4;
-    XSendEvent(obt_display, to, false, mask, &ce);
+    xcb_client_message_event_t ce = {};
+    ce.response_type = XCB_CLIENT_MESSAGE;
+    ce.format = 32;
+    ce.window = (xcb_window_t)about;
+    ce.type = (xcb_atom_t)messagetype;
+    ce.data.data32[0] = (uint32_t)data0;
+    ce.data.data32[1] = (uint32_t)data1;
+    ce.data.data32[2] = (uint32_t)data2;
+    ce.data.data32[3] = (uint32_t)data3;
+    ce.data.data32[4] = (uint32_t)data4;
+    xcb_send_event(obt_xcb_conn, 0, (xcb_window_t)to, (uint32_t)mask,
+                   (const char *)&ce);
 }

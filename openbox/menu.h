@@ -184,7 +184,7 @@ void menu_clear_pipe_caches(void);
 
 void menu_show_all_shortcuts(ObMenu *self, bool show);
 
-void menu_show(gchar *name, const GravityPoint *pos, gint monitor,
+void menu_show(const gchar *name, const GravityPoint *pos, gint monitor,
                bool mouse, bool user_positioned,
                struct _ObClient *client);
 bool menu_hide_delay_reached(void);

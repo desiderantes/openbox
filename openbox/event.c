@@ -1717,6 +1717,18 @@ static void event_handle_client(ObClient *client, XEvent *e)
                                   "with invalid detail %ld",
                                   client->title, e->xclient.data.l[2]);
             }
+        } else if (msgtype == OBT_PROP_ATOM(GTK_SHOW_WINDOW_MENU)) {
+            if (client->frame->visible) {
+                const Rect *allmon =
+                    screen_physical_area_monitor(screen_num_monitors);
+                GravityPoint pos = {};
+                pos.x.pos = (gint)(gint32)e->xclient.data.l[1] - allmon->x;
+                pos.y.pos = (gint)(gint32)e->xclient.data.l[2] - allmon->y;
+                ob_debug("_GTK_SHOW_WINDOW_MENU for 0x%lx at (%d, %d)",
+                         client->window, pos.x.pos, pos.y.pos);
+                menu_show("client-menu", &pos, screen_num_monitors,
+                          true, false, client);
+            }
         }
         break;
     case PropertyNotify:

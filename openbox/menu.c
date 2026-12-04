@@ -276,7 +276,7 @@ void menu_pipe_execute(ObMenu *self)
                       menu_pipe_read_cb, self);
 }
 
-static ObMenu* menu_from_name(gchar *name)
+static ObMenu* menu_from_name(const gchar *name)
 {
     ObMenu *self = nullptr;
 
@@ -550,7 +550,7 @@ static gboolean menu_hide_delay_func(gpointer data)
     return false; /* no repeat */
 }
 
-void menu_show(gchar *name, const GravityPoint *pos, gint monitor,
+void menu_show(const gchar *name, const GravityPoint *pos, gint monitor,
                bool mouse, bool user_positioned, ObClient *client)
 {
     ObMenu *self;

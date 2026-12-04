@@ -17,6 +17,7 @@ manual_tests = [
     'grouptran2',
     'grouptrancircular',
     'grouptrancircular2',
+    'gtkwindowmenu',
     'hideshow',
     'iconifydelay',
     'icons',
