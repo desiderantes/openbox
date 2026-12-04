@@ -20,6 +20,7 @@
 #include "obt/paths.h"
 
 #include <libxml/xinclude.h>
+#include <libxml/xmlsave.h>
 #include <glib.h>
 
 #include <stdlib.h>
@@ -331,7 +332,14 @@ bool obt_xml_save_file(ObtXmlInst *inst,
                            const gchar *path,
                            bool pretty)
 {
-    return xmlSaveFormatFile(path, inst->doc, pretty) != -1;
+    xmlSaveCtxtPtr ctxt =
+        xmlSaveToFilename(path, nullptr, pretty ? XML_SAVE_FORMAT : 0);
+    if (!ctxt)
+        return false;
+    bool ok = xmlSaveDoc(ctxt, inst->doc) != -1;
+    if (xmlSaveClose(ctxt) == -1)
+        ok = false;
+    return ok;
 }
 
 void obt_xml_close(ObtXmlInst *i)

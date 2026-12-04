@@ -1017,7 +1017,7 @@ void screen_hide_desktop_popup()
 guint screen_find_desktop(guint from, ObDirection dir,
                           bool wrap, bool linear)
 {
-    guint r, c;
+    guint r = 0, c = 0;
     guint d;
 
     d = from;

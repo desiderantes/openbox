@@ -577,7 +577,7 @@ void client_unmanage_all()
 void client_unmanage(ObClient *self)
 {
     GSList *it;
-    gulong ignore_start;
+    gulong ignore_start = 0;
 
     ob_debug("Unmanaging window: 0x%lx plate 0x%lx (%s) (%s)",
              self->window, self->frame->window,
@@ -2532,6 +2532,9 @@ const gchar *client_type_to_string(ObClient *self)
         type = "desktop"; break;
     case OB_CLIENT_TYPE_DOCK:
         type = "dock"; break;
+    default:
+        g_assert_not_reached();
+        return nullptr;
     }
 
     return type;

@@ -109,7 +109,7 @@ run_config() {
 
     step "[$name] test (headless)"
     env -u DISPLAY -u WAYLAND_DISPLAY \
-        G_SLICE=always-malloc G_DEBUG=gc-friendly \
+        G_DEBUG=gc-friendly \
         meson test -C "$bdir" --print-errorlogs
 }
 

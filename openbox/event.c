@@ -47,10 +47,10 @@
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
 #include <glib.h>
+#include <glib-unix.h>
 
 #include <sys/select.h>
 #include <signal.h>
-#include <unistd.h> /* for usleep() */
 
 #ifdef USE_SM
 #include <X11/ICE/ICElib.h>
@@ -114,12 +114,11 @@ static ObClient *unfocus_delay_timeout_client = nullptr;
 extern guint button;
 
 #ifdef USE_SM
-static gboolean ice_handler(GIOChannel *source, GIOCondition cond,
-                            gpointer conn)
+static gboolean ice_handler(gint fd, GIOCondition cond, gpointer conn)
 {
     Bool b;
     IceProcessMessages(conn, nullptr, &b);
-    return true; /* don't remove the event source */
+    return G_SOURCE_CONTINUE;
 }
 
 static void ice_watch(IceConn conn, IcePointer data, Bool opening,
@@ -128,11 +127,8 @@ static void ice_watch(IceConn conn, IcePointer data, Bool opening,
     static guint id = 0;
 
     if (opening) {
-        GIOChannel *ch;
-
-        ch = g_io_channel_unix_new(IceConnectionNumber(conn));
-        id = g_io_add_watch(ch, G_IO_IN, ice_handler, conn);
-        g_io_channel_unref(ch);
+        id = g_unix_fd_add(IceConnectionNumber(conn), G_IO_IN,
+                           ice_handler, conn);
     } else {
         g_clear_handle_id(&id, g_source_remove);
     }

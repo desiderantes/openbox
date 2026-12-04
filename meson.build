@@ -131,10 +131,20 @@ add_project_arguments(
 )
 pango_dep = dependency('pango', version: '>= ' + min_versions['pango'])
 pangocairo_dep = dependency('pangocairo', version: '>= ' + min_versions['pango'])
+add_project_arguments(
+    '-DPANGO_VERSION_MIN_REQUIRED=PANGO_VERSION_1_57',
+    '-DPANGO_VERSION_MAX_ALLOWED=PANGO_VERSION_1_57',
+    language: 'c',
+)
 cairo_dep = dependency('cairo', version: '>= ' + min_versions['cairo'])
 gdk_pixbuf_dep = dependency(
     'gdk-pixbuf-2.0',
     version: '>= ' + min_versions['gdk_pixbuf'],
+)
+add_project_arguments(
+    '-DGDK_PIXBUF_VERSION_MIN_REQUIRED=GDK_PIXBUF_VERSION_2_44',
+    '-DGDK_PIXBUF_VERSION_MAX_ALLOWED=GDK_PIXBUF_VERSION_2_44',
+    language: 'c',
 )
 xml_dep = dependency('libxml-2.0', version: '>= ' + min_versions['xml'])
 x11_dep = dependency('x11', version: '>= ' + min_versions['x11'])
@@ -277,8 +287,12 @@ subdir('tools')
 subdir('data')
 subdir('doc')
 subdir('themes')
-subdir('fedora')
-subdir('debian')
+if fs.exists('fedora/meson.build')
+    subdir('fedora')
+endif
+if fs.exists('debian/meson.build')
+    subdir('debian')
+endif
 if use_nls
     subdir('po')
 endif

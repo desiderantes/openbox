@@ -3,5 +3,4 @@
 .github export-ignore
 .gitignore export-ignore
 debian export-ignore
-makedeb export-ignore
-release export-ignore
+fedora export-ignore
