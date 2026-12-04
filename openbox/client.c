@@ -1152,6 +1152,91 @@ void client_visible_area(const ObClient *self, Rect *r)
     }
 }
 
+static bool fullscreen_monitors_rect(guint top, guint bottom,
+                                     guint left, guint right,
+                                     Rect *out)
+{
+    if (top >= screen_num_monitors || bottom >= screen_num_monitors ||
+        left >= screen_num_monitors || right >= screen_num_monitors)
+        return false;
+
+    const Rect *mt = screen_physical_area_monitor(top);
+    const Rect *mb = screen_physical_area_monitor(bottom);
+    const Rect *ml = screen_physical_area_monitor(left);
+    const Rect *mr = screen_physical_area_monitor(right);
+
+    gint x1 = RECT_LEFT(*ml);
+    gint y1 = RECT_TOP(*mt);
+    gint x2 = RECT_RIGHT(*mr);
+    gint y2 = RECT_BOTTOM(*mb);
+
+    if (x2 < x1 || y2 < y1)
+        return false;
+
+    if (out)
+        RECT_SET(*out, x1, y1, x2 - x1 + 1, y2 - y1 + 1);
+    return true;
+}
+
+static void client_get_fullscreen_monitors(ObClient *self)
+{
+    guint32 *data = nullptr;
+    guint num = 0;
+
+    if (OBT_PROP_GETA32(self->window, NET_WM_FULLSCREEN_MONITORS, CARDINAL,
+                        &data, &num)) {
+        if (num == 4 &&
+            fullscreen_monitors_rect(data[0], data[1], data[2], data[3],
+                                     nullptr))
+        {
+            self->has_fullscreen_monitors = true;
+            self->fullscreen_monitors[0] = data[0];
+            self->fullscreen_monitors[1] = data[1];
+            self->fullscreen_monitors[2] = data[2];
+            self->fullscreen_monitors[3] = data[3];
+        } else {
+            self->has_fullscreen_monitors = false;
+            OBT_PROP_ERASE(self->window, NET_WM_FULLSCREEN_MONITORS);
+        }
+        g_free(data);
+    }
+}
+
+void client_set_fullscreen_monitors(ObClient *self, guint top, guint bottom,
+                                    guint left, guint right)
+{
+    if (fullscreen_monitors_rect(top, bottom, left, right, nullptr)) {
+        gulong vals[4] = { top, bottom, left, right };
+        self->has_fullscreen_monitors = true;
+        self->fullscreen_monitors[0] = top;
+        self->fullscreen_monitors[1] = bottom;
+        self->fullscreen_monitors[2] = left;
+        self->fullscreen_monitors[3] = right;
+        OBT_PROP_SETA32(self->window, NET_WM_FULLSCREEN_MONITORS, CARDINAL,
+                        vals, 4);
+    } else {
+        self->has_fullscreen_monitors = false;
+        OBT_PROP_ERASE(self->window, NET_WM_FULLSCREEN_MONITORS);
+    }
+
+    if (self->frame && self->fullscreen)
+        client_reconfigure(self, false);
+}
+
+void client_validate_fullscreen_monitors(ObClient *self)
+{
+    if (self->has_fullscreen_monitors &&
+        !fullscreen_monitors_rect(self->fullscreen_monitors[0],
+                                  self->fullscreen_monitors[1],
+                                  self->fullscreen_monitors[2],
+                                  self->fullscreen_monitors[3],
+                                  nullptr))
+    {
+        self->has_fullscreen_monitors = false;
+        OBT_PROP_ERASE(self->window, NET_WM_FULLSCREEN_MONITORS);
+    }
+}
+
 void client_update_user_time_window(ObClient *self)
 {
     guint32 win32 = None;
@@ -1402,6 +1487,7 @@ static void client_get_all(ObClient *self, bool real)
     client_update_strut(self);
     client_update_gtk_frame_extents(self);
     client_update_user_time_window(self);
+    client_get_fullscreen_monitors(self);
     client_update_icons(self);
     client_update_icon_geometry(self);
 }
@@ -3219,16 +3305,31 @@ void client_try_configure(ObClient *self, gint *x, gint *y, gint *w, gint *h,
 
     /* set the size and position if fullscreen */
     if (self->fullscreen) {
-        const Rect *a;
-        guint i;
+        Rect fs_area;
 
-        i = screen_find_monitor(&desired);
-        a = screen_physical_area_monitor(i);
+        if (self->has_fullscreen_monitors &&
+            fullscreen_monitors_rect(self->fullscreen_monitors[0],
+                                     self->fullscreen_monitors[1],
+                                     self->fullscreen_monitors[2],
+                                     self->fullscreen_monitors[3],
+                                     &fs_area))
+        {
+            *x = fs_area.x;
+            *y = fs_area.y;
+            *w = fs_area.width;
+            *h = fs_area.height;
+        } else {
+            const Rect *a;
+            guint i;
 
-        *x = a->x;
-        *y = a->y;
-        *w = a->width;
-        *h = a->height;
+            i = screen_find_monitor(&desired);
+            a = screen_physical_area_monitor(i);
+
+            *x = a->x;
+            *y = a->y;
+            *w = a->width;
+            *h = a->height;
+        }
 
         user = false; /* ignore if the client can't be moved/resized when it
                          is fullscreening */

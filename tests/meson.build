@@ -88,3 +88,13 @@ if xcb_xtest_dep.found()
         install: false,
     )
 endif
+
+xcb_randr_dep = dependency('xcb-randr', required: false)
+if xcb_randr_dep.found()
+    executable(
+        'fullscreenmonitors',
+        files('fullscreenmonitors.c'),
+        dependencies: [xcb_dep, xcb_randr_dep],
+        install: false,
+    )
+endif

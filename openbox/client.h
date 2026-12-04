@@ -281,6 +281,11 @@ struct _ObClient
     /*! The window is a 'fullscreen' window, and should be on top of all
       others */
     bool fullscreen;
+    /*! Whether _NET_WM_FULLSCREEN_MONITORS is active on this client */
+    bool has_fullscreen_monitors;
+    /*! Monitor indices [top, bottom, left, right] for
+      _NET_WM_FULLSCREEN_MONITORS */
+    guint fullscreen_monitors[4];
     /*! The window should be on top of other windows of the same type.
       above takes priority over below. */
     bool above;
@@ -528,6 +533,15 @@ void client_find_resize_directional(ObClient *self,
             be returned to normal state.
 */
 void client_fullscreen(ObClient *self, bool fs);
+
+/*! Set or clear _NET_WM_FULLSCREEN_MONITORS (top, bottom, left, right monitor
+    indices). Out-of-range or geometrically invalid indices clear the hint. */
+void client_set_fullscreen_monitors(ObClient *self, guint top, guint bottom,
+                                    guint left, guint right);
+
+/*! Revalidate stored _NET_WM_FULLSCREEN_MONITORS after monitor topology
+    changes, clearing the hint if any monitor index is no longer valid. */
+void client_validate_fullscreen_monitors(ObClient *self);
 
 /*! Determine if the window, using the given client-area, would be considered
   as an "oldschool fullscreen" window, that is, if it is filling a whole

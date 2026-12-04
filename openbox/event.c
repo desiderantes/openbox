@@ -1734,6 +1734,16 @@ static void event_handle_client(ObClient *client, XEvent *e)
                                   "with invalid detail %ld",
                                   client->title, e->xclient.data.l[2]);
             }
+        } else if (msgtype == OBT_PROP_ATOM(NET_WM_FULLSCREEN_MONITORS)) {
+            ob_debug("net_wm_fullscreen_monitors (%ld,%ld,%ld,%ld) for 0x%lx",
+                     e->xclient.data.l[0], e->xclient.data.l[1],
+                     e->xclient.data.l[2], e->xclient.data.l[3],
+                     client->window);
+            client_set_fullscreen_monitors(client,
+                                           (guint)e->xclient.data.l[0],
+                                           (guint)e->xclient.data.l[1],
+                                           (guint)e->xclient.data.l[2],
+                                           (guint)e->xclient.data.l[3]);
         } else if (msgtype == OBT_PROP_ATOM(GTK_SHOW_WINDOW_MENU)) {
             if (client->frame->visible) {
                 const Rect *allmon =
