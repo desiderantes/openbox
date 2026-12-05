@@ -271,6 +271,13 @@ typedef enum {
 
 [[gnu::visibility("default")]] void obt_prop_erase(Window win, Atom prop);
 
+/*! Pipeline XCB GetProperty requests for @props on @win in a single flush.
+    Subsequent obt_prop_get*() calls on @win consume the prefetched cookies
+    without extra round-trips. Always pair with obt_prop_prefetch_end(). */
+[[gnu::visibility("default")]] void obt_prop_prefetch_begin(
+    Window win, const ObtPropAtom *props, guint nprops);
+[[gnu::visibility("default")]] void obt_prop_prefetch_end(void);
+
 [[gnu::visibility("default")]] void obt_prop_message(gint screen, Window about, Atom messagetype,
                               glong data0, glong data1, glong data2, glong data3,
                               glong data4, glong mask);

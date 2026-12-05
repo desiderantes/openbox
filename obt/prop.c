@@ -231,15 +231,83 @@ Atom obt_prop_atom(ObtPropAtom a)
     return prop_atoms[a];
 }
 
+#define MAX_PREFETCH_PROPS 32
+
+typedef struct {
+    xcb_atom_t atom;
+    xcb_get_property_cookie_t cookie;
+    bool consumed;
+} PrefetchEntry;
+
+static struct {
+    Window win;
+    guint count;
+    PrefetchEntry entries[MAX_PREFETCH_PROPS];
+} prop_prefetch;
+
+void obt_prop_prefetch_begin(Window win, const ObtPropAtom *props, guint nprops)
+{
+    obt_prop_prefetch_end();
+
+    if (!win || !props || !nprops)
+        return;
+
+    guint n = MIN(nprops, (guint)MAX_PREFETCH_PROPS);
+    prop_prefetch.win = win;
+    prop_prefetch.count = n;
+    for (guint i = 0; i < n; ++i) {
+        xcb_atom_t a = (xcb_atom_t)obt_prop_atom(props[i]);
+        prop_prefetch.entries[i].atom = a;
+        prop_prefetch.entries[i].cookie =
+            xcb_get_property(obt_xcb_conn, 0, (xcb_window_t)win, a,
+                             XCB_ATOM_ANY, 0, UINT32_MAX);
+        prop_prefetch.entries[i].consumed = false;
+    }
+    xcb_flush(obt_xcb_conn);
+}
+
+void obt_prop_prefetch_end(void)
+{
+    for (guint i = 0; i < prop_prefetch.count; ++i) {
+        if (!prop_prefetch.entries[i].consumed) {
+            xcb_discard_reply(obt_xcb_conn,
+                              prop_prefetch.entries[i].cookie.sequence);
+            prop_prefetch.entries[i].consumed = true;
+        }
+    }
+    prop_prefetch.win = None;
+    prop_prefetch.count = 0;
+}
+
+static bool take_prefetched_cookie(Window win, Atom prop,
+                                   xcb_get_property_cookie_t *out)
+{
+    if (prop_prefetch.win != win || prop_prefetch.count == 0)
+        return false;
+
+    xcb_atom_t a = (xcb_atom_t)prop;
+    for (guint i = 0; i < prop_prefetch.count; ++i) {
+        if (!prop_prefetch.entries[i].consumed &&
+            prop_prefetch.entries[i].atom == a) {
+            prop_prefetch.entries[i].consumed = true;
+            *out = prop_prefetch.entries[i].cookie;
+            return true;
+        }
+    }
+    return false;
+}
+
 static bool get_prealloc(Window win, Atom prop, Atom type, gint size,
                              guchar *data, gulong num)
 {
     bool ret = false;
     uint32_t num32 = (uint32_t)((32 / size) * num); /* num in 32-bit elements */
     xcb_generic_error_t *err = nullptr;
-    xcb_get_property_cookie_t cookie =
-        xcb_get_property(obt_xcb_conn, 0, (xcb_window_t)win, (xcb_atom_t)prop,
-                         (xcb_atom_t)type, 0, num32);
+    xcb_get_property_cookie_t cookie;
+    if (!take_prefetched_cookie(win, prop, &cookie)) {
+        cookie = xcb_get_property(obt_xcb_conn, 0, (xcb_window_t)win,
+                                  (xcb_atom_t)prop, (xcb_atom_t)type, 0, num32);
+    }
     xcb_get_property_reply_t *reply =
         xcb_get_property_reply(obt_xcb_conn, cookie, &err);
 
@@ -254,7 +322,8 @@ static bool get_prealloc(Window win, Atom prop, Atom type, gint size,
         gsize len = (gsize)xcb_get_property_value_length(reply);
         gsize ret_items = elem_bytes ? (len / elem_bytes) : 0;
 
-        if (reply->format == size && ret_items >= num) {
+        if ((type == AnyPropertyType || reply->type == (xcb_atom_t)type) &&
+            reply->format == size && ret_items >= num) {
             memcpy(data, xcb_get_property_value(reply), num * elem_bytes);
             ret = true;
         }
@@ -268,9 +337,12 @@ static bool get_all(Window win, Atom prop, Atom type, gint size,
 {
     bool ret = false;
     xcb_generic_error_t *err = nullptr;
-    xcb_get_property_cookie_t cookie =
-        xcb_get_property(obt_xcb_conn, 0, (xcb_window_t)win, (xcb_atom_t)prop,
-                         (xcb_atom_t)type, 0, UINT32_MAX);
+    xcb_get_property_cookie_t cookie;
+    if (!take_prefetched_cookie(win, prop, &cookie)) {
+        cookie = xcb_get_property(obt_xcb_conn, 0, (xcb_window_t)win,
+                                  (xcb_atom_t)prop, (xcb_atom_t)type, 0,
+                                  UINT32_MAX);
+    }
     xcb_get_property_reply_t *reply =
         xcb_get_property_reply(obt_xcb_conn, cookie, &err);
 
@@ -285,7 +357,8 @@ static bool get_all(Window win, Atom prop, Atom type, gint size,
         gsize len = (gsize)xcb_get_property_value_length(reply);
         gsize ret_items = elem_bytes ? (len / elem_bytes) : 0;
 
-        if (reply->format == size && ret_items > 0) {
+        if ((type == AnyPropertyType || reply->type == (xcb_atom_t)type) &&
+            reply->format == size && ret_items > 0) {
             *data = g_malloc(ret_items * elem_bytes);
             memcpy(*data, xcb_get_property_value(reply), ret_items * elem_bytes);
             *num = (guint)ret_items;
@@ -309,9 +382,12 @@ static bool get_text_property(Window win, Atom prop,
                               XTextProperty *tprop, ObtPropTextType type)
 {
     xcb_generic_error_t *err = nullptr;
-    xcb_get_property_cookie_t cookie =
-        xcb_get_property(obt_xcb_conn, 0, (xcb_window_t)win, (xcb_atom_t)prop,
-                         XCB_ATOM_ANY, 0, UINT32_MAX);
+    xcb_get_property_cookie_t cookie;
+    if (!take_prefetched_cookie(win, prop, &cookie)) {
+        cookie = xcb_get_property(obt_xcb_conn, 0, (xcb_window_t)win,
+                                  (xcb_atom_t)prop, XCB_ATOM_ANY, 0,
+                                  UINT32_MAX);
+    }
     xcb_get_property_reply_t *reply =
         xcb_get_property_reply(obt_xcb_conn, cookie, &err);
 

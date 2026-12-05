@@ -73,11 +73,11 @@ static void client_get_all(ObClient *self, bool real);
 static void client_get_startup_id(ObClient *self);
 static void client_get_session_ids(ObClient *self);
 static void client_save_app_rule_values(ObClient *self);
-static void client_get_area(ObClient *self);
+static void client_get_area(ObClient *self,
+                            xcb_get_geometry_cookie_t geom_cookie);
 static void client_get_desktop(ObClient *self);
 static void client_get_state(ObClient *self);
 static void client_get_shaped(ObClient *self);
-static void client_get_colormap(ObClient *self);
 static void client_set_desktop_recursive(ObClient *self,
                                          guint target,
                                          bool donthide,
@@ -1430,8 +1430,69 @@ bool client_find_onscreen(ObClient *self, gint *x, gint *y, gint w, gint h,
 
 static void client_get_all(ObClient *self, bool real)
 {
+    static const ObtPropAtom fake_props[] = {
+        OBT_PROP_MOTIF_WM_HINTS,
+        OBT_PROP_NET_WM_WINDOW_TYPE,
+        OBT_PROP_KDE_NET_WM_WINDOW_TYPE_OVERRIDE,
+        OBT_PROP_NET_WM_STATE,
+        OBT_PROP_SM_CLIENT_ID,
+        OBT_PROP_WM_CLIENT_LEADER,
+        OBT_PROP_WM_CLASS,
+        OBT_PROP_WM_WINDOW_ROLE,
+        OBT_PROP_WM_CLIENT_MACHINE,
+        OBT_PROP_WM_COMMAND,
+        OBT_PROP_NET_WM_PID,
+        OBT_PROP_NET_WM_NAME,
+        OBT_PROP_WM_NAME,
+        OBT_PROP_NET_WM_ICON_NAME,
+        OBT_PROP_WM_ICON_NAME,
+    };
+    static const ObtPropAtom real_props[] = {
+        OBT_PROP_MOTIF_WM_HINTS,
+        OBT_PROP_NET_WM_WINDOW_TYPE,
+        OBT_PROP_KDE_NET_WM_WINDOW_TYPE_OVERRIDE,
+        OBT_PROP_NET_WM_STATE,
+        OBT_PROP_SM_CLIENT_ID,
+        OBT_PROP_WM_CLIENT_LEADER,
+        OBT_PROP_WM_CLASS,
+        OBT_PROP_WM_WINDOW_ROLE,
+        OBT_PROP_WM_CLIENT_MACHINE,
+        OBT_PROP_WM_COMMAND,
+        OBT_PROP_NET_WM_PID,
+        OBT_PROP_NET_WM_NAME,
+        OBT_PROP_WM_NAME,
+        OBT_PROP_NET_WM_ICON_NAME,
+        OBT_PROP_WM_ICON_NAME,
+        OBT_PROP_WM_PROTOCOLS,
+        OBT_PROP_NET_STARTUP_ID,
+        OBT_PROP_NET_WM_DESKTOP,
+        OBT_PROP_NET_WM_SYNC_REQUEST_COUNTER,
+        OBT_PROP_NET_WM_STRUT_PARTIAL,
+        OBT_PROP_NET_WM_STRUT,
+        OBT_PROP_GTK_FRAME_EXTENTS,
+        OBT_PROP_NET_WM_USER_TIME_WINDOW,
+        OBT_PROP_NET_WM_FULLSCREEN_MONITORS,
+        OBT_PROP_NET_WM_ICON,
+        OBT_PROP_NET_WM_ICON_GEOMETRY,
+    };
+
+    /* Pipeline geometry, window attributes, and initial property queries
+       in a single XCB flush. */
+    xcb_get_geometry_cookie_t geom_cookie =
+        xcb_get_geometry(obt_xcb_conn, (xcb_window_t)self->window);
+    xcb_get_window_attributes_cookie_t attr_cookie = {};
+    if (real) {
+        attr_cookie =
+            xcb_get_window_attributes(obt_xcb_conn, (xcb_window_t)self->window);
+        obt_prop_prefetch_begin(self->window, real_props,
+                                G_N_ELEMENTS(real_props));
+    } else {
+        obt_prop_prefetch_begin(self->window, fake_props,
+                                G_N_ELEMENTS(fake_props));
+    }
+
     /* this is needed for the frame to set itself up */
-    client_get_area(self);
+    client_get_area(self, geom_cookie);
 
     /* these things can change the decor and functions of the window */
 
@@ -1455,8 +1516,10 @@ static void client_get_all(ObClient *self, bool real)
 
     /* now we got everything that can affect the decorations or app rule
        matching */
-    if (!real)
+    if (!real) {
+        obt_prop_prefetch_end();
         return;
+    }
 
     /* save the values of the variables used for app rule matching */
     client_save_app_rule_values(self);
@@ -1483,13 +1546,22 @@ static void client_get_all(ObClient *self, bool real)
 
     client_update_sync_request_counter(self);
 
-    client_get_colormap(self);
+    {
+        xcb_get_window_attributes_reply_t *attr =
+            xcb_get_window_attributes_reply(obt_xcb_conn, attr_cookie, nullptr);
+        if (attr) {
+            client_update_colormap(self, (Colormap)attr->colormap);
+            free(attr);
+        }
+    }
     client_update_strut(self);
     client_update_gtk_frame_extents(self);
     client_update_user_time_window(self);
     client_get_fullscreen_monitors(self);
     client_update_icons(self);
     client_update_icon_geometry(self);
+
+    obt_prop_prefetch_end();
 }
 
 static void client_get_startup_id(ObClient *self)
@@ -1500,20 +1572,24 @@ static void client_get_startup_id(ObClient *self)
                                &self->startup_id);
 }
 
-static void client_get_area(ObClient *self)
+static void client_get_area(ObClient *self,
+                            xcb_get_geometry_cookie_t geom_cookie)
 {
-    XWindowAttributes wattrib;
-    Status ret;
+    xcb_get_geometry_reply_t *geom =
+        xcb_get_geometry_reply(obt_xcb_conn, geom_cookie, nullptr);
 
-    ret = XGetWindowAttributes(obt_display, self->window, &wattrib);
-    g_assert(ret != BadWindow);
-
-    RECT_SET(self->area, wattrib.x, wattrib.y, wattrib.width, wattrib.height);
-    POINT_SET(self->root_pos, wattrib.x, wattrib.y);
-    self->border_width = wattrib.border_width;
-
-    ob_debug("client area: %d %d  %d %d  bw %d", wattrib.x, wattrib.y,
-             wattrib.width, wattrib.height, wattrib.border_width);
+    if (geom) {
+        RECT_SET(self->area, geom->x, geom->y, geom->width, geom->height);
+        POINT_SET(self->root_pos, geom->x, geom->y);
+        self->border_width = geom->border_width;
+        ob_debug("client area: %d %d  %d %d  bw %d", geom->x, geom->y,
+                 geom->width, geom->height, geom->border_width);
+        free(geom);
+    } else {
+        RECT_SET(self->area, 0, 0, 1, 1);
+        POINT_SET(self->root_pos, 0, 0);
+        self->border_width = 0;
+    }
 }
 
 static void client_get_desktop(ObClient *self)
@@ -1926,14 +2002,6 @@ void client_update_sync_request_counter(ObClient *self)
         XSyncSetCounter(obt_display, self->sync_counter, val);
     } else
         self->sync_counter = None;
-}
-
-static void client_get_colormap(ObClient *self)
-{
-    XWindowAttributes wa;
-
-    if (XGetWindowAttributes(obt_display, self->window, &wa))
-        client_update_colormap(self, wa.colormap);
 }
 
 void client_update_colormap(ObClient *self, Colormap colormap)
