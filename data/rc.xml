@@ -43,9 +43,9 @@
   <primaryMonitor>1</primaryMonitor>
   <!-- The monitor where Openbox should place popup dialogs such as the
        focus cycling popup, or the desktop switch popup.  It can be an index
-       from 1, specifying a particular monitor.  Or it can be one of the
-       following: 'Mouse' - where the mouse is, or
-                  'Active' - where the active window is -->
+       from 1, a RandR 1.5 monitor name (e.g. 'eDP-1', 'DP-1', 'HDMI-1'), or
+       one of the following: 'Mouse' - where the mouse is, or
+                             'Active' - where the active window is -->
 </placement>
 
 <theme>
@@ -694,8 +694,9 @@
       # provided by the application, or chosen by openbox, instead.
       <y>200</y>
       <monitor>1</monitor>
-      # specifies the monitor in a xinerama setup.
-      # 1 is the first head, or 'mouse' for wherever the mouse is
+      # specifies the monitor in a multi-monitor setup:
+      # 1 is the first head, a RandR 1.5 monitor name (e.g. 'eDP-1', 'DP-1'),
+      # 'mouse' for wherever the mouse is, 'active', or 'primary'
     </position>
 
     <size>

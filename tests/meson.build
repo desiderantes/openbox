@@ -97,4 +97,12 @@ if xcb_randr_dep.found()
         dependencies: [xcb_dep, xcb_randr_dep],
         install: false,
     )
+    if xcb_xtest_dep.found()
+        executable(
+            'namedmonitors',
+            files('namedmonitors.c'),
+            dependencies: [xcb_dep, xcb_randr_dep, xcb_xtest_dep],
+            install: false,
+        )
+    endif
 endif

@@ -120,6 +120,14 @@ const Rect* screen_physical_area_all_monitors(void);
 /*! Returns a Rect which is owned by the screen code and should not be freed */
 const Rect* screen_physical_area_monitor(guint head);
 
+/*! Returns the RandR 1.5 monitor name for @head (e.g. "eDP-1", "DP-1"),
+    or NULL if @head is out of range. Owned by screen code. */
+const gchar* screen_monitor_name(guint head);
+
+/*! Finds the 0-based monitor index whose RandR 1.5 name matches @name
+    (case-insensitively), or -1 if no monitor matches. */
+gint screen_find_monitor_by_name(const gchar *name);
+
 /*! Returns the monitor which contains the active window, or the one
   containing the pointer otherwise. */
 guint screen_monitor_active(void);

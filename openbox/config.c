@@ -43,6 +43,7 @@ bool       config_place_center;
 ObPlaceMonitor config_place_monitor;
 
 guint          config_primary_monitor_index;
+gchar         *config_primary_monitor_name;
 ObPlaceMonitor config_primary_monitor;
 
 StrutPartial config_margins;
@@ -142,6 +143,7 @@ void config_app_settings_copy_non_defaults(const ObAppSettings *src,
     copy_if(shade, -1);
     copy_if(monitor_type, OB_PLACE_MONITOR_ANY);
     copy_if(monitor, -1);
+    copy_if(monitor_name, nullptr);
     copy_if(focus, -1);
     copy_if(desktop, 0);
     copy_if(layer, -2);
@@ -242,14 +244,17 @@ static void parse_single_per_app_settings(xmlNodePtr app,
         if ((c = obt_xml_find_node(n->children, "monitor"))) {
             if (!obt_xml_node_contains(c, "default")) {
                 gchar *s = obt_xml_node_string(c);
+                gint mon_idx;
                 if (!g_ascii_strcasecmp(s, "mouse"))
                     settings->monitor_type = OB_PLACE_MONITOR_MOUSE;
                 else if (!g_ascii_strcasecmp(s, "active"))
                     settings->monitor_type = OB_PLACE_MONITOR_ACTIVE;
                 else if (!g_ascii_strcasecmp(s, "primary"))
                     settings->monitor_type = OB_PLACE_MONITOR_PRIMARY;
-                else
-                    settings->monitor = obt_xml_node_int(c);
+                else if (config_parse_positive_int(s, &mon_idx))
+                    settings->monitor = mon_idx;
+                else if (*s)
+                    settings->monitor_name = g_strdup(s);
                 g_free(s);
             }
         }
@@ -668,11 +673,21 @@ static void parse_placement(xmlNodePtr node, gpointer d)
             config_place_monitor = OB_PLACE_MONITOR_ANY;
     }
     if ((n = obt_xml_find_node(node, "primaryMonitor"))) {
-        config_primary_monitor_index = obt_xml_node_int(n);
-        if (!config_primary_monitor_index) {
-            if (obt_xml_node_contains(n, "mouse"))
+        gchar *s = obt_xml_node_string(n);
+        gint mon_idx;
+        g_clear_pointer(&config_primary_monitor_name, g_free);
+        if (config_parse_positive_int(s, &mon_idx)) {
+            config_primary_monitor_index = (guint)mon_idx;
+        } else {
+            config_primary_monitor_index = 0;
+            if (!g_ascii_strcasecmp(s, "mouse"))
                 config_primary_monitor = OB_PLACE_MONITOR_MOUSE;
+            else if (!g_ascii_strcasecmp(s, "active"))
+                config_primary_monitor = OB_PLACE_MONITOR_ACTIVE;
+            else if (*s)
+                config_primary_monitor_name = g_strdup(s);
         }
+        g_free(s);
     }
 }
 
@@ -1091,6 +1106,7 @@ void config_startup(ObtXmlInst *i)
     config_place_monitor = OB_PLACE_MONITOR_PRIMARY;
 
     config_primary_monitor_index = 1;
+    config_primary_monitor_name = nullptr;
     config_primary_monitor = OB_PLACE_MONITOR_ACTIVE;
 
     obt_xml_register(i, "placement", parse_placement, nullptr);
@@ -1183,6 +1199,19 @@ void config_startup(ObtXmlInst *i)
     obt_xml_register(i, "applications", parse_per_app_settings, nullptr);
 }
 
+bool config_parse_positive_int(const gchar *s, gint *out)
+{
+    if (!s || !*s)
+        return false;
+    gchar *end = nullptr;
+    glong v = g_ascii_strtoll(s, &end, 10);
+    if (end && *end == '\0' && v > 0 && v <= G_MAXINT) {
+        *out = (gint)v;
+        return true;
+    }
+    return false;
+}
+
 static void app_settings_free(ObAppSettings *itd)
 {
     g_clear_pointer(&itd->name, g_pattern_spec_free);
@@ -1191,6 +1220,7 @@ static void app_settings_free(ObAppSettings *itd)
     g_clear_pointer(&itd->class, g_pattern_spec_free);
     g_clear_pointer(&itd->group_name, g_pattern_spec_free);
     g_clear_pointer(&itd->group_class, g_pattern_spec_free);
+    g_clear_pointer(&itd->monitor_name, g_free);
     g_free(itd);
 }
 
@@ -1198,6 +1228,7 @@ void config_shutdown()
 {
     g_clear_pointer(&config_theme, g_free);
     g_clear_pointer(&config_title_layout, g_free);
+    g_clear_pointer(&config_primary_monitor_name, g_free);
 
     g_clear_pointer(&config_font_activewindow, rr_font_close);
     g_clear_pointer(&config_font_inactivewindow, rr_font_close);

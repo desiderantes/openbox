@@ -19,6 +19,7 @@ typedef struct {
     gint h;
     gint h_denom;
     gint monitor;
+    gchar *monitor_name;
     bool w_sets_client_size;
     bool h_sets_client_size;
 } Options;
@@ -73,6 +74,7 @@ static gpointer setup_func(xmlNodePtr node)
 
     if ((n = obt_xml_find_node(node, "monitor"))) {
         gchar *s = obt_xml_node_string(n);
+        gint mon_idx;
         if (g_ascii_strcasecmp(s, "current") != 0) {
             if (!g_ascii_strcasecmp(s, "all"))
                 o->monitor = ALL_MONITORS;
@@ -80,8 +82,10 @@ static gpointer setup_func(xmlNodePtr node)
                 o->monitor = NEXT_MONITOR;
             else if(!g_ascii_strcasecmp(s, "prev"))
                 o->monitor = PREV_MONITOR;
-            else
-                o->monitor = obt_xml_node_int(n) - 1;
+            else if (config_parse_positive_int(s, &mon_idx))
+                o->monitor = mon_idx - 1;
+            else if (*s)
+                o->monitor_name = g_strdup(s);
         }
         g_free(s);
     }
@@ -89,8 +93,10 @@ static gpointer setup_func(xmlNodePtr node)
     return o;
 }
 
-static void free_func(gpointer o)
+static void free_func(gpointer options)
 {
+    Options *o = options;
+    g_free(o->monitor_name);
     g_free(o);
 }
 
@@ -108,7 +114,10 @@ static bool run_func(ObActionsData *data, gpointer options)
         c = data->client;
         mon = o->monitor;
         cmon = client_monitor(c);
-        switch (mon) {
+        if (o->monitor_name) {
+            gint named = screen_find_monitor_by_name(o->monitor_name);
+            mon = (named >= 0) ? (guint)named : cmon;
+        } else switch (mon) {
         case CURRENT_MONITOR:
             mon = cmon; break;
         case ALL_MONITORS:

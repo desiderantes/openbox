@@ -11,6 +11,7 @@ typedef struct {
     GravityPoint   position;
     ObPlaceMonitor monitor_type;
     gint           monitor;
+    gchar         *monitor_name;
     bool       use_position;
 } Options;
 
@@ -55,6 +56,7 @@ static gpointer setup_func(xmlNodePtr node)
         if (o->use_position && (c = obt_xml_find_node(n->children, "monitor"))) {
             if (!obt_xml_node_contains(c, "default")) {
                 gchar *s = obt_xml_node_string(c);
+                gint mon_idx;
                 if (!g_ascii_strcasecmp(s, "mouse"))
                     o->monitor_type = OB_PLACE_MONITOR_MOUSE;
                 else if (!g_ascii_strcasecmp(s, "active"))
@@ -63,8 +65,10 @@ static gpointer setup_func(xmlNodePtr node)
                     o->monitor_type = OB_PLACE_MONITOR_PRIMARY;
                 else if (!g_ascii_strcasecmp(s, "all"))
                     o->monitor_type = OB_PLACE_MONITOR_ALL;
-                else
-                    o->monitor = obt_xml_node_int(c) - 1;
+                else if (config_parse_positive_int(s, &mon_idx))
+                    o->monitor = mon_idx - 1;
+                else if (*s)
+                    o->monitor_name = g_strdup(s);
                 g_free(s);
             }
         }
@@ -76,6 +80,7 @@ static void free_func(gpointer options)
 {
     Options *o = options;
     g_free(o->name);
+    g_free(o->monitor_name);
     g_free(o);
 }
 
@@ -87,7 +92,10 @@ static bool run_func(ObActionsData *data, gpointer options)
     gint monitor = -1;
 
     if (o->use_position) {
-        if (o->monitor >= 0)
+        if (o->monitor_name) {
+            gint named = screen_find_monitor_by_name(o->monitor_name);
+            monitor = (named >= 0) ? named : (gint)screen_monitor_primary(false);
+        } else if (o->monitor >= 0)
             monitor = o->monitor;
         else switch (o->monitor_type) {
             case OB_PLACE_MONITOR_ANY:

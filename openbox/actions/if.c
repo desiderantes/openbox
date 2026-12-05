@@ -23,6 +23,7 @@
 #include "openbox/frame.h"
 #include "openbox/screen.h"
 #include "openbox/focus.h"
+#include "openbox/config.h"
 #include <glib.h>
 
 typedef enum {
@@ -76,6 +77,7 @@ typedef struct {
     guint    desktop_number;
     guint    screendesktop_number;
     guint    client_monitor;
+    gchar   *client_monitor_name;
     TypedMatch title;
     TypedMatch class;
     TypedMatch name;
@@ -229,7 +231,13 @@ static void setup_query(Options* o, xmlNodePtr node, QueryTarget target) {
         setup_typed_match(&q->type, n);
     }
     if ((n = obt_xml_find_node(node, "monitor"))) {
-        q->client_monitor = obt_xml_node_int(n);
+        gchar *s = obt_xml_node_string(n);
+        gint mon_idx;
+        if (config_parse_positive_int(s, &mon_idx))
+            q->client_monitor = (guint)mon_idx;
+        else if (*s)
+            q->client_monitor_name = g_strdup(s);
+        g_free(s);
     }
 }
 
@@ -310,6 +318,7 @@ static void free_func(gpointer options)
         free_typed_match(&q->name);
         free_typed_match(&q->role);
         free_typed_match(&q->type);
+        g_free(q->client_monitor_name);
 
         g_free(q);
     }
@@ -449,6 +458,11 @@ static bool run_func_if_internal(ObActionsData *data, gpointer options)
 
         if (q->client_monitor)
             is_true &= client_monitor(query_target) == q->client_monitor - 1;
+        if (q->client_monitor_name) {
+            const gchar *mname = screen_monitor_name(client_monitor(query_target));
+            is_true &= (mname != nullptr &&
+                        g_ascii_strcasecmp(mname, q->client_monitor_name) == 0);
+        }
 
     }
 

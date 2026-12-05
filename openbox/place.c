@@ -215,9 +215,15 @@ static Rect* choose_monitor(ObClient *c, bool client_to_be_foregrounded,
     }
 
     if (settings) {
-        i = settings->monitor - 1;
-        if (i < screen_num_monitors)
-            choice[i].flags |= HEAD_PERAPP;
+        if (settings->monitor_name) {
+            gint named = screen_find_monitor_by_name(settings->monitor_name);
+            if (named >= 0 && (guint)named < screen_num_monitors)
+                choice[named].flags |= HEAD_PERAPP;
+        } else {
+            i = settings->monitor - 1;
+            if (i < screen_num_monitors)
+                choice[i].flags |= HEAD_PERAPP;
+        }
     }
 
     /* direct parent takes highest precedence */

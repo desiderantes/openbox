@@ -70,6 +70,7 @@ static bool screen_desktop_timeout = true;
 static guint    screen_desktop_timer = 0;
 /*! An array of desktops, holding an array of areas per monitor */
 static Rect  *monitor_area = nullptr;
+static gchar **monitor_names = nullptr;
 /*! An array of desktops, holding an array of struts */
 static GSList *struts_top = nullptr;
 static GSList *struts_left = nullptr;
@@ -501,6 +502,7 @@ void screen_shutdown(bool reconfig)
     XDestroyWindow(obt_display, screen_support_win);
 
     g_clear_pointer(&screen_desktop_names, g_strfreev);
+    g_clear_pointer(&monitor_names, g_strfreev);
 }
 
 void screen_resize()
@@ -1395,7 +1397,7 @@ typedef struct {
     } \
 }
 
-static void get_monitors(Rect **mon_areas, guint *nmon)
+static void get_monitors(Rect **mon_areas, gchar ***mon_names, guint *nmon)
 {
     guint i;
     gint l, r, t, b;
@@ -1406,8 +1408,11 @@ static void get_monitors(Rect **mon_areas, guint *nmon)
         gint h = HeightOfScreen(ScreenOfDisplay(obt_display, ob_screen));
         *nmon = 2;
         *mon_areas = g_new(Rect, *nmon + 1);
+        *mon_names = g_new0(gchar*, *nmon + 1);
         RECT_SET((*mon_areas)[0], 0, 0, w/2, h);
         RECT_SET((*mon_areas)[1], w/2, 0, w-(w/2), h);
+        (*mon_names)[0] = g_strdup("DEBUG-0");
+        (*mon_names)[1] = g_strdup("DEBUG-1");
         got_monitors = true;
     }
     else if (obt_display_extension_randr) {
@@ -1418,14 +1423,44 @@ static void get_monitors(Rect **mon_areas, guint *nmon)
             if (n > 0) {
                 gint primary_idx = -1;
                 guint dst = 0;
+                xcb_get_atom_name_cookie_t *name_cookies;
+
                 *nmon = (guint)n;
                 *mon_areas = g_new(Rect, *nmon + 1);
+                *mon_names = g_new0(gchar*, *nmon + 1);
+                name_cookies = g_new(xcb_get_atom_name_cookie_t, *nmon);
+
+                /* Pipeline RandR 1.5 monitor name lookups in a single round-trip */
+                for (i = 0; i < *nmon; ++i) {
+                    name_cookies[i] =
+                        xcb_get_atom_name(obt_xcb_conn, (xcb_atom_t)info[i].name);
+                }
+
+                gchar **raw_names = g_new0(gchar*, *nmon);
+                for (i = 0; i < *nmon; ++i) {
+                    xcb_get_atom_name_reply_t *nr =
+                        xcb_get_atom_name_reply(obt_xcb_conn, name_cookies[i],
+                                                nullptr);
+                    if (nr) {
+                        int nlen = xcb_get_atom_name_name_length(nr);
+                        const char *nstr = xcb_get_atom_name_name(nr);
+                        if (nlen > 0)
+                            raw_names[i] = g_strndup(nstr, (gsize)nlen);
+                        free(nr);
+                    }
+                    if (!raw_names[i])
+                        raw_names[i] = g_strdup_printf("monitor-%u", i + 1);
+                }
+                g_free(name_cookies);
+
                 /* Place the RandR primary monitor at index 0 if present */
                 for (i = 0; i < *nmon; ++i) {
                     if (info[i].primary) {
                         primary_idx = (gint)i;
                         RECT_SET((*mon_areas)[dst], info[i].x, info[i].y,
                                  info[i].width, info[i].height);
+                        (*mon_names)[dst] = raw_names[i];
+                        raw_names[i] = nullptr;
                         ++dst;
                         break;
                     }
@@ -1435,8 +1470,11 @@ static void get_monitors(Rect **mon_areas, guint *nmon)
                         continue;
                     RECT_SET((*mon_areas)[dst], info[i].x, info[i].y,
                              info[i].width, info[i].height);
+                    (*mon_names)[dst] = raw_names[i];
+                    raw_names[i] = nullptr;
                     ++dst;
                 }
+                g_free(raw_names);
                 got_monitors = true;
             }
             XRRFreeMonitors(info);
@@ -1445,9 +1483,11 @@ static void get_monitors(Rect **mon_areas, guint *nmon)
     if (!got_monitors) {
         *nmon = 1;
         *mon_areas = g_new(Rect, *nmon + 1);
+        *mon_names = g_new0(gchar*, *nmon + 1);
         RECT_SET((*mon_areas)[0], 0, 0,
                  WidthOfScreen(ScreenOfDisplay(obt_display, ob_screen)),
                  HeightOfScreen(ScreenOfDisplay(obt_display, ob_screen)));
+        (*mon_names)[0] = g_strdup("default");
     }
 
     /* returns one extra with the total area in it */
@@ -1464,12 +1504,32 @@ static void get_monitors(Rect **mon_areas, guint *nmon)
     RECT_SET((*mon_areas)[*nmon], l, t, r - l + 1, b - t + 1);
 
     for (i = 0; i < *nmon; ++i)
-        ob_debug("Monitor %d @ %d,%d %dx%d\n", i,
+        ob_debug("Monitor %d (%s) @ %d,%d %dx%d\n", i,
+                 (*mon_names)[i] ? (*mon_names)[i] : "?",
                  (*mon_areas)[i].x, (*mon_areas)[i].y,
                  (*mon_areas)[i].width, (*mon_areas)[i].height);
     ob_debug("Full desktop @ %d,%d %dx%d\n",
              (*mon_areas)[i].x, (*mon_areas)[i].y,
              (*mon_areas)[i].width, (*mon_areas)[i].height);
+}
+
+const gchar* screen_monitor_name(guint head)
+{
+    if (!monitor_names || head >= screen_num_monitors)
+        return nullptr;
+    return monitor_names[head];
+}
+
+gint screen_find_monitor_by_name(const gchar *name)
+{
+    if (!name || !*name || !monitor_names)
+        return -1;
+
+    for (guint i = 0; i < screen_num_monitors; ++i) {
+        if (monitor_names[i] && g_ascii_strcasecmp(monitor_names[i], name) == 0)
+            return (gint)i;
+    }
+    return -1;
 }
 
 void screen_update_areas()
@@ -1486,7 +1546,9 @@ void screen_update_areas()
     }
 
     g_free(monitor_area);
-    get_monitors(&monitor_area, &new_num_monitors);
+    g_strfreev(monitor_names);
+    monitor_names = nullptr;
+    get_monitors(&monitor_area, &monitor_names, &new_num_monitors);
     if (new_num_monitors != screen_num_monitors) {
         /* Desktop popups need to be reallocated if `screen_num_monitors`
           changes. */
@@ -1921,6 +1983,11 @@ const Rect* screen_physical_area_active()
 
 guint screen_monitor_primary(bool fixed)
 {
+    if (config_primary_monitor_name) {
+        gint named = screen_find_monitor_by_name(config_primary_monitor_name);
+        if (named >= 0)
+            return (guint)named;
+    }
     if (config_primary_monitor_index > 0) {
         if (config_primary_monitor_index-1 < screen_num_monitors)
             return config_primary_monitor_index - 1;

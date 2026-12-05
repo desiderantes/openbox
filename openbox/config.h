@@ -58,6 +58,7 @@ struct _ObAppSettings
     gint focus;
     ObPlaceMonitor monitor_type;
     gint monitor;
+    gchar *monitor_name;
     gint iconic;
     gint skip_pager;
     gint skip_taskbar;
@@ -101,6 +102,8 @@ extern ObPlaceMonitor config_place_monitor;
 /*! Place dialogs and stuff on this monitor.  Index starts at 1.  If this is
   0, then use the config_primary_monitor instead. */
 extern guint config_primary_monitor_index;
+/*! Optional RandR 1.5 monitor name for primaryMonitor (e.g. "eDP-1"). */
+extern gchar *config_primary_monitor_name;
 /*! Where to place dialogs and stuff if it is not specified by index. */
 extern ObPlaceMonitor config_primary_monitor;
 
@@ -236,5 +239,7 @@ void config_app_settings_copy_non_defaults(const ObAppSettings *src,
 void config_parse_gravity_coord(xmlNodePtr node, GravityCoord *c);
 /*! Parses a rational number or percentage into num and denom */
 void config_parse_relative_number(gchar *s, gint *num, gint *denom);
+/*! Parses a strict positive base-10 integer (for 1-based monitor indices). */
+bool config_parse_positive_int(const gchar *s, gint *out);
 
 #endif
