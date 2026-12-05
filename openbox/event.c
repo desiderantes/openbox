@@ -146,6 +146,98 @@ static void ice_watch(IceConn conn, IcePointer data, Bool opening,
 }
 #endif
 
+typedef struct {
+    gint sourceid;
+    gint v_valuator;
+    gdouble v_increment;
+    gdouble v_last;
+    bool v_has_last;
+    gdouble v_accum;
+    gint h_valuator;
+    gdouble h_increment;
+    gdouble h_last;
+    bool h_has_last;
+    gdouble h_accum;
+} XiScrollDevice;
+
+static GHashTable *xi_scroll_devices = nullptr;
+static bool xi_touch_active = false;
+static guint xi_touch_id = 0;
+
+static void event_process_xevent(XEvent *e);
+
+static void event_xi_refresh_scroll_devices(void)
+{
+    if (!obt_display_extension_xi)
+        return;
+
+    if (!xi_scroll_devices) {
+        xi_scroll_devices = g_hash_table_new_full(
+            g_direct_hash, g_direct_equal, nullptr, g_free);
+    } else {
+        g_hash_table_remove_all(xi_scroll_devices);
+    }
+
+    gint ndevices = 0;
+    XIDeviceInfo *devs = XIQueryDevice(obt_display, XIAllDevices, &ndevices);
+    if (!devs)
+        return;
+
+    for (gint i = 0; i < ndevices; ++i) {
+        const XIDeviceInfo *d = &devs[i];
+        XiScrollDevice tmp = {
+            .sourceid = d->deviceid,
+            .v_valuator = -1,
+            .h_valuator = -1,
+        };
+        bool has_scroll = false;
+
+        for (gint j = 0; j < d->num_classes; ++j) {
+            if (d->classes[j]->type != XIScrollClass)
+                continue;
+            const XIScrollClassInfo *sc =
+                (const XIScrollClassInfo *)d->classes[j];
+            if (sc->increment == 0.0)
+                continue;
+            if (sc->scroll_type == XIScrollTypeVertical) {
+                tmp.v_valuator = sc->number;
+                tmp.v_increment = sc->increment;
+                has_scroll = true;
+            } else if (sc->scroll_type == XIScrollTypeHorizontal) {
+                tmp.h_valuator = sc->number;
+                tmp.h_increment = sc->increment;
+                has_scroll = true;
+            }
+        }
+
+        if (!has_scroll)
+            continue;
+
+        /* Seed initial valuator positions so the first motion computes a real delta */
+        for (gint j = 0; j < d->num_classes; ++j) {
+            if (d->classes[j]->type != XIValuatorClass)
+                continue;
+            const XIValuatorClassInfo *vc =
+                (const XIValuatorClassInfo *)d->classes[j];
+            if (vc->number == tmp.v_valuator) {
+                tmp.v_last = vc->value;
+                tmp.v_has_last = true;
+            }
+            if (vc->number == tmp.h_valuator) {
+                tmp.h_last = vc->value;
+                tmp.h_has_last = true;
+            }
+        }
+
+        XiScrollDevice *entry = g_new(XiScrollDevice, 1);
+        *entry = tmp;
+        g_hash_table_insert(xi_scroll_devices, GINT_TO_POINTER(d->deviceid),
+                            entry);
+    }
+
+    XIFreeDeviceInfo(devs);
+}
+
 void event_startup(bool reconfig)
 {
     if (reconfig) return;
@@ -163,6 +255,8 @@ void event_startup(bool reconfig)
                         XkbMapNotifyMask | XkbNewKeyboardNotifyMask);
     }
 
+    event_xi_refresh_scroll_devices();
+
     client_add_destroy_notify(focus_delay_client_dest, nullptr);
 }
 
@@ -173,6 +267,10 @@ void event_shutdown(bool reconfig)
 #ifdef USE_SM
     IceRemoveConnectionWatch(ice_watch, nullptr);
 #endif
+
+    g_clear_pointer(&xi_scroll_devices, g_hash_table_destroy);
+    xi_touch_active = false;
+    xi_touch_id = 0;
 
     client_remove_destroy_notify(focus_delay_client_dest);
 }
@@ -477,6 +575,90 @@ static void print_focusevent(XEvent *e)
 
 }
 
+static void event_xi_dispatch_scroll_button(const XIDeviceEvent *dev,
+                                            guint scroll_btn)
+{
+    XEvent ev = {
+        .xbutton = {
+            .type = ButtonPress,
+            .serial = dev->serial,
+            .send_event = dev->send_event,
+            .display = dev->display,
+            .window = dev->event,
+            .root = dev->root,
+            .subwindow = dev->child,
+            .time = dev->time,
+            .x = (gint)dev->event_x,
+            .y = (gint)dev->event_y,
+            .x_root = (gint)dev->root_x,
+            .y_root = (gint)dev->root_y,
+            .state = (guint)dev->mods.effective,
+            .button = scroll_btn,
+            .same_screen = True,
+        },
+    };
+    event_process_xevent(&ev);
+    ev.xbutton.type = ButtonRelease;
+    event_process_xevent(&ev);
+}
+
+static void event_xi_accumulate_scroll(const XIDeviceEvent *dev,
+                                       XiScrollDevice *sd,
+                                       gdouble cur, gdouble *last,
+                                       bool *has_last, gdouble *accum,
+                                       gdouble increment,
+                                       guint neg_btn, guint pos_btn)
+{
+    if (!*has_last) {
+        *last = cur;
+        *has_last = true;
+        return;
+    }
+
+    gdouble delta = cur - *last;
+    *last = cur;
+    *accum += delta;
+
+    gdouble abs_inc = ABS(increment);
+    gint steps = 0;
+    while (ABS(*accum) >= abs_inc && steps < 8) {
+        bool positive = (*accum / increment) > 0.0;
+        *accum -= positive ? increment : -increment;
+        event_xi_dispatch_scroll_button(dev, positive ? pos_btn : neg_btn);
+        ++steps;
+    }
+    if (steps == 8)
+        *accum = 0.0;
+}
+
+static void event_xi_handle_smooth_scroll(const XIDeviceEvent *dev)
+{
+    if (!xi_scroll_devices || dev->valuators.mask_len <= 0)
+        return;
+
+    XiScrollDevice *sd =
+        g_hash_table_lookup(xi_scroll_devices, GINT_TO_POINTER(dev->sourceid));
+    if (!sd)
+        return;
+
+    const gdouble *val = dev->valuators.values;
+    gint max_val = dev->valuators.mask_len * 8;
+    for (gint k = 0; k < max_val; ++k) {
+        if (!XIMaskIsSet(dev->valuators.mask, k))
+            continue;
+        gdouble cur = *val++;
+        if (k == sd->v_valuator) {
+            event_xi_accumulate_scroll(dev, sd, cur, &sd->v_last,
+                                       &sd->v_has_last, &sd->v_accum,
+                                       sd->v_increment, 4, 5);
+        } else if (k == sd->h_valuator) {
+            event_xi_accumulate_scroll(dev, sd, cur, &sd->h_last,
+                                       &sd->h_has_last, &sd->h_accum,
+                                       sd->h_increment, 6, 7);
+        }
+    }
+}
+
 static bool event_translate_xi2(const XEvent *ec, XEvent *out)
 {
     if (!obt_display_extension_xi ||
@@ -491,11 +673,26 @@ static bool event_translate_xi2(const XEvent *ec, XEvent *out)
         ob_debug("XI2 device hierarchy changed (flags=0x%x)", he->flags);
         if (he->flags & (XIMasterAdded | XIMasterRemoved))
             grab_set_pointer_device(0);
+        if (he->flags & (XIMasterAdded | XIMasterRemoved |
+                         XISlaveAdded | XISlaveRemoved |
+                         XIDeviceEnabled | XIDeviceDisabled))
+            event_xi_refresh_scroll_devices();
         return true;
     }
     case XI_ButtonPress:
     case XI_ButtonRelease: {
         const XIDeviceEvent *dev = ec->xcookie.data;
+        /* Ignore pointer-emulated scroll buttons for smooth-scroll devices */
+        if ((dev->flags & XIPointerEmulated) &&
+            dev->detail >= 4 && dev->detail <= 7 &&
+            xi_scroll_devices &&
+            g_hash_table_contains(xi_scroll_devices,
+                                  GINT_TO_POINTER(dev->sourceid)))
+            return true;
+        /* Ignore pointer-emulated clicks while a primary touch is active */
+        if (xi_touch_active && (dev->flags & XIPointerEmulated))
+            return true;
+
         grab_set_pointer_device(dev->deviceid);
         *out = (XEvent){
             .xbutton = {
@@ -522,7 +719,10 @@ static bool event_translate_xi2(const XEvent *ec, XEvent *out)
     }
     case XI_Motion: {
         const XIDeviceEvent *dev = ec->xcookie.data;
+        if (xi_touch_active && (dev->flags & XIPointerEmulated))
+            return true;
         grab_set_pointer_device(dev->deviceid);
+        event_xi_handle_smooth_scroll(dev);
         *out = (XEvent){
             .xmotion = {
                 .type = MotionNotify,
@@ -544,6 +744,86 @@ static bool event_translate_xi2(const XEvent *ec, XEvent *out)
         };
         return false;
     }
+    case XI_TouchBegin: {
+        const XIDeviceEvent *dev = ec->xcookie.data;
+        if (xi_touch_active)
+            return true;
+        xi_touch_active = true;
+        xi_touch_id = (guint)dev->detail;
+        grab_set_pointer_device(dev->deviceid);
+        *out = (XEvent){
+            .xbutton = {
+                .type = ButtonPress,
+                .serial = dev->serial,
+                .send_event = dev->send_event,
+                .display = dev->display,
+                .window = dev->event,
+                .root = dev->root,
+                .subwindow = dev->child,
+                .time = dev->time,
+                .x = (gint)dev->event_x,
+                .y = (gint)dev->event_y,
+                .x_root = (gint)dev->root_x,
+                .y_root = (gint)dev->root_y,
+                .state = (guint)dev->mods.effective,
+                .button = 1,
+                .same_screen = True,
+            },
+        };
+        return false;
+    }
+    case XI_TouchUpdate: {
+        const XIDeviceEvent *dev = ec->xcookie.data;
+        if (!xi_touch_active || (guint)dev->detail != xi_touch_id)
+            return true;
+        *out = (XEvent){
+            .xmotion = {
+                .type = MotionNotify,
+                .serial = dev->serial,
+                .send_event = dev->send_event,
+                .display = dev->display,
+                .window = dev->event,
+                .root = dev->root,
+                .subwindow = dev->child,
+                .time = dev->time,
+                .x = (gint)dev->event_x,
+                .y = (gint)dev->event_y,
+                .x_root = (gint)dev->root_x,
+                .y_root = (gint)dev->root_y,
+                .state = (guint)dev->mods.effective | Button1Mask,
+                .is_hint = NotifyNormal,
+                .same_screen = True,
+            },
+        };
+        return false;
+    }
+    case XI_TouchEnd: {
+        const XIDeviceEvent *dev = ec->xcookie.data;
+        if (!xi_touch_active || (guint)dev->detail != xi_touch_id)
+            return true;
+        xi_touch_active = false;
+        xi_touch_id = 0;
+        *out = (XEvent){
+            .xbutton = {
+                .type = ButtonRelease,
+                .serial = dev->serial,
+                .send_event = dev->send_event,
+                .display = dev->display,
+                .window = dev->event,
+                .root = dev->root,
+                .subwindow = dev->child,
+                .time = dev->time,
+                .x = (gint)dev->event_x,
+                .y = (gint)dev->event_y,
+                .x_root = (gint)dev->root_x,
+                .y_root = (gint)dev->root_y,
+                .state = (guint)dev->mods.effective,
+                .button = 1,
+                .same_screen = True,
+            },
+        };
+        return false;
+    }
     default:
         return true;
     }
@@ -551,7 +831,17 @@ static bool event_translate_xi2(const XEvent *ec, XEvent *out)
 
 static void event_process(const XEvent *ec, gpointer data)
 {
-    XEvent ee, *e;
+    XEvent ee;
+
+    /* make a copy we can mangle */
+    ee = *ec;
+    if (event_translate_xi2(ec, &ee))
+        return;
+    event_process_xevent(&ee);
+}
+
+static void event_process_xevent(XEvent *e)
+{
     Window window;
     ObClient *client = nullptr;
     ObDock *dock = nullptr;
@@ -560,12 +850,6 @@ static void event_process(const XEvent *ec, gpointer data)
     ObMenuFrame *menu = nullptr;
     ObPrompt *prompt = nullptr;
     bool used;
-
-    /* make a copy we can mangle */
-    ee = *ec;
-    if (event_translate_xi2(ec, &ee))
-        return;
-    e = &ee;
 
     window = event_get_window(e);
     if (window == obt_root(ob_screen))

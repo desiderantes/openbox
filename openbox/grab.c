@@ -133,6 +133,9 @@ void grab_xi_select_pointer_mask(Window win, glong core_mask)
 
     if (core_mask & ButtonPressMask) {
         XISetMask(mask_bits, XI_ButtonPress);
+        XISetMask(mask_bits, XI_TouchBegin);
+        XISetMask(mask_bits, XI_TouchUpdate);
+        XISetMask(mask_bits, XI_TouchEnd);
         any = true;
     }
     if (core_mask & ButtonReleaseMask) {

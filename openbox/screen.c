@@ -205,6 +205,7 @@ bool screen_annex()
         guchar all_bits[XIMaskLen(XI_LASTEVENT)] = {};
         XISetMask(master_bits, XI_ButtonPress);
         XISetMask(master_bits, XI_ButtonRelease);
+        XISetMask(master_bits, XI_Motion);
         XISetMask(all_bits, XI_HierarchyChanged);
         XIEventMask masks[2] = {
             {
@@ -2036,6 +2037,38 @@ bool screen_pointer_pos(gint *x, gint *y)
 {
     gint i;
     bool ret;
+
+    if (obt_display_extension_xi && grab_pointer_device() != 0) {
+        Window rw, cw;
+        gdouble rx = 0.0, ry = 0.0, wx = 0.0, wy = 0.0;
+        XIButtonState btns = {};
+        XIModifierState mods = {};
+        XIGroupState grp = {};
+        gint devid = grab_pointer_device();
+
+        ret = !!XIQueryPointer(obt_display, devid, obt_root(ob_screen),
+                               &rw, &cw, &rx, &ry, &wx, &wy,
+                               &btns, &mods, &grp);
+        free(btns.mask);
+        if (!ret) {
+            for (i = 0; i < ScreenCount(obt_display); ++i) {
+                if (i != ob_screen) {
+                    btns.mask = nullptr;
+                    ret = !!XIQueryPointer(obt_display, devid, obt_root(i),
+                                           &rw, &cw, &rx, &ry, &wx, &wy,
+                                           &btns, &mods, &grp);
+                    free(btns.mask);
+                    if (ret)
+                        break;
+                }
+            }
+        }
+        if (ret) {
+            *x = (gint)rx;
+            *y = (gint)ry;
+        }
+        return ret;
+    }
 
     /* we don't care about any of these return values, but we can't pass NULL */
     Window w;
