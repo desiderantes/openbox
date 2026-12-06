@@ -46,6 +46,7 @@ G_BEGIN_DECLS
 [[gnu::visibility("default")]] extern gint     obt_display_extension_randr_basep;
 [[gnu::visibility("default")]] extern bool obt_display_extension_sync;
 [[gnu::visibility("default")]] extern gint     obt_display_extension_sync_basep;
+[[gnu::visibility("default")]] extern bool obt_display_extension_xfixes;
 
 [[gnu::visibility("default")]] extern Display* obt_display;
 [[gnu::visibility("default")]] extern xcb_connection_t* obt_xcb_conn;

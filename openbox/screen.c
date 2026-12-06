@@ -40,6 +40,9 @@
 #include "obt/prop.h"
 
 #include <X11/Xlib.h>
+#ifdef USE_XFIXES
+#include <xcb/xfixes.h>
+#endif
 #include <sys/types.h>
 #include <unistd.h>
 #include <assert.h>
@@ -71,6 +74,103 @@ static guint    screen_desktop_timer = 0;
 /*! An array of desktops, holding an array of areas per monitor */
 static Rect  *monitor_area = nullptr;
 static gchar **monitor_names = nullptr;
+#ifdef USE_XFIXES
+static GArray *pointer_barriers = nullptr;
+
+static void screen_destroy_pointer_barriers(void)
+{
+    if (!pointer_barriers || !obt_xcb_conn)
+        return;
+
+    if (pointer_barriers->len > 0) {
+        for (guint i = 0; i < pointer_barriers->len; ++i) {
+            xcb_xfixes_barrier_t b =
+                g_array_index(pointer_barriers, xcb_xfixes_barrier_t, i);
+            xcb_xfixes_delete_pointer_barrier(obt_xcb_conn, b);
+        }
+        xcb_flush(obt_xcb_conn);
+        g_array_set_size(pointer_barriers, 0);
+    }
+}
+
+static void screen_add_pointer_barrier(gint x1, gint y1, gint x2, gint y2)
+{
+    if (!pointer_barriers)
+        pointer_barriers = g_array_new(FALSE, FALSE,
+                                       sizeof(xcb_xfixes_barrier_t));
+
+    xcb_xfixes_barrier_t b = xcb_generate_id(obt_xcb_conn);
+    xcb_xfixes_create_pointer_barrier(obt_xcb_conn, b,
+                                      (xcb_window_t)obt_root(ob_screen),
+                                      (int16_t)x1, (int16_t)y1,
+                                      (int16_t)x2, (int16_t)y2,
+                                      0, 0, nullptr);
+    g_array_append_val(pointer_barriers, b);
+    ob_debug("Created XFixes pointer barrier 0x%x (%d,%d)-(%d,%d)",
+             b, x1, y1, x2, y2);
+}
+
+static void screen_update_pointer_barriers(void)
+{
+    screen_destroy_pointer_barriers();
+
+    if (!obt_display_extension_xfixes ||
+        config_resist_pointer_barriers <= 0 ||
+        screen_num_monitors < 2 || !monitor_area)
+        return;
+
+    gint len = ob_rr_inst
+                   ? rr_instance_scale_px(ob_rr_inst,
+                                          config_resist_pointer_barriers)
+                   : config_resist_pointer_barriers;
+    gint min_gap = ob_rr_inst ? rr_instance_scale_px(ob_rr_inst, 32) : 32;
+    for (guint i = 0; i < screen_num_monitors; ++i) {
+        for (guint j = i + 1; j < screen_num_monitors; ++j) {
+            const Rect *a = &monitor_area[i];
+            const Rect *b = &monitor_area[j];
+
+            /* Vertical seam between horizontally adjacent monitors */
+            gint seam_x = -1;
+            if (RECT_RIGHT(*a) + 1 == RECT_LEFT(*b))
+                seam_x = RECT_LEFT(*b);
+            else if (RECT_RIGHT(*b) + 1 == RECT_LEFT(*a))
+                seam_x = RECT_LEFT(*a);
+
+            if (seam_x >= 0) {
+                gint y1 = MAX(RECT_TOP(*a), RECT_TOP(*b));
+                gint y2 = MIN(RECT_BOTTOM(*a), RECT_BOTTOM(*b));
+                if (y2 - y1 + 1 >= 2 * len + min_gap) {
+                    screen_add_pointer_barrier(seam_x, y1,
+                                               seam_x, y1 + len - 1);
+                    screen_add_pointer_barrier(seam_x, y2 - len + 1,
+                                               seam_x, y2);
+                }
+            }
+
+            /* Horizontal seam between vertically adjacent monitors */
+            gint seam_y = -1;
+            if (RECT_BOTTOM(*a) + 1 == RECT_TOP(*b))
+                seam_y = RECT_TOP(*b);
+            else if (RECT_BOTTOM(*b) + 1 == RECT_TOP(*a))
+                seam_y = RECT_TOP(*a);
+
+            if (seam_y >= 0) {
+                gint x1 = MAX(RECT_LEFT(*a), RECT_LEFT(*b));
+                gint x2 = MIN(RECT_RIGHT(*a), RECT_RIGHT(*b));
+                if (x2 - x1 + 1 >= 2 * len + min_gap) {
+                    screen_add_pointer_barrier(x1, seam_y,
+                                               x1 + len - 1, seam_y);
+                    screen_add_pointer_barrier(x2 - len + 1, seam_y,
+                                               x2, seam_y);
+                }
+            }
+        }
+    }
+
+    if (pointer_barriers && pointer_barriers->len > 0)
+        xcb_flush(obt_xcb_conn);
+}
+#endif
 /*! An array of desktops, holding an array of struts */
 static GSList *struts_top = nullptr;
 static GSList *struts_left = nullptr;
@@ -504,6 +604,10 @@ void screen_shutdown(bool reconfig)
 
     g_clear_pointer(&screen_desktop_names, g_strfreev);
     g_clear_pointer(&monitor_names, g_strfreev);
+#ifdef USE_XFIXES
+    screen_destroy_pointer_barriers();
+    g_clear_pointer(&pointer_barriers, g_array_unref);
+#endif
 }
 
 void screen_resize()
@@ -1559,6 +1663,9 @@ void screen_update_areas()
         screen_num_monitors = new_num_monitors;
         desktop_popups_new();
     }
+#ifdef USE_XFIXES
+    screen_update_pointer_barriers();
+#endif
 
     /* set up the user-specified margins */
     config_margins.top_start = RECT_LEFT(monitor_area[screen_num_monitors]);

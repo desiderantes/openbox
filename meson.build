@@ -175,6 +175,15 @@ if xcursor_dep.found()
     add_project_arguments('-DUSE_XCURSOR=1', language: 'c')
 endif
 
+xcb_xfixes_dep = dependency(
+    'xcb-xfixes',
+    version: '>= ' + min_versions['xcb'],
+    required: get_option('xfixes'),
+)
+if xcb_xfixes_dep.found()
+    add_project_arguments('-DUSE_XFIXES=1', language: 'c')
+endif
+
 sm_opt = get_option('session-management')
 sm_dep = dependency('sm', version: '>= ' + min_versions['sm'], required: sm_opt)
 ice_dep = dependency(
@@ -319,6 +328,7 @@ summary(
     {
         'Startup Notification': libsn_dep.found(),
         'X Cursor': xcursor_dep.found(),
+        'XFixes Barriers': xcb_xfixes_dep.found(),
         'Session Management': use_sm,
         'NLS (gettext)': use_nls,
         'Optional tests': get_option('tests'),

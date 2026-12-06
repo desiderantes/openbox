@@ -107,6 +107,7 @@ GSList *config_menu_files;
 
 gint     config_resist_win;
 gint     config_resist_edge;
+gint     config_resist_pointer_barriers;
 
 GSList *config_per_app_settings;
 
@@ -998,6 +999,17 @@ static void parse_resistance(xmlNodePtr node, gpointer d)
         config_resist_win = obt_xml_node_int(n);
     if ((n = obt_xml_find_node(node, "screen_edge_strength")))
         config_resist_edge = obt_xml_node_int(n);
+    if ((n = obt_xml_find_node(node, "pointer_barriers"))) {
+        gchar *s = obt_xml_node_string(n);
+        gint len;
+        if (config_parse_positive_int(s, &len))
+            config_resist_pointer_barriers = len;
+        else if (obt_xml_node_bool(n))
+            config_resist_pointer_barriers = 48;
+        else
+            config_resist_pointer_barriers = 0;
+        g_free(s);
+    }
 }
 
 typedef struct
@@ -1180,6 +1192,7 @@ void config_startup(ObtXmlInst *i)
 
     config_resist_win = 10;
     config_resist_edge = 20;
+    config_resist_pointer_barriers = 0;
 
     obt_xml_register(i, "resistance", parse_resistance, nullptr);
 

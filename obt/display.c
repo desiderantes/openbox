@@ -25,6 +25,10 @@
 #include <string.h>
 #include <fcntl.h>
 #include <unistd.h>
+#ifdef USE_XFIXES
+#include <stdlib.h>
+#include <xcb/xfixes.h>
+#endif
 
 Display* obt_display = nullptr;
 xcb_connection_t* obt_xcb_conn = nullptr;
@@ -41,6 +45,7 @@ bool obt_display_extension_randr     = false;
 gint     obt_display_extension_randr_basep;
 bool obt_display_extension_sync      = false;
 gint     obt_display_extension_sync_basep;
+bool obt_display_extension_xfixes    = false;
 
 static gint xerror_handler(Display *d, XErrorEvent *e);
 
@@ -102,6 +107,23 @@ bool obt_display_open(const char *display_name)
         if (!obt_display_extension_sync)
             g_message("X Sync extension is not present on the server or is an "
                       "incompatible version");
+
+#ifdef USE_XFIXES
+        {
+            const xcb_query_extension_reply_t *xf_ext =
+                xcb_get_extension_data(obt_xcb_conn, &xcb_xfixes_id);
+            if (xf_ext && xf_ext->present) {
+                xcb_xfixes_query_version_cookie_t xc =
+                    xcb_xfixes_query_version(obt_xcb_conn, 5, 0);
+                xcb_xfixes_query_version_reply_t *xr =
+                    xcb_xfixes_query_version_reply(obt_xcb_conn, xc, nullptr);
+                if (xr) {
+                    obt_display_extension_xfixes = (xr->major_version >= 5);
+                    free(xr);
+                }
+            }
+        }
+#endif
 
         obt_prop_startup();
         obt_keyboard_reload();

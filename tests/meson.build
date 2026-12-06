@@ -104,5 +104,11 @@ if xcb_randr_dep.found()
             dependencies: [xcb_dep, xcb_randr_dep, xcb_xtest_dep],
             install: false,
         )
+        executable(
+            'pointerbarriers',
+            files('pointerbarriers.c'),
+            dependencies: [xcb_dep, xcb_randr_dep, xcb_xtest_dep],
+            install: false,
+        )
     endif
 endif

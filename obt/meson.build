@@ -50,6 +50,9 @@ obt_deps = [
     glib_dep,
     xml_dep,
 ]
+if xcb_xfixes_dep.found()
+    obt_deps += xcb_xfixes_dep
+endif
 
 libobt = library(
     'obt',

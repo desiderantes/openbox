@@ -48,6 +48,7 @@
         <xsd:all>
             <xsd:element minOccurs="0" name="strength" type="xsd:integer"/>
             <xsd:element minOccurs="0" name="screen_edge_strength" type="xsd:integer"/>
+            <xsd:element minOccurs="0" name="pointer_barriers" type="xsd:string"/>
         </xsd:all>
     </xsd:complexType>
     <xsd:complexType name="focus">

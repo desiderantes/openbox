@@ -92,6 +92,9 @@ openbox_deps = [
 if xcursor_dep.found()
     openbox_deps += xcursor_dep
 endif
+if xcb_xfixes_dep.found()
+    openbox_deps += xcb_xfixes_dep
+endif
 if libsn_dep.found()
     openbox_deps += libsn_dep
 endif

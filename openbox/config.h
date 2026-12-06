@@ -205,6 +205,9 @@ extern bool config_mouse_screenedgewarp;
 extern gint config_resist_win;
 /*! Number of pixels to resist while crossing a screen's edge */
 extern gint config_resist_edge;
+/*! Corner length (px) for XFixes pointer barriers along multi-monitor seams
+    (0 = disabled) */
+extern gint config_resist_pointer_barriers;
 
 /*! Delay for hiding menu when opening in milliseconds */
 extern guint    config_menu_hide_delay;

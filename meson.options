@@ -11,6 +11,12 @@ option(
     description: 'Enable X Cursor library support',
 )
 option(
+    'xfixes',
+    type: 'feature',
+    value: 'auto',
+    description: 'Enable XFixes pointer barriers support (xcb-xfixes)',
+)
+option(
     'session-management',
     type: 'feature',
     value: 'auto',
