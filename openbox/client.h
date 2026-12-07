@@ -260,6 +260,11 @@ struct _ObClient
     /*! The 64-bit value we're waiting for the counter to reach */
     guint64 sync_counter_value;
 
+    /*! Cached _NET_WM_OPAQUE_REGION rectangles from the client window
+        (x, y, w, h quadruples in client coordinates) */
+    guint32 *opaque_region;
+    guint opaque_region_n;
+
     /*! The window uses shape extension to be non-rectangular? */
     bool shaped;
     /*! The window uses shape extension to have non-rectangular input? */
@@ -671,6 +676,14 @@ void client_update_sync_request_counter(ObClient *self);
 void client_update_colormap(ObClient *self, Colormap colormap);
 /*! Updates the requested opacity for the window from the client. */
 void client_update_opacity(ObClient *self);
+/*! Updates _NET_WM_BYPASS_COMPOSITOR on the frame from the client. */
+void client_update_bypass_compositor(ObClient *self);
+/*! Updates _NET_WM_OPAQUE_REGION from the client and propagates it to the
+    frame window in frame coordinates. */
+void client_update_opaque_region(ObClient *self);
+/*! Re-applies the cached _NET_WM_OPAQUE_REGION onto the frame window
+    (e.g. after frame border size or shaded state changes). */
+void client_apply_opaque_region(ObClient *self);
 /*! Updates the WMNormalHints and adjusts things if they change */
 void client_update_normal_hints(ObClient *self);
 

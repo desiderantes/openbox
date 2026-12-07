@@ -377,6 +377,8 @@ bool screen_annex()
     supported[i++] = OBT_PROP_ATOM(NET_WM_WINDOW_TYPE_NORMAL);
     supported[i++] = OBT_PROP_ATOM(NET_WM_ALLOWED_ACTIONS);
     supported[i++] = OBT_PROP_ATOM(NET_WM_WINDOW_OPACITY);
+    supported[i++] = OBT_PROP_ATOM(NET_WM_BYPASS_COMPOSITOR);
+    supported[i++] = OBT_PROP_ATOM(NET_WM_OPAQUE_REGION);
     supported[i++] = OBT_PROP_ATOM(NET_WM_ACTION_MOVE);
     supported[i++] = OBT_PROP_ATOM(NET_WM_ACTION_RESIZE);
     supported[i++] = OBT_PROP_ATOM(NET_WM_ACTION_MINIMIZE);

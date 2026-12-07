@@ -319,9 +319,11 @@ void client_manage(Window window, ObPrompt *prompt)
        time now */
     grab_server(false);
 
-    /* this needs to occur once we have a frame, since it sets a property on
+    /* this needs to occur once we have a frame, since it sets properties on
        the frame */
     client_update_opacity(self);
+    client_update_bypass_compositor(self);
+    client_update_opaque_region(self);
 
     /* don't put helper/modal windows on a different desktop if they are
        related to the focused window.  */
@@ -774,6 +776,7 @@ void client_unmanage(ObClient *self)
     g_free(self->group_class);
     g_free(self->client_machine);
     g_free(self->sm_client_id);
+    g_free(self->opaque_region);
     g_free(self);
 }
 
@@ -2049,6 +2052,70 @@ void client_update_opacity(ObClient *self)
         OBT_PROP_SET32(self->frame->window, NET_WM_WINDOW_OPACITY, CARDINAL, o);
     else
         OBT_PROP_ERASE(self->frame->window, NET_WM_WINDOW_OPACITY);
+}
+
+void client_update_bypass_compositor(ObClient *self)
+{
+    guint32 val;
+
+    if (!self->frame)
+        return;
+
+    if (OBT_PROP_GET32(self->window, NET_WM_BYPASS_COMPOSITOR, CARDINAL, &val))
+        OBT_PROP_SET32(self->frame->window, NET_WM_BYPASS_COMPOSITOR, CARDINAL,
+                       val);
+    else
+        OBT_PROP_ERASE(self->frame->window, NET_WM_BYPASS_COMPOSITOR);
+}
+
+void client_apply_opaque_region(ObClient *self)
+{
+    if (!self->frame)
+        return;
+
+    if (self->opaque_region_n < 4 || self->shaded) {
+        OBT_PROP_ERASE(self->frame->window, NET_WM_OPAQUE_REGION);
+        return;
+    }
+
+    const guint n = self->opaque_region_n - (self->opaque_region_n % 4);
+    const guint32 dx = (guint32)MAX(0, self->frame->size.left);
+    const guint32 dy = (guint32)MAX(0, self->frame->size.top);
+
+    gulong stack_buf[64];
+    gulong *out = (n <= G_N_ELEMENTS(stack_buf)) ? stack_buf
+                                                 : g_new(gulong, n);
+    for (guint i = 0; i < n; i += 4) {
+        out[i] = (gulong)(self->opaque_region[i] + dx);
+        out[i + 1] = (gulong)(self->opaque_region[i + 1] + dy);
+        out[i + 2] = (gulong)self->opaque_region[i + 2];
+        out[i + 3] = (gulong)self->opaque_region[i + 3];
+    }
+
+    OBT_PROP_SETA32(self->frame->window, NET_WM_OPAQUE_REGION, CARDINAL,
+                    out, n);
+    if (out != stack_buf)
+        g_free(out);
+}
+
+void client_update_opaque_region(ObClient *self)
+{
+    guint32 *vals = nullptr;
+    guint n = 0;
+
+    g_clear_pointer(&self->opaque_region, g_free);
+    self->opaque_region_n = 0;
+
+    if (OBT_PROP_GETA32(self->window, NET_WM_OPAQUE_REGION, CARDINAL, &vals, &n) &&
+        n >= 4)
+    {
+        self->opaque_region = vals;
+        self->opaque_region_n = n - (n % 4);
+    } else {
+        g_free(vals);
+    }
+
+    client_apply_opaque_region(self);
 }
 
 void client_update_normal_hints(ObClient *self)
@@ -3956,6 +4023,7 @@ void client_shade(ObClient *self, bool shade)
     client_change_wm_state(self); /* the window is being hidden/shown */
     /* resize the frame to just the titlebar */
     frame_adjust_area(self->frame, false, true, false);
+    client_apply_opaque_region(self);
 }
 
 static void client_ping_event(ObClient *self, bool dead)

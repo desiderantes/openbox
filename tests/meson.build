@@ -2,6 +2,7 @@ manual_tests = [
     'aspect',
     'big',
     'borderchange',
+    'compositorhints',
     'confignotify',
     'confignotifymax',
     'cursorio',

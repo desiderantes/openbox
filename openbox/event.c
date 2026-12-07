@@ -2130,6 +2130,12 @@ static void event_handle_client(ObClient *client, XEvent *e)
         else if (msgtype == OBT_PROP_ATOM(NET_WM_WINDOW_OPACITY)) {
             client_update_opacity(client);
         }
+        else if (msgtype == OBT_PROP_ATOM(NET_WM_BYPASS_COMPOSITOR)) {
+            client_update_bypass_compositor(client);
+        }
+        else if (msgtype == OBT_PROP_ATOM(NET_WM_OPAQUE_REGION)) {
+            client_update_opaque_region(client);
+        }
         else if (msgtype == OBT_PROP_ATOM(GTK_FRAME_EXTENTS)) {
             client_update_gtk_frame_extents(client);
         }

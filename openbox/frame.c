@@ -869,6 +869,7 @@ void frame_adjust_area(ObFrame *self, bool moved,
                             CARDINAL, vals, 4);
             OBT_PROP_SETA32(self->client->window, KDE_NET_WM_FRAME_STRUT,
                             CARDINAL, vals, 4);
+            client_apply_opaque_region(self->client);
             self->oldsize = self->size;
         }
 
