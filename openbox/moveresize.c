@@ -44,6 +44,11 @@
 #define KEY_DIST 8
 #define SYNC_TIMEOUTS 4
 
+static inline gint scale_px(gint px)
+{
+    return ob_rr_inst ? rr_instance_scale_px(ob_rr_inst, px) : px;
+}
+
 bool moveresize_in_progress = false;
 ObClient *moveresize_client = nullptr;
 XSyncAlarm moveresize_alarm = None;
@@ -364,9 +369,9 @@ static void do_move(bool keyboard, gint keydist)
     gint resist;
 
     if (keyboard) resist = keydist - 1; /* resist for one key press */
-    else resist = config_resist_win;
+    else resist = scale_px(config_resist_win);
     resist_move_windows(moveresize_client, resist, &cur_x, &cur_y);
-    if (!keyboard) resist = config_resist_edge;
+    if (!keyboard) resist = scale_px(config_resist_edge);
     resist_move_monitors(moveresize_client, resist, &cur_x, &cur_y);
 
     client_configure(moveresize_client, cur_x, cur_y, cur_w, cur_h,
@@ -514,9 +519,9 @@ static void calc_resize(bool keyboard, gint keydist, gint *dw, gint *dh,
         moveresize_client->frame->size.bottom;
 
     if (keyboard) resist = keydist - 1; /* resist for one key press */
-    else resist = config_resist_win;
+    else resist = scale_px(config_resist_win);
     resist_size_windows(moveresize_client, resist, &nw, &nh, dir);
-    if (!keyboard) resist = config_resist_edge;
+    if (!keyboard) resist = scale_px(config_resist_edge);
     resist_size_monitors(moveresize_client, resist, &nw, &nh, dir);
 
     nw -= moveresize_client->frame->size.left +
@@ -999,7 +1004,8 @@ bool moveresize_event(XEvent *e)
                 g_assert_not_reached();
 
             /* override the client's max state if desired */
-            if (ABS(dw) >= config_resist_edge) {
+            const gint edge_resist = scale_px(config_resist_edge);
+            if (ABS(dw) >= edge_resist) {
                 if (moveresize_client->max_horz) {
                     /* unmax horz */
                     was_max_horz = true;
@@ -1018,7 +1024,7 @@ bool moveresize_event(XEvent *e)
                 moveresize_client->pre_max_area.width = pre_max_area.width;
             }
 
-            if (ABS(dh) >= config_resist_edge) {
+            if (ABS(dh) >= edge_resist) {
                 if (moveresize_client->max_vert) {
                     /* unmax vert */
                     was_max_vert = true;

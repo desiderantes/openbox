@@ -27,6 +27,7 @@
 #include "translate.h"
 #include "mouse.h"
 #include <glib/gi18n.h>
+#include "obrender/render.h"
 #include "obt/display.h"
 
 #include <glib.h>
@@ -340,8 +341,12 @@ bool mouse_event(ObClient *client, XEvent *e)
             context = frame_context(client, e->xmotion.window, pwx, pwy);
             context = mouse_button_frame_context(context, button, state);
 
-            if (ABS(e->xmotion.x_root - px) >= config_mouse_threshold ||
-                ABS(e->xmotion.y_root - py) >= config_mouse_threshold) {
+            const gint threshold =
+                ob_rr_inst ? rr_instance_scale_px(ob_rr_inst,
+                                                  config_mouse_threshold)
+                           : config_mouse_threshold;
+            if (ABS(e->xmotion.x_root - px) >= threshold ||
+                ABS(e->xmotion.y_root - py) >= threshold) {
 
                 /* You can't drag on buttons */
                 if (context == OB_FRAME_CONTEXT_MAXIMIZE ||
