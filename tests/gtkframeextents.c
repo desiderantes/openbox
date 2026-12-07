@@ -291,6 +291,11 @@ static bool write_test_rc (char *dir_tmpl, char *rc_out, size_t rc_out_sz)
         "    <keybind key=\"F2\">\n"
         "      <action name=\"GrowToEdge\"><direction>south</direction></action>\n"
         "    </keybind>\n"
+        "    <keybind key=\"F3\">\n"
+        "      <action name=\"MoveResizeTo\">\n"
+        "        <x>0</x><y>0</y><width>50%</width><height>100%</height>\n"
+        "      </action>\n"
+        "    </keybind>\n"
         "  </keyboard>\n"
         "</openbox_config>\n",
         f);
@@ -545,7 +550,30 @@ int main (int argc, char **argv)
         goto cleanup;
     }
 
-    printf ("gtkframeextents: all 9 scenarios passed\n");
+    /* 10. MoveResizeTo (x=0, y=0, width=50%, height=100%) must align visible
+       edges flush with (0, 0) and (scr_w/2 x scr_h) */
+    {
+        xcb_keycode_t kc_f3 = keysym_to_keycode (c, 0xffc0 /* XK_F3 */);
+        if (!kc_f3) {
+            fprintf (stderr, "gtkframeextents: cannot resolve F3 keycode\n");
+            goto cleanup;
+        }
+        tap_key (c, root, kc_f3);
+        const int exp_w = (scr_w / 2) + ext_l + ext_r;
+        const int exp_h = scr_h + ext_t + ext_b;
+        if (!wait_for_geometry (c, root, win, -ext_l, -ext_t, exp_w, exp_h,
+                                3000)) {
+            int gx = 0, gy = 0, gw = 0, gh = 0;
+            get_root_geometry (c, root, win, &gx, &gy, &gw, &gh);
+            fprintf (stderr,
+                     "gtkframeextents: MoveResizeTo got (%d,%d %dx%d), "
+                     "expected (%d,%d %dx%d)\n",
+                     gx, gy, gw, gh, -ext_l, -ext_t, exp_w, exp_h);
+            goto cleanup;
+        }
+    }
+
+    printf ("gtkframeextents: all 10 scenarios passed\n");
     rc = 0;
 
 cleanup:

@@ -130,16 +130,18 @@ static void popup_coords(ObClient *c, const gchar *format, gint a, gint b)
 {
     gchar *text;
 
+    Rect vis;
+
+    client_visible_area(c, &vis);
     text = g_strdup_printf(format, a, b);
     if (config_resize_popup_pos == OB_RESIZE_POS_TOP)
         popup_position(popup, SouthGravity,
-                       c->frame->area.x
-                     + c->frame->area.width/2,
-                       c->frame->area.y - ob_rr_theme->fbwidth);
+                       vis.x + vis.width / 2,
+                       vis.y - ob_rr_theme->fbwidth);
     else if (config_resize_popup_pos == OB_RESIZE_POS_CENTER)
         popup_position(popup, CenterGravity,
-                       c->frame->area.x + c->frame->area.width / 2,
-                       c->frame->area.y + c->frame->area.height / 2);
+                       vis.x + vis.width / 2,
+                       vis.y + vis.height / 2);
     else /* Fixed */ {
         const Rect *area = screen_physical_area_active();
         gint gravity, x, y;
@@ -418,10 +420,11 @@ static void do_move(bool keyboard, gint keydist)
 
     client_configure(moveresize_client, cur_x, cur_y, cur_w, cur_h,
                      true, false, false);
-    if (config_resize_popup_show == 2) /* == "Always" */
-        popup_coords(moveresize_client, "%d x %d",
-                     moveresize_client->frame->area.x,
-                     moveresize_client->frame->area.y);
+    if (config_resize_popup_show == 2) { /* == "Always" */
+        Rect vis;
+        client_visible_area(moveresize_client, &vis);
+        popup_coords(moveresize_client, "%d x %d", vis.x, vis.y);
+    }
 }
 
 static void do_resize()

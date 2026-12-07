@@ -133,13 +133,20 @@ static bool run_func(ObActionsData *data, gpointer options)
         area = screen_area(c->desktop, mon, nullptr);
         carea = screen_area(c->desktop, cmon, nullptr);
 
+        Rect vis;
+        client_visible_area(c, &vis);
+        const gint ext_l = vis.x - c->frame->area.x;
+        const gint ext_t = vis.y - c->frame->area.y;
+        const gint ext_r = RECT_RIGHT(c->frame->area) - RECT_RIGHT(vis);
+        const gint ext_b = RECT_BOTTOM(c->frame->area) - RECT_BOTTOM(vis);
+
         /* find a target size for the client/frame. */
         w = o->w;
         if (w == G_MININT) { /* not given, so no-op with current value */
             if (o->w_sets_client_size)
                 w = c->area.width;
             else
-                w = c->frame->area.width;
+                w = vis.width;
         }
         else if (o->w_denom) /* used for eg. "1/3" or "55%" */
             w = (w * area->width) / o->w_denom;
@@ -149,16 +156,16 @@ static bool run_func(ObActionsData *data, gpointer options)
             if (o->h_sets_client_size)
                 h = c->area.height;
             else
-                h = c->frame->area.height;
+                h = vis.height;
         }
         else if (o->h_denom)
             h = (h * area->height) / o->h_denom;
 
         /* get back to the client's size. */
         if (!o->w_sets_client_size)
-            w -= c->frame->size.left + c->frame->size.right;
+            w += (ext_l + ext_r) - (c->frame->size.left + c->frame->size.right);
         if (!o->h_sets_client_size)
-            h -= c->frame->size.top + c->frame->size.bottom;
+            h += (ext_t + ext_b) - (c->frame->size.top + c->frame->size.bottom);
 
         /* it might not be able to resize how they requested, so find out what
            it will actually be resized to */
@@ -166,34 +173,32 @@ static bool run_func(ObActionsData *data, gpointer options)
         y = c->area.y;
         client_try_configure(c, &x, &y, &w, &h, &lw, &lh, true);
 
-        /* get the frame's size */
-        w += c->frame->size.left + c->frame->size.right;
-        h += c->frame->size.top + c->frame->size.bottom;
+        /* get the visible frame's size */
+        const gint vw = w + c->frame->size.left + c->frame->size.right -
+                        (ext_l + ext_r);
+        const gint vh = h + c->frame->size.top + c->frame->size.bottom -
+                        (ext_t + ext_b);
 
-        /* get the position */
+        /* get the visible position */
         x = o->x.pos;
         if (o->x.denom) /* relative positions */
             x = (x * area->width) / o->x.denom;
-        if (o->x.center) x = (area->width - w) / 2;
+        if (o->x.center) x = (area->width - vw) / 2;
         else if (x == G_MININT) /* not specified */
-            x = c->frame->area.x - carea->x;
+            x = vis.x - carea->x;
         else if (o->x.opposite) /* value relative to right edge instead of left */
-            x = area->width - w - x;
-        x += area->x;
+            x = area->width - vw - x;
+        x += area->x - ext_l;
 
         y = o->y.pos;
         if (o->y.denom)
             y = (y * area->height) / o->y.denom;
-        if (o->y.center) y = (area->height - h) / 2;
+        if (o->y.center) y = (area->height - vh) / 2;
         else if (y == G_MININT)
-            y = c->frame->area.y - carea->y;
+            y = vis.y - carea->y;
         else if (o->y.opposite)
-            y = area->height - h - y;
-        y += area->y;
-
-        /* get the client's size back */
-        w -= c->frame->size.left + c->frame->size.right;
-        h -= c->frame->size.top + c->frame->size.bottom;
+            y = area->height - vh - y;
+        y += area->y - ext_t;
 
         frame_frame_gravity(c->frame, &x, &y); /* get the client coords */
         client_try_configure(c, &x, &y, &w, &h, &lw, &lh, true);

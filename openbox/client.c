@@ -4691,7 +4691,9 @@ void client_set_undecorated(ObClient *self, bool undecorated)
 
 guint client_monitor(ObClient *self)
 {
-    return screen_find_monitor(&self->frame->area);
+    Rect vis;
+    client_visible_area(self, &vis);
+    return screen_find_monitor(&vis);
 }
 
 ObClient *client_direct_parent(ObClient *self)

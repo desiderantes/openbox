@@ -353,17 +353,19 @@ static bool place_transient_splash(ObClient *client, Rect *area,
         for (it = client->parents; it; it = g_slist_next(it)) {
             ObClient *m = it->data;
             if (!m->iconic) {
+                Rect m_vis;
+                client_visible_area(m, &m_vis);
                 if (first) {
-                    l = RECT_LEFT(m->frame->area);
-                    t = RECT_TOP(m->frame->area);
-                    r = RECT_RIGHT(m->frame->area);
-                    b = RECT_BOTTOM(m->frame->area);
+                    l = RECT_LEFT(m_vis);
+                    t = RECT_TOP(m_vis);
+                    r = RECT_RIGHT(m_vis);
+                    b = RECT_BOTTOM(m_vis);
                     first = false;
                 } else {
-                    l = MIN(l, RECT_LEFT(m->frame->area));
-                    t = MIN(t, RECT_TOP(m->frame->area));
-                    r = MAX(r, RECT_RIGHT(m->frame->area));
-                    b = MAX(b, RECT_BOTTOM(m->frame->area));
+                    l = MIN(l, RECT_LEFT(m_vis));
+                    t = MIN(t, RECT_TOP(m_vis));
+                    r = MAX(r, RECT_RIGHT(m_vis));
+                    b = MAX(b, RECT_BOTTOM(m_vis));
                 }
             }
         }

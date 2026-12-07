@@ -184,17 +184,21 @@ static ObClient *focus_find_directional(ObClient *c, ObDirection dir,
     ObClient *best_client, *cur;
     GList *it;
 
+    Rect my_vis;
+
     if (!client_list)
         return nullptr;
 
     /* first, find the centre coords of the currently focused window */
-    my_cx = c->frame->area.x + c->frame->area.width / 2;
-    my_cy = c->frame->area.y + c->frame->area.height / 2;
+    client_visible_area(c, &my_vis);
+    my_cx = my_vis.x + my_vis.width / 2;
+    my_cy = my_vis.y + my_vis.height / 2;
 
     best_score = -1;
     best_client = c;
 
     for (it = g_list_first(client_list); it; it = g_list_next(it)) {
+        Rect cur_vis;
         cur = it->data;
 
         /* the currently selected window isn't interesting */
@@ -205,10 +209,9 @@ static ObClient *focus_find_directional(ObClient *c, ObDirection dir,
 
         /* find the centre coords of this window, from the
          * currently focused window's point of view */
-        his_cx = (cur->frame->area.x - my_cx)
-            + cur->frame->area.width / 2;
-        his_cy = (cur->frame->area.y - my_cy)
-            + cur->frame->area.height / 2;
+        client_visible_area(cur, &cur_vis);
+        his_cx = (cur_vis.x - my_cx) + cur_vis.width / 2;
+        his_cy = (cur_vis.y - my_cy) + cur_vis.height / 2;
 
         if (dir == OB_DIRECTION_NORTHEAST || dir == OB_DIRECTION_SOUTHEAST ||
             dir == OB_DIRECTION_SOUTHWEST || dir == OB_DIRECTION_NORTHWEST)

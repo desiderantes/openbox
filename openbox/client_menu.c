@@ -306,21 +306,23 @@ static void client_menu_place(ObMenuFrame *frame, gint *x, gint *y,
     gint dx, dy;
 
     if (!mouse && frame->client) {
-        *x = frame->client->frame->area.x;
+        Rect vis;
+        client_visible_area(frame->client, &vis);
+        *x = vis.x;
 
         /* try below the titlebar */
-        *y = frame->client->frame->area.y + frame->client->frame->size.top -
+        *y = vis.y + frame->client->frame->size.top -
             frame->client->frame->bwidth;
         menu_frame_move_on_screen(frame, *x, *y, &dx, &dy);
         if (dy != 0) {
             /* try above the titlebar */
-            *y = frame->client->frame->area.y + frame->client->frame->bwidth -
+            *y = vis.y + frame->client->frame->bwidth -
                 frame->area.height;
             menu_frame_move_on_screen(frame, *x, *y, &dx, &dy);
         }
         if (dy != 0) {
             /* didnt fit either way, use move on screen's values */
-            *y = frame->client->frame->area.y + frame->client->frame->size.top;
+            *y = vis.y + frame->client->frame->size.top;
             menu_frame_move_on_screen(frame, *x, *y, &dx, &dy);
         }
 
