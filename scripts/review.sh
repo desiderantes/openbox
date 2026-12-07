@@ -225,7 +225,7 @@ run_config gcc-minimal gcc \
 
 # 5. Optional live X11 integration tests
 if [ "$RUN_X11" -eq 1 ]; then
-    step "[x11] live integration tests (pipemenu, xinput2, statefocused, gtkwindowmenu, gtkframeextents, usertimewindow, fullscreenmonitors, namedmonitors, pointerbarriers, syncrequest_ext, compositorhints)"
+    step "[x11] live integration tests (pipemenu, xinput2, statefocused, gtkwindowmenu, gtkframeextents, usertimewindow, fullscreenmonitors, namedmonitors, pointerbarriers, syncrequest_ext, compositorhints, ping)"
     ob_bin="$TMP_ROOT/gcc-full/openbox/openbox"
     pipemenu_bin="$TMP_ROOT/gcc-full/tests/pipemenu"
     xi2_bin="$TMP_ROOT/gcc-full/tests/xinput2"
@@ -238,8 +238,9 @@ if [ "$RUN_X11" -eq 1 ]; then
     pointerbarriers_bin="$TMP_ROOT/gcc-full/tests/pointerbarriers"
     syncrequest_ext_bin="$TMP_ROOT/gcc-full/tests/syncrequest_ext"
     compositorhints_bin="$TMP_ROOT/gcc-full/tests/compositorhints"
+    ping_bin="$TMP_ROOT/gcc-full/tests/ping"
 
-    if [ ! -x "$pipemenu_bin" ] || [ ! -x "$xi2_bin" ] || [ ! -x "$statefocused_bin" ] || [ ! -x "$gtkwindowmenu_bin" ] || [ ! -x "$gtkframeextents_bin" ] || [ ! -x "$usertimewindow_bin" ] || [ ! -x "$fullscreenmonitors_bin" ] || [ ! -x "$namedmonitors_bin" ] || [ ! -x "$pointerbarriers_bin" ] || [ ! -x "$syncrequest_ext_bin" ] || [ ! -x "$compositorhints_bin" ]; then
+    if [ ! -x "$pipemenu_bin" ] || [ ! -x "$xi2_bin" ] || [ ! -x "$statefocused_bin" ] || [ ! -x "$gtkwindowmenu_bin" ] || [ ! -x "$gtkframeextents_bin" ] || [ ! -x "$usertimewindow_bin" ] || [ ! -x "$fullscreenmonitors_bin" ] || [ ! -x "$namedmonitors_bin" ] || [ ! -x "$pointerbarriers_bin" ] || [ ! -x "$syncrequest_ext_bin" ] || [ ! -x "$compositorhints_bin" ] || [ ! -x "$ping_bin" ]; then
         echo "X11 integration tests not built (libxtst-dev missing?)" >&2
         exit 1
     fi
@@ -278,6 +279,9 @@ if [ "$RUN_X11" -eq 1 ]; then
         XDG_DATA_DIRS="$ROOT_DIR:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
             xvfb-run -a -s "-screen 0 1280x800x24" \
             "$compositorhints_bin" "$ob_bin" "$ROOT_DIR/data/rc.xml"
+        XDG_DATA_DIRS="$ROOT_DIR:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
+            xvfb-run -a -s "-screen 0 1280x800x24" \
+            "$ping_bin" "$ob_bin" "$ROOT_DIR/data/rc.xml"
     elif command -v Xwayland >/dev/null 2>&1; then
         Xwayland :99 -geometry 1280x800 -noreset >/dev/null 2>&1 &
         xw_pid=$!
@@ -316,6 +320,9 @@ if [ "$RUN_X11" -eq 1 ]; then
         DISPLAY=:99 XDG_SESSION_TYPE=x11 WAYLAND_DISPLAY= \
             XDG_DATA_DIRS="$ROOT_DIR:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
             "$compositorhints_bin" "$ob_bin" "$ROOT_DIR/data/rc.xml"
+        DISPLAY=:99 XDG_SESSION_TYPE=x11 WAYLAND_DISPLAY= \
+            XDG_DATA_DIRS="$ROOT_DIR:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
+            "$ping_bin" "$ob_bin" "$ROOT_DIR/data/rc.xml"
     else
         echo "Neither xvfb-run nor Xwayland found for --x11" >&2
         exit 1

@@ -31,6 +31,7 @@ manual_tests = [
     'oldfullscreen',
     'override',
     'overrideinputonly',
+    'ping',
     'positioned',
     'resize',
     'restack',

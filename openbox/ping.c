@@ -1,6 +1,6 @@
 /* -*- indent-tabs-mode: nil; tab-width: 4; c-basic-offset: 4; -*-
 
-   client.h for the Openbox window manager
+   ping.c for the Openbox window manager
    Copyright (c) 2006        Mikael Magnusson
    Copyright (c) 2003-2008   Dana Jansens
 
@@ -45,11 +45,19 @@ static void     ping_end(ObClient *client, gpointer data);
 static gboolean ping_timeout(gpointer data);
 static gboolean find_client(gpointer key, gpointer value, gpointer client);
 
+static void ping_target_free(gpointer data)
+{
+    ObPingTarget *t = data;
+    g_clear_handle_id(&t->loopid, g_source_remove);
+    g_free(t);
+}
+
 void ping_startup(bool reconfigure)
 {
     if (reconfigure) return;
 
-    ping_ids = g_hash_table_new(g_int_hash, g_int_equal);
+    ping_ids = g_hash_table_new_full(g_int_hash, g_int_equal, nullptr,
+                                     ping_target_free);
 
     /* listen for clients to disappear */
     client_add_destroy_notify(ping_end, nullptr);
@@ -124,7 +132,7 @@ static void ping_send(ObPingTarget *t)
        timing out we don't need to remove/add them from/to the hash table */
     if (t->id == 0 || t->waiting > 0) {
         /* pick an id, and reinsert in the hash table with the new id */
-        if (t->id) g_hash_table_remove(ping_ids, &t->id);
+        if (t->id) g_hash_table_steal(ping_ids, &t->id);
         t->id = ping_next_id;
         if (++ping_next_id == 0) ++ping_next_id; /* skip 0 on wraparound */
         g_hash_table_insert(ping_ids, &t->id, t);
@@ -155,11 +163,6 @@ static void ping_end(ObClient *client, gpointer data)
 {
     ObPingTarget *t;
 
-    if ((t = g_hash_table_find(ping_ids, find_client, client))) {
+    if ((t = g_hash_table_find(ping_ids, find_client, client)))
         g_hash_table_remove(ping_ids, &t->id);
-
-        g_clear_handle_id(&t->loopid, g_source_remove);
-
-        g_free(t);
-    }
 }

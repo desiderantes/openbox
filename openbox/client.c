@@ -2885,9 +2885,13 @@ static void client_get_session_ids(ObClient *self)
             g_free(s);
 
         /* see if it has the PID set too (the PID requires that the
-           WM_CLIENT_MACHINE be set) */
-        if (OBT_PROP_GET32(self->window, NET_WM_PID, CARDINAL, &pid))
-            self->pid = pid;
+           WM_CLIENT_MACHINE be set). Reject invalid/dangerous PIDs
+           (<= 1, negative when cast to pid_t, or Openbox's own PID). */
+        if (OBT_PROP_GET32(self->window, NET_WM_PID, CARDINAL, &pid)) {
+            const pid_t p = (pid_t)pid;
+            if (p > 1 && p != getpid())
+                self->pid = p;
+        }
     }
 }
 
@@ -4105,6 +4109,11 @@ static void client_kill_cleanup(ObPrompt *p, gpointer data)
     self->kill_prompt = nullptr;
 }
 
+static inline bool client_can_kill_by_pid(ObClient *self)
+{
+    return client_on_localhost(self) && self->pid > 1 && self->pid != getpid();
+}
+
 static void client_prompt_kill(ObClient *self)
 {
     /* check if we're already prompting */
@@ -4123,7 +4132,7 @@ static void client_prompt_kill(ObClient *self)
             if (p) title = p->original_title;
         }
 
-        if (client_on_localhost(self)) {
+        if (client_can_kill_by_pid(self)) {
             const gchar *sig;
 
             if (self->kill_level == 0)
@@ -4164,7 +4173,7 @@ void client_kill(ObClient *self)
     /* don't kill our own windows */
     if (self->prompt) return;
 
-    if (client_on_localhost(self) && self->pid) {
+    if (client_can_kill_by_pid(self)) {
         /* running on the local host */
         if (self->kill_level == 0) {
             ob_debug("killing window 0x%lx with pid %ld, with SIGTERM",
