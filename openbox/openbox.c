@@ -96,7 +96,8 @@ static void signal_handler(gint signal, gpointer data);
 static void remove_args(gint *argc, gchar **argv, gint index, gint num);
 static void parse_env();
 static void parse_args(gint *argc, gchar **argv);
-static Cursor load_cursor(const gchar *name, guint fontval);
+static Cursor load_cursor(const gchar *xdg_name, const gchar *x11_name,
+                          guint fontval);
 static void run_startup_cmd();
 
 gint main(gint argc, gchar **argv)
@@ -185,24 +186,34 @@ gint main(gint argc, gchar **argv)
        display we're using, so they open in the right place. */
     g_setenv("DISPLAY", DisplayString(obt_display), true);
 
-    /* create available cursors */
+    /* create available cursors (prefer XDG/CSS cursor-spec names, then legacy
+       X11 cursor names, then core font cursors) */
     cursors[OB_CURSOR_NONE] = None;
-    cursors[OB_CURSOR_POINTER] = load_cursor("left_ptr", XC_left_ptr);
-    cursors[OB_CURSOR_BUSYPOINTER] = load_cursor("left_ptr_watch",XC_left_ptr);
-    cursors[OB_CURSOR_BUSY] = load_cursor("watch", XC_watch);
-    cursors[OB_CURSOR_MOVE] = load_cursor("fleur", XC_fleur);
-    cursors[OB_CURSOR_NORTH] = load_cursor("top_side", XC_top_side);
-    cursors[OB_CURSOR_NORTHEAST] = load_cursor("top_right_corner",
-                                               XC_top_right_corner);
-    cursors[OB_CURSOR_EAST] = load_cursor("right_side", XC_right_side);
-    cursors[OB_CURSOR_SOUTHEAST] = load_cursor("bottom_right_corner",
-                                               XC_bottom_right_corner);
-    cursors[OB_CURSOR_SOUTH] = load_cursor("bottom_side", XC_bottom_side);
-    cursors[OB_CURSOR_SOUTHWEST] = load_cursor("bottom_left_corner",
-                                               XC_bottom_left_corner);
-    cursors[OB_CURSOR_WEST] = load_cursor("left_side", XC_left_side);
-    cursors[OB_CURSOR_NORTHWEST] = load_cursor("top_left_corner",
-                                               XC_top_left_corner);
+    cursors[OB_CURSOR_POINTER] =
+        load_cursor("default", "left_ptr", XC_left_ptr);
+    cursors[OB_CURSOR_BUSYPOINTER] =
+        load_cursor("progress", "left_ptr_watch", XC_watch);
+    cursors[OB_CURSOR_BUSY] =
+        load_cursor("wait", "watch", XC_watch);
+    cursors[OB_CURSOR_MOVE] =
+        load_cursor("move", "fleur", XC_fleur);
+    cursors[OB_CURSOR_NORTH] =
+        load_cursor("n-resize", "top_side", XC_top_side);
+    cursors[OB_CURSOR_NORTHEAST] =
+        load_cursor("ne-resize", "top_right_corner", XC_top_right_corner);
+    cursors[OB_CURSOR_EAST] =
+        load_cursor("e-resize", "right_side", XC_right_side);
+    cursors[OB_CURSOR_SOUTHEAST] =
+        load_cursor("se-resize", "bottom_right_corner",
+                    XC_bottom_right_corner);
+    cursors[OB_CURSOR_SOUTH] =
+        load_cursor("s-resize", "bottom_side", XC_bottom_side);
+    cursors[OB_CURSOR_SOUTHWEST] =
+        load_cursor("sw-resize", "bottom_left_corner", XC_bottom_left_corner);
+    cursors[OB_CURSOR_WEST] =
+        load_cursor("w-resize", "left_side", XC_left_side);
+    cursors[OB_CURSOR_NORTHWEST] =
+        load_cursor("nw-resize", "top_left_corner", XC_top_left_corner);
 
     if (screen_annex()) { /* it will be ours! */
 
@@ -689,12 +700,16 @@ static void parse_args(gint *argc, gchar **argv)
     }
 }
 
-static Cursor load_cursor(const gchar *name, guint fontval)
+static Cursor load_cursor(const gchar *xdg_name, const gchar *x11_name,
+                          guint fontval)
 {
     Cursor c = None;
 
 #if USE_XCURSOR
-    c = XcursorLibraryLoadCursor(obt_display, name);
+    if (xdg_name)
+        c = XcursorLibraryLoadCursor(obt_display, xdg_name);
+    if (c == None && x11_name)
+        c = XcursorLibraryLoadCursor(obt_display, x11_name);
 #endif
     if (c == None)
         c = XCreateFontCursor(obt_display, fontval);

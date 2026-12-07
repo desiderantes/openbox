@@ -80,6 +80,7 @@ openbox_sources = files(
 openbox_deps = [
     obrender_dep,
     obt_dep,
+    libsn_dep,
     glib_dep,
     pango_dep,
     pangocairo_dep,
@@ -96,9 +97,6 @@ if xcursor_dep.found()
 endif
 if xcb_xfixes_dep.found()
     openbox_deps += xcb_xfixes_dep
-endif
-if libsn_dep.found()
-    openbox_deps += libsn_dep
 endif
 if use_sm
     openbox_deps += [sm_dep, ice_dep]
@@ -135,7 +133,7 @@ foreach name, srcs : openbox_unit_tests
         srcs,
         include_directories: root_inc,
         implicit_include_directories: false,
-        dependencies: [obt_dep, obrender_dep, glib_dep, xml_dep, x11_dep],
+        dependencies: [obt_dep, obrender_dep, glib_dep, xml_dep, x11_dep, xcb_dep],
         c_args: [
             '-UG_DISABLE_ASSERT',
             '-DG_LOG_DOMAIN="Openbox-Test"',

@@ -41,6 +41,7 @@ manual_tests = [
     'skiptaskbar2',
     'stackabove',
     'stacking',
+    'startupnotify',
     'statefocused',
     'strut',
     'title',

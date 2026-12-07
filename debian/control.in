@@ -11,7 +11,6 @@ Build-Depends:
  libice-dev (>= @MIN_ICE_VERSION@),
  libpango1.0-dev (>= @MIN_PANGO_VERSION@),
  libsm-dev (>= @MIN_SM_VERSION@),
- libstartup-notification0-dev (>= @MIN_LIBSN_VERSION@),
  libx11-dev (>= @MIN_X11_VERSION@),
  libx11-xcb-dev (>= @MIN_X11_XCB_VERSION@),
  libxau-dev (>= @MIN_XAU_VERSION@),

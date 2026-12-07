@@ -36,7 +36,6 @@ jobs:
             libxrandr-dev \
             libsm-dev \
             libice-dev \
-            libstartup-notification0-dev \
             libgdk-pixbuf-2.0-dev
 
       - name: Build dist tarball
@@ -84,7 +83,6 @@ jobs:
             libxrandr-dev \
             libsm-dev \
             libice-dev \
-            libstartup-notification0-dev \
             libgdk-pixbuf-2.0-dev
 
       - name: Build .deb packages
@@ -139,8 +137,7 @@ jobs:
             libXrandr-devel \
             libxcb-devel \
             libxml2-devel \
-            pango-devel \
-            startup-notification-devel
+            pango-devel
 
       - name: Build .rpm packages
         run: |

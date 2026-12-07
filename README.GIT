@@ -67,7 +67,6 @@ libpango1.0-dev
 libgdk-pixbuf-2.0-dev
 libglib2.0-dev
 libxml2-dev
-libstartup-notification0-dev
 libx11-dev
 libx11-xcb-dev
 libxcb1-dev
@@ -93,7 +92,6 @@ gdk-pixbuf2-devel
 glycin-loaders
 glib2-devel
 libxml2-devel
-startup-notification-devel
 libX11-devel
 libxcb-devel
 libXau-devel

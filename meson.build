@@ -116,7 +116,6 @@ min_versions = {
     'xi': '1.7.0',
     'xrandr': '1.5.0',
     'xau': '1.0.11',
-    'libsn': '0.12',
     'xcursor': '1.2.0',
     'sm': '1.2.0',
     'ice': '1.1.0',
@@ -158,15 +157,6 @@ xau_dep = dependency('xau', version: '>= ' + min_versions['xau'])
 add_project_arguments('-DAUTH=1', language: 'c')
 
 # Optional dependencies
-libsn_dep = dependency(
-    'libstartup-notification-1.0',
-    version: '>= ' + min_versions['libsn'],
-    required: get_option('startup-notification'),
-)
-if libsn_dep.found()
-    add_project_arguments('-DUSE_LIBSN=1', language: 'c')
-endif
-
 xcursor_dep = dependency(
     'xcursor',
     version: '>= ' + min_versions['xcursor'],
@@ -292,6 +282,7 @@ endforeach
 
 subdir('obt')
 subdir('obrender')
+subdir('libsn')
 subdir('openbox')
 subdir('tools')
 subdir('data')
@@ -327,7 +318,6 @@ summary(
 
 summary(
     {
-        'Startup Notification': libsn_dep.found(),
         'X Cursor': xcursor_dep.found(),
         'XFixes Barriers': xcb_xfixes_dep.found(),
         'Session Management': use_sm,

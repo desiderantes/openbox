@@ -16,7 +16,6 @@ BuildRequires:  pkgconfig(cairo) >= @MIN_CAIRO_VERSION@
 BuildRequires:  pkgconfig(gdk-pixbuf-2.0) >= @MIN_GDK_PIXBUF_VERSION@
 BuildRequires:  pkgconfig(glib-2.0) >= @MIN_GLIB_VERSION@
 BuildRequires:  pkgconfig(ice) >= @MIN_ICE_VERSION@
-BuildRequires:  pkgconfig(libstartup-notification-1.0) >= @MIN_LIBSN_VERSION@
 BuildRequires:  pkgconfig(libxml-2.0) >= @MIN_XML_VERSION@
 BuildRequires:  pkgconfig(pango) >= @MIN_PANGO_VERSION@
 BuildRequires:  pkgconfig(pangocairo) >= @MIN_PANGO_VERSION@
@@ -55,7 +54,6 @@ libobrender.
 
 %build
 %meson \
-    -Dstartup-notification=enabled \
     -Dxcursor=enabled \
     -Dsession-management=enabled \
     -Dnls=enabled \
