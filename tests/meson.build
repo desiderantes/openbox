@@ -80,6 +80,7 @@ if xtst_dep.found()
 endif
 
 xcb_xtest_dep = dependency('xcb-xtest', required: false)
+xcb_sync_dep = dependency('xcb-sync', required: false)
 if xcb_xtest_dep.found()
     executable(
         'gtkframeextents',
@@ -87,6 +88,14 @@ if xcb_xtest_dep.found()
         dependencies: [xcb_dep, xcb_xtest_dep],
         install: false,
     )
+    if xcb_sync_dep.found()
+        executable(
+            'syncrequest_ext',
+            files('syncrequest_ext.c'),
+            dependencies: [xcb_dep, xcb_sync_dep, xcb_xtest_dep],
+            install: false,
+        )
+    endif
 endif
 
 xcb_randr_dep = dependency('xcb-randr', required: false)

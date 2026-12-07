@@ -253,10 +253,12 @@ struct _ObClient
 
     /*! The client wants to sync during resizes */
     bool sync_request;
-    /*! The XSync counter used for synchronizing during resizes */
+    /*! The basic XSync counter used for synchronizing during resizes */
     guint32 sync_counter;
-    /*! The value we're waiting for the counter to reach */
-    gulong sync_counter_value;
+    /*! Optional extended XSync counter (2nd value in _NET_WM_SYNC_REQUEST_COUNTER) */
+    guint32 sync_counter_extended;
+    /*! The 64-bit value we're waiting for the counter to reach */
+    guint64 sync_counter_value;
 
     /*! The window uses shape extension to be non-rectangular? */
     bool shaped;

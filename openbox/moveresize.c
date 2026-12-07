@@ -49,6 +49,25 @@ static inline gint scale_px(gint px)
     return ob_rr_inst ? rr_instance_scale_px(ob_rr_inst, px) : px;
 }
 
+static guint64 sync_value_to_u64(XSyncValue v)
+{
+    return ((guint64)(guint32)XSyncValueHigh32(v) << 32) |
+           (guint64)(guint32)XSyncValueLow32(v);
+}
+
+static XSyncValue u64_to_sync_value(guint64 v)
+{
+    XSyncValue out;
+    XSyncIntsToValue(&out, (unsigned int)(v & 0xffffffffULL), (int)(v >> 32));
+    return out;
+}
+
+static guint32 client_active_sync_counter(const ObClient *c)
+{
+    return c->sync_counter_extended != None ? c->sync_counter_extended
+                                            : c->sync_counter;
+}
+
 bool moveresize_in_progress = false;
 ObClient *moveresize_client = nullptr;
 XSyncAlarm moveresize_alarm = None;
@@ -267,8 +286,9 @@ void moveresize_start(ObClient *c, gint x, gint y, guint b, guint32 cnr)
     moveresize_in_progress = true;
     waiting_for_sync = 0;
 
+    const guint32 sync_counter = client_active_sync_counter(moveresize_client);
     if (config_resize_redraw && !moving && obt_display_extension_sync &&
-        moveresize_client->sync_request && moveresize_client->sync_counter &&
+        moveresize_client->sync_request && sync_counter != None &&
         !moveresize_client->not_responding)
     {
         /* Initialize values for the resize syncing, and create an alarm for
@@ -277,24 +297,43 @@ void moveresize_start(ObClient *c, gint x, gint y, guint b, guint32 cnr)
         XSyncValue val;
         XSyncAlarmAttributes aa;
 
-        /* set the counter to an initial value */
-        XSyncIntToValue(&val, 0);
-        XSyncSetCounter(obt_display, moveresize_client->sync_counter, val);
+        if (moveresize_client->sync_counter_extended != None) {
+            /* Extended two-counter protocol: client owns the counter; query
+               its current value and never reset it. */
+            obt_display_ignore_errors(true);
+            const Status ok =
+                XSyncQueryCounter(obt_display, sync_counter, &val);
+            obt_display_ignore_errors(false);
+            if (ok) {
+                const guint64 cur = sync_value_to_u64(val);
+                if (cur > moveresize_client->sync_counter_value)
+                    moveresize_client->sync_counter_value = cur;
+            }
+        } else {
+            /* Basic single-counter protocol: set the counter to an initial
+               value */
+            XSyncIntToValue(&val, 0);
+            obt_display_ignore_errors(true);
+            XSyncSetCounter(obt_display, sync_counter, val);
+            obt_display_ignore_errors(false);
 
-        /* this will be incremented when we tell the client what we're
-           looking for */
-        moveresize_client->sync_counter_value = 0;
+            /* this will be incremented when we tell the client what we're
+               looking for */
+            moveresize_client->sync_counter_value = 0;
+        }
 
-        /* the next sequence we're waiting for with the alarm */
-        XSyncIntToValue(&val, 1);
-
-        /* set an alarm on the counter */
-        aa.trigger.counter = moveresize_client->sync_counter;
-        aa.trigger.wait_value = val;
+        /* Create the alarm disarmed; do_resize() arms it with the exact
+           target value before sending each _NET_WM_SYNC_REQUEST. Use
+           XSyncPositiveComparison so an extended counter that already
+           advanced past wait_value fires immediately instead of stalling. */
+        aa.trigger.counter = sync_counter;
+        aa.trigger.wait_value =
+            u64_to_sync_value(moveresize_client->sync_counter_value);
         aa.trigger.value_type = XSyncAbsolute;
-        aa.trigger.test_type = XSyncPositiveTransition;
-        aa.events = True;
-        XSyncIntToValue(&aa.delta, 1);
+        aa.trigger.test_type = XSyncPositiveComparison;
+        aa.events = False;
+        XSyncIntToValue(&aa.delta, 0);
+        obt_display_ignore_errors(true);
         moveresize_alarm = XSyncCreateAlarm(obt_display,
                                             XSyncCACounter |
                                             XSyncCAValue |
@@ -303,6 +342,7 @@ void moveresize_start(ObClient *c, gint x, gint y, guint b, guint32 cnr)
                                             XSyncCADelta |
                                             XSyncCAEvents,
                                             &aa);
+        obt_display_ignore_errors(false);
     }
 }
 
@@ -317,7 +357,9 @@ void moveresize_end(bool cancel)
     if (!moving) {
         /* turn off the alarm */
         if (moveresize_alarm != None) {
+            obt_display_ignore_errors(true);
             XSyncDestroyAlarm(obt_display, moveresize_alarm);
+            obt_display_ignore_errors(false);
             moveresize_alarm = None;
         }
 
@@ -403,19 +445,40 @@ static void do_resize()
            that many times already, so forget about waiting more */
         (waiting_for_sync == 0 || waiting_for_sync > SYNC_TIMEOUTS))
     {
+        const guint32 sync_counter =
+            client_active_sync_counter(moveresize_client);
         if (config_resize_redraw && obt_display_extension_sync &&
             /* don't send another sync when one is pending */
             waiting_for_sync == 0 &&
+            moveresize_alarm != None &&
             moveresize_client->sync_request &&
-            moveresize_client->sync_counter &&
+            sync_counter != None &&
             !moveresize_client->not_responding)
         {
-            XEvent ce;
+            const bool extended =
+                (moveresize_client->sync_counter_extended != None);
+            XEvent ce = {};
             XSyncValue val;
+            XSyncAlarmAttributes aa;
 
             /* increment the value we're waiting for */
-            ++moveresize_client->sync_counter_value;
-            XSyncIntToValue(&val, moveresize_client->sync_counter_value);
+            if (extended) {
+                /* Extended protocol: request the next even value strictly
+                   after any in-flight frame (odd -> +3, even -> +2). */
+                moveresize_client->sync_counter_value +=
+                    (moveresize_client->sync_counter_value & 1ULL) ? 3ULL
+                                                                   : 2ULL;
+            } else {
+                ++moveresize_client->sync_counter_value;
+            }
+            val = u64_to_sync_value(moveresize_client->sync_counter_value);
+
+            aa.trigger.wait_value = val;
+            aa.events = True;
+            obt_display_ignore_errors(true);
+            XSyncChangeAlarm(obt_display, moveresize_alarm,
+                             XSyncCAValue | XSyncCAEvents, &aa);
+            obt_display_ignore_errors(false);
 
             /* tell the client what we're waiting for */
             ce.xclient.type = ClientMessage;
@@ -427,7 +490,7 @@ static void do_resize()
             ce.xclient.data.l[1] = event_time();
             ce.xclient.data.l[2] = XSyncValueLow32(val);
             ce.xclient.data.l[3] = XSyncValueHigh32(val);
-            ce.xclient.data.l[4] = 0l;
+            ce.xclient.data.l[4] = extended ? 1l : 0l;
             XSendEvent(obt_display, moveresize_client->window, false,
                        NoEventMask, &ce);
 
@@ -1092,8 +1155,24 @@ bool moveresize_event(XEvent *e)
     }
     else if (e->type == obt_display_extension_sync_basep + XSyncAlarmNotify)
     {
-        waiting_for_sync = 0; /* we got our sync... */
-        do_resize(); /* ...so try resize if there is more change pending */
+        const XSyncAlarmNotifyEvent *se = (const XSyncAlarmNotifyEvent *)e;
+        const guint64 got = sync_value_to_u64(se->counter_value);
+
+        if (waiting_for_sync > 0 &&
+            got >= moveresize_client->sync_counter_value)
+        {
+            XSyncAlarmAttributes aa;
+            aa.events = False;
+            obt_display_ignore_errors(true);
+            XSyncChangeAlarm(obt_display, moveresize_alarm, XSyncCAEvents, &aa);
+            obt_display_ignore_errors(false);
+
+            if (moveresize_client->sync_counter_extended != None)
+                moveresize_client->sync_counter_value = got;
+            waiting_for_sync = 0; /* we got our sync... */
+            g_clear_handle_id(&sync_timer, g_source_remove);
+            do_resize(); /* ...so try resize if there is more change pending */
+        }
         used = true;
     }
 

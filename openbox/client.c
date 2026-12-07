@@ -1989,19 +1989,42 @@ void client_update_protocols(ObClient *self)
 
 void client_update_sync_request_counter(ObClient *self)
 {
-    guint32 i;
+    guint32 *vals = nullptr;
+    guint n = 0;
 
-    if (OBT_PROP_GET32(self->window, NET_WM_SYNC_REQUEST_COUNTER, CARDINAL,&i))
+    if (OBT_PROP_GETA32(self->window, NET_WM_SYNC_REQUEST_COUNTER, CARDINAL,
+                        &vals, &n) &&
+        n >= 1 && (vals[0] != None || (n >= 2 && vals[1] != None)))
     {
-        XSyncValue val;
+        const guint32 basic = vals[0];
+        const guint32 extended = (n >= 2) ? vals[1] : None;
+        const bool changed = (basic != self->sync_counter ||
+                              extended != self->sync_counter_extended);
 
-        self->sync_counter = i;
+        self->sync_counter = basic;
+        self->sync_counter_extended = extended;
 
-        /* this must be set when managing a new window according to EWMH */
-        XSyncIntToValue(&val, 0);
-        XSyncSetCounter(obt_display, self->sync_counter, val);
-    } else
+        if (changed) {
+            self->sync_counter_value = 0;
+            /* For the basic single-counter protocol, EWMH requires the WM to
+               initialize the counter to 0. For the extended two-counter
+               protocol, the client owns the extended counter and the WM must
+               never reset it. */
+            if (extended == None && basic != None) {
+                XSyncValue val;
+                XSyncIntToValue(&val, 0);
+                obt_display_ignore_errors(true);
+                XSyncSetCounter(obt_display, self->sync_counter, val);
+                obt_display_ignore_errors(false);
+            }
+        }
+    } else {
         self->sync_counter = None;
+        self->sync_counter_extended = None;
+        self->sync_counter_value = 0;
+    }
+
+    g_free(vals);
 }
 
 void client_update_colormap(ObClient *self, Colormap colormap)

@@ -1,6 +1,24 @@
+/* -*- indent-tabs-mode: nil; tab-width: 4; c-basic-offset: 4; -*-
+
+   tests/namedmonitors.cfor the Openbox window manager
+
+   Copyright (c) 2026        Mario Daniel Ruiz Saavedra
+
+   This program is free software; you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published by
+   the Free Software Foundation; either version 2 of the License, or
+   (at your option) any later version.
+
+   This program is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+
+   See the COPYING file for a copy of the GNU General Public License.
+*/
+
 /*
- * Test: RandR 1.5 named monitors in rc.xml rules and actions (XCB +
- * xcb-randr + xcb-xtest).
+ * Test: RandR 1.5 named monitors in rc.xml rules and actions.
  *
  * Self-contained X11 integration test. Splits the current $DISPLAY into two
  * named RandR 1.5 monitors ("DP-1" left half, "HDMI-1" right half), launches
