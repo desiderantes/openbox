@@ -85,6 +85,8 @@ openbox_deps = [
     pangocairo_dep,
     xml_dep,
     x11_dep,
+    xcb_dep,
+    xcb_shape_dep,
     xext_dep,
     xi_dep,
     xrandr_dep,

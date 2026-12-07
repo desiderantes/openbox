@@ -25,6 +25,7 @@ BuildRequires:  pkgconfig(x11) >= @MIN_X11_VERSION@
 BuildRequires:  pkgconfig(x11-xcb) >= @MIN_X11_XCB_VERSION@
 BuildRequires:  pkgconfig(xau) >= @MIN_XAU_VERSION@
 BuildRequires:  pkgconfig(xcb) >= @MIN_XCB_VERSION@
+BuildRequires:  pkgconfig(xcb-shape) >= @MIN_XCB_VERSION@
 BuildRequires:  pkgconfig(xcursor) >= @MIN_XCURSOR_VERSION@
 BuildRequires:  pkgconfig(xext) >= @MIN_XEXT_VERSION@
 BuildRequires:  pkgconfig(xi) >= @MIN_XI_VERSION@

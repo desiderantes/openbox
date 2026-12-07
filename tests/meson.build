@@ -35,6 +35,7 @@ manual_tests = [
     'positioned',
     'resize',
     'restack',
+    'shape',
     'showhide',
     'skiptaskbar',
     'skiptaskbar2',
@@ -53,17 +54,10 @@ foreach name : manual_tests
     executable(
         name,
         files(f'@name@.c'),
-        dependencies: [glib_dep, x11_dep, xcb_dep],
+        dependencies: [glib_dep, x11_dep, xcb_dep, xcb_shape_dep, xext_dep],
         install: false,
     )
 endforeach
-
-executable(
-    'shape',
-    files('shape.c'),
-    dependencies: [glib_dep, x11_dep, xext_dep],
-    install: false,
-)
 
 xtst_dep = dependency('xtst', required: false)
 if xtst_dep.found()
