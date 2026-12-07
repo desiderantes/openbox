@@ -70,6 +70,8 @@ libxml2-dev
 libx11-dev
 libx11-xcb-dev
 libxcb1-dev
+libxcb-shape0-dev
+libxcb-xfixes0-dev
 libxau-dev
 libxcursor-dev
 libxext-dev

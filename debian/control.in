@@ -16,6 +16,7 @@ Build-Depends:
  libxau-dev (>= @MIN_XAU_VERSION@),
  libxcb1-dev (>= @MIN_XCB_VERSION@),
  libxcb-shape0-dev (>= @MIN_XCB_VERSION@),
+ libxcb-xfixes0-dev (>= @MIN_XCB_VERSION@),
  libxcursor-dev (>= @MIN_XCURSOR_VERSION@),
  libxext-dev (>= @MIN_XEXT_VERSION@),
  libxi-dev (>= @MIN_XI_VERSION@),
