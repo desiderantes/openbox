@@ -45,6 +45,8 @@ obrender_sources = files(
 obrender_deps = [
     obt_dep,
     x11_dep,
+    x11_xcb_dep,
+    xcb_dep,
     cairo_dep,
     gdk_pixbuf_dep,
     pango_dep,

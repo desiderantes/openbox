@@ -20,8 +20,10 @@
 #include "render.h"
 #include "instance.h"
 
-#include <X11/Xatom.h>
+#include <X11/Xlib-xcb.h>
+#include <stdlib.h>
 #include <string.h>
+#include <xcb/xcb.h>
 
 constexpr gdouble RR_DEFAULT_DPI = 96.0;
 
@@ -69,26 +71,31 @@ detect_display_dpi (Display *display)
         return RR_DEFAULT_DPI;
     }
 
-    Atom actual_type = None;
-    int actual_format = 0;
-    unsigned long nitems = 0;
-    unsigned long bytes_after = 0;
-    unsigned char *prop = nullptr;
-
-    if (XGetWindowProperty (display, RootWindow (display, 0),
-                            XA_RESOURCE_MANAGER, 0, 65536, False, XA_STRING,
-                            &actual_type, &actual_format, &nitems,
-                            &bytes_after, &prop) == Success &&
-        prop != nullptr) {
-        gdouble dpi = RR_DEFAULT_DPI;
-        if (actual_type == XA_STRING && actual_format == 8 && nitems > 0) {
-            dpi = parse_xft_dpi_from_resources ((const char *)prop);
-        }
-        XFree (prop);
-        return dpi;
+    xcb_connection_t *conn = XGetXCBConnection (display);
+    if (!conn) {
+        return RR_DEFAULT_DPI;
     }
 
-    return RR_DEFAULT_DPI;
+    xcb_get_property_cookie_t ck = xcb_get_property (
+        conn, 0, (xcb_window_t)RootWindow (display, 0),
+        XCB_ATOM_RESOURCE_MANAGER, XCB_ATOM_STRING, 0, 65536);
+    xcb_get_property_reply_t *reply = xcb_get_property_reply (conn, ck, nullptr);
+    if (!reply) {
+        return RR_DEFAULT_DPI;
+    }
+
+    gdouble dpi = RR_DEFAULT_DPI;
+    if (reply->type == XCB_ATOM_STRING && reply->format == 8) {
+        int len = xcb_get_property_value_length (reply);
+        if (len > 0) {
+            gchar *res = g_strndup (
+                (const char *)xcb_get_property_value (reply), (gsize)len);
+            dpi = parse_xft_dpi_from_resources (res);
+            g_free (res);
+        }
+    }
+    free (reply);
+    return dpi;
 }
 
 void

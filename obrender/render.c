@@ -30,7 +30,9 @@
 #include <cairo-xlib.h>
 #include <glib.h>
 #include <X11/Xlib.h>
+#include <X11/Xlib-xcb.h>
 #include <X11/Xutil.h>
+#include <xcb/xcb.h>
 
 #include <stdlib.h>
 
@@ -142,9 +144,13 @@ Pixmap rr_paint_pixmap(RrAppearance *a, gint w, gint h)
         return None;
     }
 
+    xcb_connection_t *conn = XGetXCBConnection (rr_display (a->inst));
     oldp = a->pixmap; /* save to free after changing the visible pixmap */
-    a->pixmap = XCreatePixmap (rr_display (a->inst), rr_root_window (a->inst),
-                               w, h, rr_depth (a->inst));
+    xcb_pixmap_t pm = xcb_generate_id (conn);
+    xcb_create_pixmap (conn, (uint8_t)rr_depth (a->inst), pm,
+                       (xcb_drawable_t)rr_root_window (a->inst),
+                       (uint16_t)w, (uint16_t)h);
+    a->pixmap = (Pixmap)pm;
     g_assert (a->pixmap != None);
 
     surface_to_pixmap (a, 0, 0, w, h);
@@ -155,12 +161,15 @@ Pixmap rr_paint_pixmap(RrAppearance *a, gint w, gint h)
 void rr_paint(RrAppearance *a, Window win, gint w, gint h)
 {
     Pixmap oldp;
+    xcb_connection_t *conn = XGetXCBConnection (rr_display (a->inst));
 
     oldp = rr_paint_pixmap(a, w, h);
-    XSetWindowBackgroundPixmap(rr_display(a->inst), win, a->pixmap);
-    XClearWindow(rr_display(a->inst), win);
+    const uint32_t pm = (uint32_t)a->pixmap;
+    xcb_change_window_attributes (conn, (xcb_window_t)win,
+                                  XCB_CW_BACK_PIXMAP, &pm);
+    xcb_clear_area (conn, 0, (xcb_window_t)win, 0, 0, 0, 0);
     /* free this after changing the visible pixmap */
-    if (oldp) XFreePixmap(rr_display(a->inst), oldp);
+    if (oldp) xcb_free_pixmap (conn, (xcb_pixmap_t)oldp);
 }
 
 RrAppearance *rr_appearance_new(const RrInstance *inst, gint numtex)
@@ -239,7 +248,8 @@ void rr_appearance_free(RrAppearance *a)
     if (a) {
         RrSurface *p;
         if (a->pixmap != None && rr_display(a->inst))
-            XFreePixmap(rr_display(a->inst), a->pixmap);
+            xcb_free_pixmap (XGetXCBConnection (rr_display (a->inst)),
+                             (xcb_pixmap_t)a->pixmap);
         if (a->textures)
             g_free(a->texture);
         p = &a->surface;
@@ -393,29 +403,43 @@ cairo_surface_t *
 rr_pixmap_to_surface (const RrInstance *inst, Pixmap pmap, Pixmap mask)
 {
     Display *dpy = rr_display (inst);
+    xcb_connection_t *conn = XGetXCBConnection (dpy);
     gint scr = rr_screen (inst);
-    Window xr;
-    gint xx, xy;
-    guint pw, ph, mw = 0, mh = 0, xb, pdepth, mdepth = 0;
+    guint pw, ph, pdepth;
     cairo_surface_t *src = nullptr;
     cairo_surface_t *dst;
     cairo_t *cr;
 
-    if (!XGetGeometry (dpy, pmap, &xr, &xx, &xy, &pw, &ph, &xb, &pdepth)) {
+    xcb_get_geometry_cookie_t pck =
+        xcb_get_geometry (conn, (xcb_drawable_t)pmap);
+    xcb_get_geometry_cookie_t mck = {};
+    if (mask) {
+        mck = xcb_get_geometry (conn, (xcb_drawable_t)mask);
+    }
+
+    xcb_get_geometry_reply_t *pr = xcb_get_geometry_reply (conn, pck, nullptr);
+    xcb_get_geometry_reply_t *mr =
+        mask ? xcb_get_geometry_reply (conn, mck, nullptr) : nullptr;
+
+    if (!pr || pr->width == 0 || pr->height == 0) {
+        free (pr);
+        free (mr);
         return nullptr;
     }
 
-    if (pw == 0 || ph == 0) {
-        return nullptr;
-    }
+    pw = pr->width;
+    ph = pr->height;
+    pdepth = pr->depth;
 
     if (mask) {
-        if (!XGetGeometry (dpy, mask, &xr, &xx, &xy, &mw, &mh, &xb, &mdepth)) {
+        bool ok = (mr && mr->width == pw && mr->height == ph && mr->depth == 1);
+        free (pr);
+        free (mr);
+        if (!ok) {
             return nullptr;
         }
-        if (pw != mw || ph != mh || mdepth != 1) {
-            return nullptr;
-        }
+    } else {
+        free (pr);
     }
 
     if (pdepth == 1) {
@@ -455,7 +479,7 @@ rr_pixmap_to_surface (const RrInstance *inst, Pixmap pmap, Pixmap mask)
 
     if (mask) {
         cairo_surface_t *msrc = cairo_xlib_surface_create_for_bitmap (
-            dpy, mask, ScreenOfDisplay (dpy, scr), (gint)mw, (gint)mh);
+            dpy, mask, ScreenOfDisplay (dpy, scr), (gint)pw, (gint)ph);
         cairo_set_operator (cr, CAIRO_OPERATOR_DEST_IN);
         cairo_set_source_surface (cr, msrc, 0.0, 0.0);
         cairo_paint (cr);
