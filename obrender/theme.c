@@ -53,6 +53,23 @@ static void themedb_free(ThemeDb *db);
 static bool read_int(ThemeDb *db, const gchar *rname, gint *value);
 static bool read_string(ThemeDb *db, const gchar *rname, const gchar **value);
 static bool read_color(ThemeDb *db, const gchar *rname, RrColor *value);
+typedef enum {
+    DEFAULT_MASK_CLOSE,
+    DEFAULT_MASK_MAX,
+    DEFAULT_MASK_MAX_TOGGLED,
+    DEFAULT_MASK_ICONIFY,
+    DEFAULT_MASK_DESK,
+    DEFAULT_MASK_DESK_TOGGLED,
+    DEFAULT_MASK_SHADE,
+    DEFAULT_MASK_BULLET,
+    DEFAULT_MASK_UP_ARROW,
+    DEFAULT_MASK_DOWN_ARROW,
+} DefaultMaskKind;
+
+static RrPixmapMask *make_default_mask (const RrInstance *inst,
+                                        DefaultMaskKind kind,
+                                        gint w, gint h,
+                                        const guchar *xbm_bits);
 static bool read_mask(const RrInstance *inst, const gchar *path,
                           const gchar *maskname, RrPixmapMask **value);
 static bool read_appearance(ThemeDb *db,
@@ -545,17 +562,20 @@ RrTheme* rr_theme_new(const RrInstance *inst, const gchar *name,
     if (!read_mask(inst, path, "bullet.xbm", &theme->menu_bullet_mask))
     {
         guchar data[] = { 0x01, 0x03, 0x07, 0x0f, 0x07, 0x03, 0x01 };
-        theme->menu_bullet_mask = rr_pixmap_mask_new(inst, 4, 7, (gchar*)data);
+        theme->menu_bullet_mask =
+            make_default_mask(inst, DEFAULT_MASK_BULLET, 4, 7, data);
     }
 
     /* up and down arrows */
     {
         guchar data[] = { 0xfe, 0x00, 0x7c, 0x00, 0x38, 0x00, 0x10, 0x00 };
-        theme->down_arrow_mask = rr_pixmap_mask_new(inst, 9, 4, (gchar*)data);
+        theme->down_arrow_mask =
+            make_default_mask(inst, DEFAULT_MASK_DOWN_ARROW, 9, 4, data);
     }
     {
         guchar data[] = { 0x10, 0x00, 0x38, 0x00, 0x7c, 0x00, 0xfe, 0x00 };
-        theme->up_arrow_mask = rr_pixmap_mask_new(inst, 9, 4, (gchar*)data);
+        theme->up_arrow_mask =
+            make_default_mask(inst, DEFAULT_MASK_UP_ARROW, 9, 4, data);
     }
 
     /* setup the default window icon */
@@ -1544,20 +1564,128 @@ read_pixbuf_mask (const RrInstance *inst, const gchar *filepath)
     return mask;
 }
 
+/* Render crisp anti-aliased Cairo vector glyphs for Openbox's built-in
+   default button and arrow masks when running at HiDPI (scale > 1.0). */
+static RrPixmapMask *
+render_default_vector_mask (const RrInstance *inst, DefaultMaskKind kind,
+                            gint base_w, gint base_h)
+{
+    const gdouble scale = rr_instance_get_scale (inst);
+    const gint sw = rr_instance_scale_px (inst, base_w);
+    const gint sh = rr_instance_scale_px (inst, base_h);
+
+    cairo_surface_t *surf = cairo_image_surface_create (CAIRO_FORMAT_A8, sw, sh);
+    if (cairo_surface_status (surf) != CAIRO_STATUS_SUCCESS) {
+        cairo_surface_destroy (surf);
+        return nullptr;
+    }
+
+    cairo_t *cr = cairo_create (surf);
+    cairo_scale (cr, (gdouble)sw / (gdouble)base_w, (gdouble)sh / (gdouble)base_h);
+    cairo_set_source_rgba (cr, 1.0, 1.0, 1.0, 1.0);
+    cairo_set_line_cap (cr, CAIRO_LINE_CAP_SQUARE);
+    cairo_set_line_join (cr, CAIRO_LINE_JOIN_MITER);
+    (void)scale;
+
+    switch (kind) {
+    case DEFAULT_MASK_CLOSE:
+        cairo_set_line_width (cr, 1.2);
+        cairo_move_to (cr, 0.9, 0.9);
+        cairo_line_to (cr, 5.1, 5.1);
+        cairo_move_to (cr, 5.1, 0.9);
+        cairo_line_to (cr, 0.9, 5.1);
+        cairo_stroke (cr);
+        break;
+    case DEFAULT_MASK_MAX:
+        cairo_rectangle (cr, 0.0, 0.0, 6.0, 2.0);
+        cairo_fill (cr);
+        cairo_set_line_width (cr, 1.0);
+        cairo_rectangle (cr, 0.5, 0.5, 5.0, 5.0);
+        cairo_stroke (cr);
+        break;
+    case DEFAULT_MASK_MAX_TOGGLED:
+        cairo_set_line_width (cr, 1.0);
+        /* Back-right box */
+        cairo_move_to (cr, 1.5, 2.0);
+        cairo_line_to (cr, 1.5, 0.5);
+        cairo_line_to (cr, 5.5, 0.5);
+        cairo_line_to (cr, 5.5, 4.5);
+        cairo_line_to (cr, 4.0, 4.5);
+        cairo_stroke (cr);
+        /* Front-left box */
+        cairo_rectangle (cr, 0.5, 2.5, 3.0, 3.0);
+        cairo_stroke (cr);
+        break;
+    case DEFAULT_MASK_ICONIFY:
+        cairo_rectangle (cr, 0.0, 4.0, 6.0, 2.0);
+        cairo_fill (cr);
+        break;
+    case DEFAULT_MASK_SHADE:
+        cairo_rectangle (cr, 0.0, 0.0, 6.0, 2.0);
+        cairo_fill (cr);
+        break;
+    case DEFAULT_MASK_DESK:
+        cairo_rectangle (cr, 0.0, 0.0, 2.0, 2.0);
+        cairo_rectangle (cr, 4.0, 0.0, 2.0, 2.0);
+        cairo_rectangle (cr, 0.0, 4.0, 2.0, 2.0);
+        cairo_rectangle (cr, 4.0, 4.0, 2.0, 2.0);
+        cairo_fill (cr);
+        break;
+    case DEFAULT_MASK_DESK_TOGGLED:
+        cairo_set_line_width (cr, 1.0);
+        cairo_rectangle (cr, 1.5, 1.5, 3.0, 3.0);
+        cairo_stroke (cr);
+        break;
+    case DEFAULT_MASK_BULLET:
+        cairo_move_to (cr, 0.0, 0.0);
+        cairo_line_to (cr, 4.0, 3.5);
+        cairo_line_to (cr, 0.0, 7.0);
+        cairo_close_path (cr);
+        cairo_fill (cr);
+        break;
+    case DEFAULT_MASK_UP_ARROW:
+        cairo_move_to (cr, 4.5, 0.0);
+        cairo_line_to (cr, 9.0, 4.0);
+        cairo_line_to (cr, 0.0, 4.0);
+        cairo_close_path (cr);
+        cairo_fill (cr);
+        break;
+    case DEFAULT_MASK_DOWN_ARROW:
+        cairo_move_to (cr, 0.0, 0.0);
+        cairo_line_to (cr, 9.0, 0.0);
+        cairo_line_to (cr, 4.5, 4.0);
+        cairo_close_path (cr);
+        cairo_fill (cr);
+        break;
+    }
+
+    cairo_destroy (cr);
+    cairo_surface_flush (surf);
+
+    RrPixmapMask *mask = rr_pixmap_mask_new_from_surface (inst, surf);
+    cairo_surface_destroy (surf);
+    return mask;
+}
+
+static RrPixmapMask *
+make_default_mask (const RrInstance *inst, DefaultMaskKind kind,
+                   gint w, gint h, const guchar *xbm_bits)
+{
+    if (rr_instance_get_scale (inst) > 1.0) {
+        RrPixmapMask *vec = render_default_vector_mask (inst, kind, w, h);
+        if (vec) {
+            return vec;
+        }
+    }
+    return rr_pixmap_mask_new (inst, w, h, (const gchar *)xbm_bits);
+}
+
 static bool
 read_mask (const RrInstance *inst, const gchar *path,
            const gchar *maskname, RrPixmapMask **value)
 {
-    g_autofree gchar *s = g_build_filename (path, maskname, nullptr);
-    gint w, h;
-    g_autofree guchar *bits = nullptr;
-
-    if (read_xbm_file (s, &w, &h, &bits)) {
-        *value = rr_pixmap_mask_new (inst, w, h, (const gchar *)bits);
-        return *value != nullptr;
-    }
-
-    /* Optional SVG / PNG button mask fallback when .xbm is absent */
+    /* Prefer scalable SVG / PNG button masks over legacy 1-bit XBM when
+       a theme ships both (e.g. close.svg alongside close.xbm). */
     if (g_str_has_suffix (maskname, ".xbm")) {
         static const gchar *const exts[] = {".svg", ".png"};
         gsize base_len = strlen (maskname) - 4;
@@ -1571,6 +1699,15 @@ read_mask (const RrInstance *inst, const gchar *path,
                 return true;
             }
         }
+    }
+
+    g_autofree gchar *s = g_build_filename (path, maskname, nullptr);
+    gint w, h;
+    g_autofree guchar *bits = nullptr;
+
+    if (read_xbm_file (s, &w, &h, &bits)) {
+        *value = rr_pixmap_mask_new (inst, w, h, (const gchar *)bits);
+        return *value != nullptr;
     }
 
     return false;
@@ -1796,6 +1933,20 @@ read_default_win_icon (gint *out_w, gint *out_h)
     return im;
 }
 
+static DefaultMaskKind
+default_mask_kind_for_button (const gchar *btnname, bool toggled)
+{
+    if (g_str_equal (btnname, "max"))
+        return toggled ? DEFAULT_MASK_MAX_TOGGLED : DEFAULT_MASK_MAX;
+    if (g_str_equal (btnname, "desk"))
+        return toggled ? DEFAULT_MASK_DESK_TOGGLED : DEFAULT_MASK_DESK;
+    if (g_str_equal (btnname, "shade"))
+        return DEFAULT_MASK_SHADE;
+    if (g_str_equal (btnname, "iconify"))
+        return DEFAULT_MASK_ICONIFY;
+    return DEFAULT_MASK_CLOSE;
+}
+
 static void read_button_styles(ThemeDb *db, const RrInstance *inst, 
                                gchar *path,
                                const RrTheme *theme, RrButton *btn, 
@@ -1810,7 +1961,9 @@ static void read_button_styles(ThemeDb *db, const RrInstance *inst,
     g_snprintf(name, 128, "%s.xbm", btnname);
     if (!read_mask(inst, path, name, &btn->unpressed_mask) && normal_mask)
     {
-        btn->unpressed_mask = rr_pixmap_mask_new(inst, 6, 6, (gchar*)normal_mask);
+        btn->unpressed_mask = make_default_mask(
+            inst, default_mask_kind_for_button(btnname, false),
+            6, 6, normal_mask);
         userdef = false;
     }
     g_snprintf(name, 128, "%s_toggled.xbm", btnname);
@@ -1819,7 +1972,9 @@ static void read_button_styles(ThemeDb *db, const RrInstance *inst,
         if (userdef)
             btn->unpressed_toggled_mask = rr_pixmap_mask_copy(btn->unpressed_mask);
         else
-            btn->unpressed_toggled_mask = rr_pixmap_mask_new(inst, 6, 6, (gchar*)toggled_mask);
+            btn->unpressed_toggled_mask = make_default_mask(
+                inst, default_mask_kind_for_button(btnname, true),
+                6, 6, toggled_mask);
     }
 #define READ_BUTTON_MASK_COPY(type, fallback) \
     g_snprintf(name, 128, "%s_" #type ".xbm", btnname); \

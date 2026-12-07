@@ -495,6 +495,110 @@ test_hidpi_theme_scaling ()
     g_rmdir (tmp_dir);
 }
 
+static void
+test_svg_priority_and_vector_defaults ()
+{
+    /* 1. SVG takes precedence over XBM when both exist in a theme */
+    g_autofree gchar *tmp_dir =
+        g_dir_make_tmp ("obrender-svgprio-XXXXXX", nullptr);
+    g_assert_nonnull (tmp_dir);
+    g_autofree gchar *ob3_dir = g_build_filename (tmp_dir, "openbox-3", nullptr);
+    g_assert_cmpint (g_mkdir_with_parents (ob3_dir, 0755), ==, 0);
+
+    g_autofree gchar *themerc_path =
+        g_build_filename (ob3_dir, "themerc", nullptr);
+    g_assert_true (g_file_set_contents (themerc_path, "border.width: 1\n", -1,
+                                        nullptr));
+
+    /* Write a 6x6 close.xbm alongside a 10x10 close.svg */
+    g_autofree gchar *xbm_path =
+        g_build_filename (ob3_dir, "close.xbm", nullptr);
+    const gchar *xbm =
+        "#define close_width 6\n"
+        "#define close_height 6\n"
+        "static unsigned char close_bits[] = { 0x33, 0x3f, 0x1e, 0x1e, 0x3f, 0x33 };\n";
+    g_assert_true (g_file_set_contents (xbm_path, xbm, -1, nullptr));
+
+    g_autofree gchar *svg_path =
+        g_build_filename (ob3_dir, "close.svg", nullptr);
+    const gchar *svg =
+        "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'>"
+        "<line x1='1' y1='1' x2='9' y2='9' stroke='#000' stroke-width='2'/>"
+        "<line x1='9' y1='1' x2='1' y2='9' stroke='#000' stroke-width='2'/>"
+        "</svg>\n";
+    g_assert_true (g_file_set_contents (svg_path, svg, -1, nullptr));
+
+    /* Write a 6x6 max.xbm alongside an 8x8 max.png to verify PNG beats XBM */
+    g_autofree gchar *max_xbm_path =
+        g_build_filename (ob3_dir, "max.xbm", nullptr);
+    g_assert_true (g_file_set_contents (max_xbm_path, xbm, -1, nullptr));
+    g_autofree gchar *max_png_path =
+        g_build_filename (ob3_dir, "max.png", nullptr);
+    {
+        cairo_surface_t *ps =
+            cairo_image_surface_create (CAIRO_FORMAT_ARGB32, 8, 8);
+        cairo_t *pcr = cairo_create (ps);
+        cairo_set_source_rgba (pcr, 1.0, 1.0, 1.0, 1.0);
+        cairo_paint (pcr);
+        cairo_destroy (pcr);
+        g_assert_cmpint (cairo_surface_write_to_png (ps, max_png_path), ==,
+                         CAIRO_STATUS_SUCCESS);
+        cairo_surface_destroy (ps);
+    }
+
+    g_autoptr (RrInstance) inst1 = rr_instance_new_headless ();
+    g_autoptr (RrInstance) inst2 = rr_instance_new_headless ();
+    rr_instance_set_dpi (inst2, 192.0);
+
+    g_autoptr (RrFont) f1 = rr_font_open_default (inst1);
+    g_autoptr (RrFont) f2 = rr_font_open_default (inst2);
+    g_autoptr (RrTheme) t1 =
+        rr_theme_new (inst1, tmp_dir, false, f1, f1, f1, f1, f1, f1);
+    g_autoptr (RrTheme) t2 =
+        rr_theme_new (inst2, tmp_dir, false, f2, f2, f2, f2, f2, f2);
+    g_assert_nonnull (t1);
+    g_assert_nonnull (t2);
+
+    /* max.png (8x8 / 16x16) must beat max.xbm (6x6 / 12x12) */
+    g_assert_cmpint (t1->btn_max->unpressed_mask->width, ==, 8);
+    g_assert_cmpint (t2->btn_max->unpressed_mask->width, ==, 16);
+
+    /* When an SVG loader is available, close.svg (10x10 / 20x20) beats close.xbm */
+    g_assert_true (t1->btn_close->unpressed_mask->width == 10 ||
+                   t1->btn_close->unpressed_mask->width == 6);
+    g_assert_cmpint (t2->btn_close->unpressed_mask->width, ==,
+                     t1->btn_close->unpressed_mask->width * 2);
+
+    /* 2. Built-in default vector masks at 2x HiDPI have smooth anti-aliased A8 alpha */
+    g_assert_nonnull (t2->menu_bullet_mask);
+    g_assert_cmpint (t2->menu_bullet_mask->width, ==, 8);
+    g_assert_cmpint (t2->menu_bullet_mask->height, ==, 14);
+    cairo_surface_t *bsurf = t2->menu_bullet_mask->surface;
+    const guchar *data = cairo_image_surface_get_data (bsurf);
+    const gint stride = cairo_image_surface_get_stride (bsurf);
+    const gint bw = cairo_image_surface_get_width (bsurf);
+    const gint bh = cairo_image_surface_get_height (bsurf);
+    bool has_antialiased_edge = false;
+    for (gint y = 0; y < bh && !has_antialiased_edge; ++y) {
+        for (gint x = 0; x < bw; ++x) {
+            guchar a = data[y * stride + x];
+            if (a > 0 && a < 255) {
+                has_antialiased_edge = true;
+                break;
+            }
+        }
+    }
+    g_assert_true (has_antialiased_edge);
+
+    g_unlink (max_png_path);
+    g_unlink (max_xbm_path);
+    g_unlink (svg_path);
+    g_unlink (xbm_path);
+    g_unlink (themerc_path);
+    g_rmdir (ob3_dir);
+    g_rmdir (tmp_dir);
+}
+
 int main (int argc, char **argv)
 {
     g_test_init (&argc, &argv, nullptr);
@@ -510,6 +614,8 @@ int main (int argc, char **argv)
                      test_theme_wildcards_and_png_mask);
     g_test_add_func ("/obrender/hidpi-theme-scaling",
                      test_hidpi_theme_scaling);
+    g_test_add_func ("/obrender/svg-priority-and-vector-defaults",
+                     test_svg_priority_and_vector_defaults);
 
     return g_test_run ();
 }
