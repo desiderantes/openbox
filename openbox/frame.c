@@ -1621,7 +1621,8 @@ void frame_client_gravity(ObFrame *self, gint *x, gint *y)
     case SouthGravity:
     case CenterGravity:
         /* the middle of the client will be the middle of the frame */
-        *x -= (self->size.right - self->size.left) / 2;
+        *x -= (self->size.right + self->size.left -
+               self->client->border_width * 2) / 2;
         break;
 
     case NorthEastGravity:
@@ -1651,7 +1652,8 @@ void frame_client_gravity(ObFrame *self, gint *x, gint *y)
     case EastGravity:
     case WestGravity:
         /* the middle of the client will be the middle of the frame */
-        *y -= (self->size.bottom - self->size.top) / 2;
+        *y -= (self->size.bottom + self->size.top -
+               self->client->border_width * 2) / 2;
         break;
 
     case SouthWestGravity:
@@ -1683,7 +1685,8 @@ void frame_frame_gravity(ObFrame *self, gint *x, gint *y)
     case CenterGravity:
     case SouthGravity:
         /* the middle of the client will be the middle of the frame */
-        *x += (self->size.right - self->size.left) / 2;
+        *x += (self->size.right + self->size.left -
+               self->client->border_width * 2) / 2;
         break;
     case NorthEastGravity:
     case EastGravity:
@@ -1710,7 +1713,8 @@ void frame_frame_gravity(ObFrame *self, gint *x, gint *y)
     case CenterGravity:
     case EastGravity:
         /* the middle of the client will be the middle of the frame */
-        *y += (self->size.bottom - self->size.top) / 2;
+        *y += (self->size.bottom + self->size.top -
+               self->client->border_width * 2) / 2;
         break;
     case SouthWestGravity:
     case SouthGravity:

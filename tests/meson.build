@@ -20,6 +20,7 @@ manual_tests = [
     'grouptrancircular2',
     'gtkwindowmenu',
     'hideshow',
+    'icccm',
     'iconifydelay',
     'icons',
     'livedpi',
