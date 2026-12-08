@@ -1,6 +1,6 @@
 /* -*- indent-tabs-mode: nil; tab-width: 4; c-basic-offset: 4; -*-
 
-   tests/pipemenu.cfor the Openbox window manager
+   tests/pipemenu.c for the Openbox window manager
 
    Copyright (c) 2026        Mario Daniel Ruiz Saavedra
 

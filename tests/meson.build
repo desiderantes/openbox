@@ -22,6 +22,7 @@ manual_tests = [
     'hideshow',
     'iconifydelay',
     'icons',
+    'livedpi',
     'mapiconic',
     'mingrow',
     'modal',

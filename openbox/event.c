@@ -1207,6 +1207,15 @@ static void event_handle_root(XEvent *e)
         }
         else if (e->xproperty.atom == OBT_PROP_ATOM(NET_DESKTOP_LAYOUT))
             screen_update_layout();
+        else if (e->xproperty.atom == XA_RESOURCE_MANAGER && ob_rr_inst) {
+            const gdouble old_dpi = rr_instance_get_dpi(ob_rr_inst);
+            rr_instance_refresh_dpi(ob_rr_inst);
+            if (rr_instance_get_dpi(ob_rr_inst) != old_dpi) {
+                ob_debug("Xft.dpi changed (%.1f -> %.1f), reconfiguring",
+                         old_dpi, rr_instance_get_dpi(ob_rr_inst));
+                ob_reconfigure();
+            }
+        }
         break;
     case ConfigureNotify:
         if (obt_display_extension_randr)

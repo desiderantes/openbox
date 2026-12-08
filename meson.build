@@ -251,57 +251,60 @@ configure_file(
 
 root_inc = include_directories('.')
 
-install_data(
-    'COMPLIANCE',
-    'README',
-    'AUTHORS',
-    'CHANGELOG',
-    'COPYING',
-    install_dir: install_docdir,
-)
-
-# Packaging metadata shared between fedora/ and debian/ templates
-deb_date = run_command('env', 'LC_ALL=C', 'date', '-R', check: true).stdout().strip()
-rpm_date = run_command('env', 'LC_ALL=C', 'date', '+%a %b %d %Y', check: true).stdout().strip()
-
-pkg_conf = configuration_data()
-pkg_conf.set('OB_VERSION', ob_version)
-pkg_conf.set('OBT_VERSION', obt_version)
-pkg_conf.set('OBT_SOVERSION', obt_soversion)
-pkg_conf.set('RR_VERSION', rr_version)
-pkg_conf.set('RR_SOVERSION', rr_soversion)
-pkg_conf.set(
-    'PKG_MAINTAINER',
-    'Mario Daniel Ruiz Saavedra <desiderantes93@gmail.com>',
-)
-pkg_conf.set('DEB_DATE', deb_date)
-pkg_conf.set('RPM_DATE', rpm_date)
-foreach key, ver : min_versions
-    pkg_conf.set('MIN_' + key.to_upper() + '_VERSION', ver)
-endforeach
-
 subdir('obt')
 subdir('obrender')
-subdir('libsn')
-subdir('openbox')
-subdir('tools')
-subdir('data')
-subdir('doc')
-subdir('themes')
-if fs.exists('fedora/meson.build')
-    subdir('fedora')
-endif
-if fs.exists('debian/meson.build')
-    subdir('debian')
-endif
-if use_nls
-    subdir('po')
-endif
-if get_option('tests')
-    subdir('tests')
-endif
 
-meson.add_dist_script('scripts/dist-packaging.sh')
+if not meson.is_subproject()
+    install_data(
+        'COMPLIANCE',
+        'README',
+        'AUTHORS',
+        'CHANGELOG',
+        'COPYING',
+        install_dir: install_docdir,
+    )
+
+    # Packaging metadata shared between fedora/ and debian/ templates
+    deb_date = run_command('env', 'LC_ALL=C', 'date', '-R', check: true).stdout().strip()
+    rpm_date = run_command('env', 'LC_ALL=C', 'date', '+%a %b %d %Y', check: true).stdout().strip()
+
+    pkg_conf = configuration_data()
+    pkg_conf.set('OB_VERSION', ob_version)
+    pkg_conf.set('OBT_VERSION', obt_version)
+    pkg_conf.set('OBT_SOVERSION', obt_soversion)
+    pkg_conf.set('RR_VERSION', rr_version)
+    pkg_conf.set('RR_SOVERSION', rr_soversion)
+    pkg_conf.set(
+        'PKG_MAINTAINER',
+        'Mario Daniel Ruiz Saavedra <desiderantes93@gmail.com>',
+    )
+    pkg_conf.set('DEB_DATE', deb_date)
+    pkg_conf.set('RPM_DATE', rpm_date)
+    foreach key, ver : min_versions
+        pkg_conf.set('MIN_' + key.to_upper() + '_VERSION', ver)
+    endforeach
+
+    subdir('libsn')
+    subdir('openbox')
+    subdir('tools')
+    subdir('data')
+    subdir('doc')
+    subdir('themes')
+    if fs.exists('fedora/meson.build')
+        subdir('fedora')
+    endif
+    if fs.exists('debian/meson.build')
+        subdir('debian')
+    endif
+    if use_nls
+        subdir('po')
+    endif
+    if get_option('tests')
+        subdir('tests')
+    endif
+
+    meson.add_dist_script('scripts/dist-packaging.sh')
+endif
 
 summary(
     {
