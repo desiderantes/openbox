@@ -2110,6 +2110,10 @@ static void event_handle_client(ObClient *client, XEvent *e)
             client_update_transient_for(client);
             /* type may have changed, so update the layer */
             client_calc_layer(client);
+            if (client->managed && client->parents) {
+                stacking_remove(CLIENT_AS_WINDOW(client));
+                stacking_add_nonintrusive(CLIENT_AS_WINDOW(client));
+            }
             client_setup_decor_and_functions(client, true);
         } else if (msgtype == OBT_PROP_ATOM(NET_WM_NAME) ||
                    msgtype == OBT_PROP_ATOM(WM_NAME) ||
