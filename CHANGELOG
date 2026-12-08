@@ -35,7 +35,29 @@
   * Dropped Xinerama in favor of required XRandR 1.5+ (XRRGetMonitors) for
     multi-monitor geometry, primary monitor ordering, and live RandR monitor
     change notifications; renamed --debug-xinerama to --debug-multimonitor.
-  * Documented all interactive X11 test programs.
+  * Added named RandR monitor support in configuration (<monitor> by output
+    name), XInput2 pointer/smooth-scroll handling, and optional XFixes pointer
+    barriers across monitor edges.
+  * Added HiDPI scaling driven by Xft.dpi (including live XA_RESOURCE_MANAGER
+    updates without manual reconfigure), scaled mouse/moveresize thresholds,
+    SVG/PNG theme button mask priority, and Cairo vector default button masks.
+  * Expanded EWMH and GTK protocol support: _NET_WM_STATE_FOCUSED,
+    _NET_WM_USER_TIME_WINDOW, _NET_WM_FULLSCREEN_MONITORS, extended two-counter
+    _NET_WM_SYNC_REQUEST, _NET_WM_BYPASS_COMPOSITOR and _NET_WM_OPAQUE_REGION
+    frame propagation, hardened _NET_WM_PING/_NET_WM_PID handling,
+    _GTK_SHOW_WINDOW_MENU, and full _GTK_FRAME_EXTENTS parity.
+  * Replaced external libstartup-notification with an internal pure-XCB
+    Startup Notification 0.1 implementation (libsn/)
+  * Updated cursor lookup to prefer XDG/CSS cursor-spec names with legacy X11
+    fallbacks.
+  * Migrated openbox/frame.c and obrender to XCB (with xcb-shape).
+  * Fixed ICCCM 2.0 Center/North/South/East/West gravity calculation in
+    frame_client_gravity()/frame_frame_gravity() and restacked managed windows
+    above their new parents when WM_TRANSIENT_FOR changes dynamically.
+  * Documented all interactive X11 test programs, added live X11
+    integration tests (including ICCCM/EWMH conformance and stacking/focus
+    regression suites), and added scripts/review.sh, GitHub Actions CI, and
+    Debian/Fedora packaging.
 
 3.6.1:
   * Bump ABI version of libobrender that should have been done in 3.6

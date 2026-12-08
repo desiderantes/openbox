@@ -45,7 +45,7 @@ the version of the spec which Openbox is compliant up to for the hint.
 + _NET_WM_ALLOWED_ACTIONS (1.3)
 + _NET_WM_STRUT (1.3)
 + _NET_WM_STRUT_PARTIAL (1.3)
-	Openbox uses these to create per-monitor struts in Xinerama setups.
+	Openbox uses these to create per-monitor struts in multi-monitor XRandR setups.
 + _NET_WM_ICON_GEOMETRY (1.3)
 + _NET_WM_ICON (1.3)
 + _NET_WM_PID (1.3)

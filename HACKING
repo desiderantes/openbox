@@ -1,13 +1,14 @@
 dirs:
-	openbox - core of the WM
-	render - librender, rendering routines for the WM and for apps
-	parser - libparser, for parsing config files
+	openbox  - core of the WM
+	obrender - libobrender, Cairo/PangoCairo theme & rendering library
+	obt      - libobt, toolkit library (XML, paths, X11 properties, keyboard)
+	libsn    - internal pure-XCB Startup Notification 0.1 implementation
+	tests    - interactive and automated XCB/X11 integration tests
 
-Beware the Client.transient_for. It can be set to a !NULL value of TRAN_GROUP,
-which is not a valid pointer. You must ALWAYS check for TRAN_GROUP before
-following transient_for. However if it is transient for the group, this
-excludes other windows whom are transient for the group, and windows which
-are children of the window (infinite loops would result)!
+Transient relationships are tracked via Client.parents, Client.transients,
+and Client.transient_for_group (updated in client_update_transient_for()).
+Group-transient windows cannot have other group-transient windows as children
+to avoid cycles.
 
 When using coordinates/sizes of windows, make sure you use the right area. The
 Client.area rect is the reference point and size of the *CLIENT* window. This
