@@ -109,7 +109,7 @@ jobs:
         run: |
           meson install -C build --destdir=/tmp/stage
           PKG_CONFIG_PATH="$(find /tmp/stage -type d -name pkgconfig | paste -sd: -)" \
-            pkg-config --validate obt-3.7 obrender-3.7
+            pkg-config --validate obt-4.0 obrender-4.0
 
       - name: Check dist tarball
         if: ${{ matrix.check_dist == true }}

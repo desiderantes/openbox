@@ -152,20 +152,33 @@
             <xsd:element minOccurs="0" name="moveButton" type="ob:button"/>
         </xsd:all>
     </xsd:complexType>
+    <xsd:complexType name="actionlist">
+        <xsd:sequence>
+            <xsd:element minOccurs="0" maxOccurs="unbounded" name="action" type="ob:action"/>
+        </xsd:sequence>
+    </xsd:complexType>
     <xsd:complexType name="action">
         <xsd:all>
             <xsd:element minOccurs="0" name="execute" type="xsd:string"/>
             <xsd:element minOccurs="0" name="startupnotify" type="ob:notify"/>
             <xsd:element minOccurs="0" name="command" type="xsd:string"/>
+            <xsd:element minOccurs="0" name="prompt" type="xsd:string"/>
             <xsd:element minOccurs="0" name="allDesktops" type="ob:bool"/>
             <xsd:element minOccurs="0" name="menu" type="xsd:string"/>
             <xsd:element minOccurs="0" name="delta" type="xsd:integer"/>
-            <xsd:element minOccurs="0" name="x" type="xsd:integer"/>
-            <xsd:element minOccurs="0" name="y" type="xsd:integer"/>
+            <xsd:element minOccurs="0" name="x" type="ob:center_or_int"/>
+            <xsd:element minOccurs="0" name="y" type="ob:center_or_int"/>
+            <xsd:element minOccurs="0" name="width" type="ob:size_value"/>
+            <xsd:element minOccurs="0" name="height" type="ob:size_value"/>
+            <xsd:element minOccurs="0" name="monitor" type="ob:mouse_or_int"/>
             <xsd:element minOccurs="0" name="left" type="xsd:integer"/>
             <xsd:element minOccurs="0" name="right" type="xsd:integer"/>
             <xsd:element minOccurs="0" name="up" type="xsd:integer"/>
             <xsd:element minOccurs="0" name="down" type="xsd:integer"/>
+            <xsd:element minOccurs="0" name="to" type="xsd:string"/>
+            <xsd:element minOccurs="0" name="where" type="xsd:string"/>
+            <xsd:element minOccurs="0" name="direction" type="xsd:string"/>
+            <xsd:element minOccurs="0" name="layer" type="ob:layer"/>
             <xsd:element minOccurs="0" name="desktop">
                 <xsd:simpleType>
                     <xsd:union memberTypes="xsd:integer ob:bool"/>
@@ -175,11 +188,34 @@
             <xsd:element minOccurs="0" name="wrap" type="ob:bool"/>
             <xsd:element minOccurs="0" name="follow" type="ob:bool"/>
             <xsd:element minOccurs="0" name="dialog" type="ob:dialogtype"/>
+            <xsd:element minOccurs="0" name="bar" type="ob:bool"/>
+            <xsd:element minOccurs="0" name="raise" type="ob:bool"/>
+            <xsd:element minOccurs="0" name="interactive" type="ob:bool"/>
             <xsd:element minOccurs="0" name="panels" type="ob:bool"/>
             <xsd:element minOccurs="0" name="here" type="ob:bool"/>
             <xsd:element minOccurs="0" name="linear" type="ob:bool"/>
             <xsd:element minOccurs="0" name="group" type="ob:bool"/>
             <xsd:element minOccurs="0" name="strict" type="ob:bool"/>
+            <xsd:element minOccurs="0" name="both" type="ob:bool"/>
+            <xsd:element minOccurs="0" name="string" type="xsd:string"/>
+            <xsd:element minOccurs="0" name="stopInteractive" type="ob:bool"/>
+            <xsd:element minOccurs="0" name="shaded" type="ob:bool"/>
+            <xsd:element minOccurs="0" name="maximized" type="ob:bool"/>
+            <xsd:element minOccurs="0" name="maximizedhorizontal" type="ob:bool"/>
+            <xsd:element minOccurs="0" name="maximizedvertical" type="ob:bool"/>
+            <xsd:element minOccurs="0" name="iconified" type="ob:bool"/>
+            <xsd:element minOccurs="0" name="focused" type="ob:bool"/>
+            <xsd:element minOccurs="0" name="urgent" type="ob:bool"/>
+            <xsd:element minOccurs="0" name="undecorated" type="ob:bool"/>
+            <xsd:element minOccurs="0" name="omnipresent" type="ob:bool"/>
+            <xsd:element minOccurs="0" name="fullscreen" type="ob:bool"/>
+            <xsd:element minOccurs="0" name="focusable" type="ob:bool"/>
+            <xsd:element minOccurs="0" name="activedesktop" type="ob:bool"/>
+            <xsd:element minOccurs="0" name="title" type="xsd:string"/>
+            <xsd:element minOccurs="0" name="finalactions" type="ob:actionlist"/>
+            <xsd:element minOccurs="0" name="then" type="ob:actionlist"/>
+            <xsd:element minOccurs="0" name="else" type="ob:actionlist"/>
+            <xsd:element minOccurs="0" name="none" type="ob:actionlist"/>
         </xsd:all>
         <xsd:attribute name="name" type="ob:actionname" use="required"/>
     </xsd:complexType>
@@ -189,11 +225,13 @@
             <xsd:element maxOccurs="unbounded" name="keybind" type="ob:keybind"/>
         </xsd:choice>
         <xsd:attribute name="chroot" type="ob:bool"/>
+        <xsd:attribute name="repeat" type="ob:bool"/>
         <xsd:attribute name="key" type="ob:keyname" use="required"/>
     </xsd:complexType>
     <xsd:complexType name="keyboard">
         <xsd:sequence>
             <xsd:element minOccurs="0" name="chainQuitKey" type="ob:keyname"/>
+            <xsd:element minOccurs="0" name="rebindOnMappingNotify" type="ob:bool"/>
             <xsd:element maxOccurs="unbounded" name="keybind" type="ob:keybind"/>
         </xsd:sequence>
     </xsd:complexType>
@@ -208,7 +246,7 @@
         <xsd:sequence>
             <xsd:element maxOccurs="unbounded" name="mousebind" type="ob:mousebind"/>
         </xsd:sequence>
-        <xsd:attribute name="name" type="ob:contextname" use="required"/>
+        <xsd:attribute name="name" type="ob:contextnamelist" use="required"/>
     </xsd:complexType>
     <xsd:complexType name="mouse">
         <xsd:sequence>
@@ -225,7 +263,9 @@
             <xsd:element minOccurs="0" name="hideDelay" type="xsd:integer"/>
             <xsd:element minOccurs="0" name="middle" type="ob:bool"/>
             <xsd:element minOccurs="0" name="submenuShowDelay" type="xsd:integer"/>
+            <xsd:element minOccurs="0" name="submenuHideDelay" type="xsd:integer"/>
             <xsd:element minOccurs="0" name="showIcons" type="ob:bool"/>
+            <xsd:element minOccurs="0" name="applicationIcons" type="ob:bool"/>
             <xsd:element minOccurs="0" name="manageDesktops" type="ob:bool"/>
         </xsd:sequence>
     </xsd:complexType>
@@ -265,6 +305,8 @@
         <xsd:attribute name="type" type="ob:clienttype"/>
         <xsd:attribute name="name" type="xsd:string"/>
         <xsd:attribute name="class" type="xsd:string"/>
+        <xsd:attribute name="groupname" type="xsd:string"/>
+        <xsd:attribute name="groupclass" type="xsd:string"/>
     </xsd:complexType>
     <xsd:complexType name="applications">
         <xsd:sequence>
@@ -283,95 +325,55 @@
       -->
     <xsd:simpleType name="actionname">
         <xsd:restriction base="xsd:string">
-            <xsd:pattern value="[Ii][Ff]"/>
             <xsd:pattern value="[Aa][Cc][Tt][Ii][Vv][Aa][Tt][Ee]"/>
+            <xsd:pattern value="[Aa][Dd][Dd][Dd][Ee][Ss][Kk][Tt][Oo][Pp]([Cc][Uu][Rr][Rr][Ee][Nn][Tt]|[Ll][Aa][Ss][Tt])?"/>
             <xsd:pattern value="[Bb][Rr][Ee][Aa][Kk][Cc][Hh][Rr][Oo][Oo][Tt]"/>
             <xsd:pattern value="[Cc][Ll][Oo][Ss][Ee]"/>
-            <xsd:pattern value="[Dd][Ee][Ss][Kk][Tt][Oo][Pp]"/>
-            <xsd:pattern value="[Dd][Ee][Ss][Kk][Tt][Oo][Pp][Dd][Oo][Ww][Nn]"/>
-            <xsd:pattern value="[Dd][Ee][Ss][Kk][Tt][Oo][Pp][Ll][Aa][Ss][Tt]"/>
-            <xsd:pattern value="[Dd][Ee][Ss][Kk][Tt][Oo][Pp][Ll][Ee][Ff][Tt]"/>
-            <xsd:pattern value="[Dd][Ee][Ss][Kk][Tt][Oo][Pp][Nn][Ee][Xx][Tt]"/>
-            <xsd:pattern value="[Dd][Ee][Ss][Kk][Tt][Oo][Pp][Pp][Rr][Ee][Vv][Ii][Oo][Uu][Ss]"/>
-            <xsd:pattern value="[Dd][Ee][Ss][Kk][Tt][Oo][Pp][Rr][Ii][Gg][Hh][Tt]"/>
-            <xsd:pattern value="[Dd][Ee][Ss][Kk][Tt][Oo][Pp][Uu][Pp]"/>
-            <xsd:pattern value="[Dd][Ii][Rr][Ee][Cc][Tt][Ii][Oo][Nn][Aa][Ll][Ff][Oo][Cc][Uu][Ss][Ee][Aa][Ss][Tt]"/>
-            <xsd:pattern value="[Dd][Ii][Rr][Ee][Cc][Tt][Ii][Oo][Nn][Aa][Ll][Ff][Oo][Cc][Uu][Ss][Nn][Oo][Rr][Tt][Hh]"/>
-            <xsd:pattern value="[Dd][Ii][Rr][Ee][Cc][Tt][Ii][Oo][Nn][Aa][Ll][Ff][Oo][Cc][Uu][Ss][Nn][Oo][Rr][Tt][Hh][Ee][Aa][Ss][Tt]"/>
-            <xsd:pattern value="[Dd][Ii][Rr][Ee][Cc][Tt][Ii][Oo][Nn][Aa][Ll][Ff][Oo][Cc][Uu][Ss][Nn][Oo][Rr][Tt][Hh][Ww][Ee][Ss][Tt]"/>
-            <xsd:pattern value="[Dd][Ii][Rr][Ee][Cc][Tt][Ii][Oo][Nn][Aa][Ll][Ff][Oo][Cc][Uu][Ss][Ss][Oo][Uu][Tt][Hh]"/>
-            <xsd:pattern value="[Dd][Ii][Rr][Ee][Cc][Tt][Ii][Oo][Nn][Aa][Ll][Ff][Oo][Cc][Uu][Ss][Ss][Oo][Uu][Tt][Hh][Ee][Aa][Ss][Tt]"/>
-            <xsd:pattern value="[Dd][Ii][Rr][Ee][Cc][Tt][Ii][Oo][Nn][Aa][Ll][Ff][Oo][Cc][Uu][Ss][Ss][Oo][Uu][Tt][Hh][Ww][Ee][Ss][Tt]"/>
-            <xsd:pattern value="[Dd][Ii][Rr][Ee][Cc][Tt][Ii][Oo][Nn][Aa][Ll][Ff][Oo][Cc][Uu][Ss][Ww][Ee][Ss][Tt]"/>
+            <xsd:pattern value="[Dd][Ee][Bb][Uu][Gg]"/>
+            <xsd:pattern value="[Dd][Ee][Cc][Oo][Rr][Aa][Tt][Ee]"/>
+            <xsd:pattern value="[Dd][Ee][Ss][Kk][Tt][Oo][Pp]([Dd][Oo][Ww][Nn]|[Ll][Aa][Ss][Tt]|[Ll][Ee][Ff][Tt]|[Nn][Ee][Xx][Tt]|[Pp][Rr][Ee][Vv][Ii][Oo][Uu][Ss]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp])?"/>
+            <xsd:pattern value="[Dd][Ii][Rr][Ee][Cc][Tt][Ii][Oo][Nn][Aa][Ll][Cc][Yy][Cc][Ll][Ee][Ww][Ii][Nn][Dd][Oo][Ww][Ss]"/>
+            <xsd:pattern value="[Dd][Ii][Rr][Ee][Cc][Tt][Ii][Oo][Nn][Aa][Ll]([Ff][Oo][Cc][Uu][Ss]|[Tt][Aa][Rr][Gg][Ee][Tt])([Ee][Aa][Ss][Tt]|[Nn][Oo][Rr][Tt][Hh]([Ee][Aa][Ss][Tt]|[Ww][Ee][Ss][Tt])?|[Ss][Oo][Uu][Tt][Hh]([Ee][Aa][Ss][Tt]|[Ww][Ee][Ss][Tt])?|[Ww][Ee][Ss][Tt]|[Ww][Ii][Nn][Dd][Oo][Ww])"/>
             <xsd:pattern value="[Ee][Xx][Ee][Cc][Uu][Tt][Ee]"/>
             <xsd:pattern value="[Ee][Xx][Ii][Tt]"/>
-            <xsd:pattern value="[Ss][Ee][Ss][Ss][Ii][Oo][Nn][Ll][Oo][Gg][Oo][Uu][Tt]"/>
-            <xsd:pattern value="[Ff][Oo][Cc][Uu][Ss]"/>
-            <xsd:pattern value="[Ff][Oo][Cc][Uu][Ss][Tt][Oo][Bb][Oo][Tt][Tt][Oo][Mm]"/>
-            <xsd:pattern value="[Gg][Rr][Oo][Ww][Tt][Oo][Ee][Dd][Gg][Ee][Ee][Aa][Ss][Tt]"/>
-            <xsd:pattern value="[Gg][Rr][Oo][Ww][Tt][Oo][Ee][Dd][Gg][Ee][Nn][Oo][Rr][Tt][Hh]"/>
-            <xsd:pattern value="[Gg][Rr][Oo][Ww][Tt][Oo][Ee][Dd][Gg][Ee][Ss][Oo][Uu][Tt][Hh]"/>
-            <xsd:pattern value="[Gg][Rr][Oo][Ww][Tt][Oo][Ee][Dd][Gg][Ee][Ww][Ee][Ss][Tt]"/>
+            <xsd:pattern value="[Ff][Oo][Cc][Uu][Ss]([Ff][Aa][Ll][Ll][Bb][Aa][Cc][Kk]|[Tt][Oo][Bb][Oo][Tt][Tt][Oo][Mm])?"/>
+            <xsd:pattern value="[Ff][Oo][Rr][Ee][Aa][Cc][Hh]"/>
+            <xsd:pattern value="[Gg][Oo][Tt][Oo][Dd][Ee][Ss][Kk][Tt][Oo][Pp]"/>
+            <xsd:pattern value="[Gg][Rr][Oo][Ww][Tt][Oo][Ee][Dd][Gg][Ee]([Ee][Aa][Ss][Tt]|[Nn][Oo][Rr][Tt][Hh]|[Ss][Oo][Uu][Tt][Hh]|[Ww][Ee][Ss][Tt])?"/>
+            <xsd:pattern value="[Gg][Rr][Oo][Ww][Tt][Oo][Ff][Ii][Ll][Ll]"/>
             <xsd:pattern value="[Ii][Cc][Oo][Nn][Ii][Ff][Yy]"/>
+            <xsd:pattern value="[Ii][Ff]"/>
             <xsd:pattern value="[Kk][Ii][Ll][Ll]"/>
-            <xsd:pattern value="[Ll][Oo][Ww][Ee][Rr]"/>
-            <xsd:pattern value="[Mm][Aa][Xx][Ii][Mm][Ii][Zz][Ee][Ff][Uu][Ll][Ll]"/>
-            <xsd:pattern value="[Mm][Aa][Xx][Ii][Mm][Ii][Zz][Ee][Hh][Oo][Rr][Zz]"/>
-            <xsd:pattern value="[Mm][Aa][Xx][Ii][Mm][Ii][Zz][Ee][Vv][Ee][Rr][Tt]"/>
-            <xsd:pattern value="[Mm][Oo][Vv][Ee]"/>
-            <xsd:pattern value="[Mm][Oo][Vv][Ee][Rr][Ee][Ll][Aa][Tt][Ii][Vv][Ee]"/>
-            <xsd:pattern value="[Mm][Oo][Vv][Ee][Rr][Ee][Ll][Aa][Tt][Ii][Vv][Ee][Hh][Oo][Rr][Zz]"/>
-            <xsd:pattern value="[Mm][Oo][Vv][Ee][Rr][Ee][Ll][Aa][Tt][Ii][Vv][Ee][Vv][Ee][Rr][Tt]"/>
-            <xsd:pattern value="[Mm][Oo][Vv][Ee][Tt][Oo][Cc][Ee][Nn][Tt][Ee][Rr]"/>
-            <xsd:pattern value="[Mm][Oo][Vv][Ee][Ff][Rr][Oo][Mm][Ee][Dd][Gg][Ee][Ee][Aa][Ss][Tt]"/>
-            <xsd:pattern value="[Mm][Oo][Vv][Ee][Ff][Rr][Oo][Mm][Ee][Dd][Gg][Ee][Nn][Oo][Rr][Tt][Hh]"/>
-            <xsd:pattern value="[Mm][Oo][Vv][Ee][Ff][Rr][Oo][Mm][Ee][Dd][Gg][Ee][Ss][Oo][Uu][Tt][Hh]"/>
-            <xsd:pattern value="[Mm][Oo][Vv][Ee][Ff][Rr][Oo][Mm][Ee][Dd][Gg][Ee][Ww][Ee][Ss][Tt]"/>
-            <xsd:pattern value="[Mm][Oo][Vv][Ee][Tt][Oo][Ee][Dd][Gg][Ee][Ee][Aa][Ss][Tt]"/>
-            <xsd:pattern value="[Mm][Oo][Vv][Ee][Tt][Oo][Ee][Dd][Gg][Ee][Nn][Oo][Rr][Tt][Hh]"/>
-            <xsd:pattern value="[Mm][Oo][Vv][Ee][Tt][Oo][Ee][Dd][Gg][Ee][Ss][Oo][Uu][Tt][Hh]"/>
-            <xsd:pattern value="[Mm][Oo][Vv][Ee][Tt][Oo][Ee][Dd][Gg][Ee][Ww][Ee][Ss][Tt]"/>
+            <xsd:pattern value="[Ll][Oo][Ww][Ee][Rr]([Dd][Oo][Cc][Kk])?"/>
+            <xsd:pattern value="[Mm][Aa][Xx][Ii][Mm][Ii][Zz][Ee]([Ff][Uu][Ll][Ll]|[Hh][Oo][Rr][Zz]|[Vv][Ee][Rr][Tt])?"/>
+            <xsd:pattern value="[Mm][Oo][Vv][Ee]([Rr][Ee][Ll][Aa][Tt][Ii][Vv][Ee]([Hh][Oo][Rr][Zz]|[Vv][Ee][Rr][Tt])?|[Rr][Ee][Ss][Ii][Zz][Ee][Tt][Oo]|[Tt][Oo][Cc][Ee][Nn][Tt][Ee][Rr]|([Ff][Rr][Oo][Mm]|[Tt][Oo])[Ee][Dd][Gg][Ee]([Ee][Aa][Ss][Tt]|[Nn][Oo][Rr][Tt][Hh]|[Ss][Oo][Uu][Tt][Hh]|[Ww][Ee][Ss][Tt])?)?"/>
             <xsd:pattern value="[Nn][Ee][Xx][Tt][Ww][Ii][Nn][Dd][Oo][Ww]"/>
             <xsd:pattern value="[Pp][Rr][Ee][Vv][Ii][Oo][Uu][Ss][Ww][Ii][Nn][Dd][Oo][Ww]"/>
-            <xsd:pattern value="[Rr][Aa][Ii][Ss][Ee]"/>
-            <xsd:pattern value="[Rr][Aa][Ii][Ss][Ee][Ll][Oo][Ww][Ee][Rr]"/>
+            <xsd:pattern value="[Rr][Aa][Ii][Ss][Ee]([Dd][Oo][Cc][Kk]|[Ll][Oo][Ww][Ee][Rr])?"/>
             <xsd:pattern value="[Rr][Ee][Cc][Oo][Nn][Ff][Ii][Gg][Uu][Rr][Ee]"/>
-            <xsd:pattern value="[Rr][Ee][Ss][Ii][Zz][Ee]"/>
-            <xsd:pattern value="[Rr][Ee][Ss][Ii][Zz][Ee][Rr][Ee][Ll][Aa][Tt][Ii][Vv][Ee]"/>
-            <xsd:pattern value="[Rr][Ee][Ss][Ii][Zz][Ee][Rr][Ee][Ll][Aa][Tt][Ii][Vv][Ee][Hh][Oo][Rr][Zz]"/>
-            <xsd:pattern value="[Rr][Ee][Ss][Ii][Zz][Ee][Rr][Ee][Ll][Aa][Tt][Ii][Vv][Ee][Vv][Ee][Rr][Tt]"/>
+            <xsd:pattern value="[Rr][Ee][Mm][Oo][Vv][Ee][Dd][Ee][Ss][Kk][Tt][Oo][Pp]([Cc][Uu][Rr][Rr][Ee][Nn][Tt]|[Ll][Aa][Ss][Tt])?"/>
+            <xsd:pattern value="[Rr][Ee][Ss][Ii][Zz][Ee]([Rr][Ee][Ll][Aa][Tt][Ii][Vv][Ee]([Hh][Oo][Rr][Zz]|[Vv][Ee][Rr][Tt])?)?"/>
             <xsd:pattern value="[Rr][Ee][Ss][Tt][Aa][Rr][Tt]"/>
-            <xsd:pattern value="[Ss][Ee][Nn][Dd][Tt][Oo][Bb][Oo][Tt][Tt][Oo][Mm][Ll][Aa][Yy][Ee][Rr]"/>
-            <xsd:pattern value="[Ss][Ee][Nn][Dd][Tt][Oo][Dd][Ee][Ss][Kk][Tt][Oo][Pp]"/>
-            <xsd:pattern value="[Ss][Ee][Nn][Dd][Tt][Oo][Dd][Ee][Ss][Kk][Tt][Oo][Pp][Dd][Oo][Ww][Nn]"/>
-            <xsd:pattern value="[Ss][Ee][Nn][Dd][Tt][Oo][Dd][Ee][Ss][Kk][Tt][Oo][Pp][Ll][Ee][Ff][Tt]"/>
-            <xsd:pattern value="[Ss][Ee][Nn][Dd][Tt][Oo][Dd][Ee][Ss][Kk][Tt][Oo][Pp][Nn][Ee][Xx][Tt]"/>
-            <xsd:pattern value="[Ss][Ee][Nn][Dd][Tt][Oo][Dd][Ee][Ss][Kk][Tt][Oo][Pp][Pp][Rr][Ee][Vv][Ii][Oo][Uu][Ss]"/>
-            <xsd:pattern value="[Ss][Ee][Nn][Dd][Tt][Oo][Dd][Ee][Ss][Kk][Tt][Oo][Pp][Rr][Ii][Gg][Hh][Tt]"/>
-            <xsd:pattern value="[Ss][Ee][Nn][Dd][Tt][Oo][Dd][Ee][Ss][Kk][Tt][Oo][Pp][Uu][Pp]"/>
-            <xsd:pattern value="[Ss][Ee][Nn][Dd][Tt][Oo][Nn][Oo][Rr][Mm][Aa][Ll][Ll][Aa][Yy][Ee][Rr]"/>
-            <xsd:pattern value="[Ss][Ee][Nn][Dd][Tt][Oo][Tt][Oo][Pp][Ll][Aa][Yy][Ee][Rr]"/>
-            <xsd:pattern value="[Ss][Hh][Aa][Dd][Ee]"/>
-            <xsd:pattern value="[Ss][Hh][Aa][Dd][Ee][Ll][Oo][Ww][Ee][Rr]"/>
+            <xsd:pattern value="[Ss][Ee][Nn][Dd][Tt][Oo][Dd][Ee][Ss][Kk][Tt][Oo][Pp]([Dd][Oo][Ww][Nn]|[Ll][Aa][Ss][Tt]|[Ll][Ee][Ff][Tt]|[Nn][Ee][Xx][Tt]|[Pp][Rr][Ee][Vv][Ii][Oo][Uu][Ss]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp])?"/>
+            <xsd:pattern value="[Ss][Ee][Nn][Dd][Tt][Oo]([Bb][Oo][Tt][Tt][Oo][Mm]|[Nn][Oo][Rr][Mm][Aa][Ll]|[Tt][Oo][Pp])?[Ll][Aa][Yy][Ee][Rr]"/>
+            <xsd:pattern value="[Ss][Ee][Ss][Ss][Ii][Oo][Nn][Ll][Oo][Gg][Oo][Uu][Tt]"/>
+            <xsd:pattern value="[Ss][Hh][Aa][Dd][Ee]([Ll][Oo][Ww][Ee][Rr])?"/>
             <xsd:pattern value="[Ss][Hh][Oo][Ww][Dd][Ee][Ss][Kk][Tt][Oo][Pp]"/>
             <xsd:pattern value="[Ss][Hh][Oo][Ww][Mm][Ee][Nn][Uu]"/>
-            <xsd:pattern value="[Tt][Oo][Gg][Gg][Ll][Ee][Aa][Ll][Ww][Aa][Yy][Ss][Oo][Nn][Bb][Oo][Tt][Tt][Oo][Mm]"/>
-            <xsd:pattern value="[Tt][Oo][Gg][Gg][Ll][Ee][Aa][Ll][Ww][Aa][Yy][Ss][Oo][Nn][Tt][Oo][Pp]"/>
+            <xsd:pattern value="[Ss][Hh][Rr][Ii][Nn][Kk][Tt][Oo][Ee][Dd][Gg][Ee]"/>
+            <xsd:pattern value="[Ss][Tt][Oo][Pp]"/>
+            <xsd:pattern value="[Tt][Oo][Gg][Gg][Ll][Ee][Aa][Ll][Ww][Aa][Yy][Ss][Oo][Nn]([Bb][Oo][Tt][Tt][Oo][Mm]|[Tt][Oo][Pp])"/>
             <xsd:pattern value="[Tt][Oo][Gg][Gg][Ll][Ee][Dd][Ee][Cc][Oo][Rr][Aa][Tt][Ii][Oo][Nn][Ss]"/>
             <xsd:pattern value="[Tt][Oo][Gg][Gg][Ll][Ee][Dd][Oo][Cc][Kk][Aa][Uu][Tt][Oo][Hh][Ii][Dd][Ee]"/>
             <xsd:pattern value="[Tt][Oo][Gg][Gg][Ll][Ee][Ff][Uu][Ll][Ll][Ss][Cc][Rr][Ee][Ee][Nn]"/>
-            <xsd:pattern value="[Tt][Oo][Gg][Gg][Ll][Ee][Mm][Aa][Xx][Ii][Mm][Ii][Zz][Ee][Ff][Uu][Ll][Ll]"/>
-            <xsd:pattern value="[Tt][Oo][Gg][Gg][Ll][Ee][Mm][Aa][Xx][Ii][Mm][Ii][Zz][Ee][Hh][Oo][Rr][Zz]"/>
-            <xsd:pattern value="[Tt][Oo][Gg][Gg][Ll][Ee][Mm][Aa][Xx][Ii][Mm][Ii][Zz][Ee][Vv][Ee][Rr][Tt]"/>
+            <xsd:pattern value="[Tt][Oo][Gg][Gg][Ll][Ee][Mm][Aa][Xx][Ii][Mm][Ii][Zz][Ee]([Ff][Uu][Ll][Ll]|[Hh][Oo][Rr][Zz]|[Vv][Ee][Rr][Tt])?"/>
             <xsd:pattern value="[Tt][Oo][Gg][Gg][Ll][Ee][Oo][Mm][Nn][Ii][Pp][Rr][Ee][Ss][Ee][Nn][Tt]"/>
             <xsd:pattern value="[Tt][Oo][Gg][Gg][Ll][Ee][Ss][Hh][Aa][Dd][Ee]"/>
             <xsd:pattern value="[Tt][Oo][Gg][Gg][Ll][Ee][Ss][Hh][Oo][Ww][Dd][Ee][Ss][Kk][Tt][Oo][Pp]"/>
+            <xsd:pattern value="[Uu][Nn][Dd][Ee][Cc][Oo][Rr][Aa][Tt][Ee]"/>
             <xsd:pattern value="[Uu][Nn][Ff][Oo][Cc][Uu][Ss]"/>
-            <xsd:pattern value="[Uu][Nn][Mm][Aa][Xx][Ii][Mm][Ii][Zz][Ee][Ff][Uu][Ll][Ll]"/>
-            <xsd:pattern value="[Uu][Nn][Mm][Aa][Xx][Ii][Mm][Ii][Zz][Ee][Hh][Oo][Rr][Zz]"/>
-            <xsd:pattern value="[Uu][Nn][Mm][Aa][Xx][Ii][Mm][Ii][Zz][Ee][Vv][Ee][Rr][Tt]"/>
-            <xsd:pattern value="[Uu][Nn][Ss][Hh][Aa][Dd][Ee]"/>
-            <xsd:pattern value="[Uu][Nn][Ss][Hh][Aa][Dd][Ee][Rr][Aa][Ii][Ss][Ee]"/>
+            <xsd:pattern value="[Uu][Nn][Mm][Aa][Xx][Ii][Mm][Ii][Zz][Ee]([Ff][Uu][Ll][Ll]|[Hh][Oo][Rr][Zz]|[Vv][Ee][Rr][Tt])?"/>
+            <xsd:pattern value="[Uu][Nn][Ss][Hh][Aa][Dd][Ee]([Rr][Aa][Ii][Ss][Ee])?"/>
             <xsd:pattern value="[Uu][Nn][Ss][Hh][Oo][Ww][Dd][Ee][Ss][Kk][Tt][Oo][Pp]"/>
         </xsd:restriction>
     </xsd:simpleType>
@@ -423,7 +425,7 @@
     </xsd:simpleType>
     <xsd:simpleType name="button">
         <xsd:restriction base="xsd:string">
-            <xsd:pattern value="(([ACMSW]|Mod[1-5])-){,5}(Left|Middle|Right|Up|Down|Button[0-9]+)"/>
+            <xsd:pattern value="(([ACMSW]|Mod[1-5])-){0,5}(Left|Middle|Right|Up|Down|Button[0-9]+)"/>
         </xsd:restriction>
     </xsd:simpleType>
     <xsd:simpleType name="center_or_int">
@@ -443,6 +445,9 @@
             <xsd:minLength value="1"/>
         </xsd:restriction>
     </xsd:simpleType>
+    <xsd:simpleType name="contextnamelist">
+        <xsd:list itemType="ob:contextname"/>
+    </xsd:simpleType>
     <xsd:simpleType name="contextname">
         <xsd:restriction base="xsd:string">
             <xsd:enumeration value="Desktop"/>
@@ -458,6 +463,7 @@
             <xsd:enumeration value="Left"/>
             <xsd:enumeration value="Right"/>
             <xsd:enumeration value="Bottom"/>
+            <xsd:enumeration value="Handle"/>
             <xsd:enumeration value="Maximize"/>
             <xsd:enumeration value="AllDesktops"/>
             <xsd:enumeration value="Shade"/>
@@ -490,7 +496,7 @@
         <xsd:restriction base="xsd:string">
             <!-- FIXME: M, Mod2, Mod5 in addition to S, A, C -->
             <!-- how do we do all substrings and permutations? -->
-            <xsd:pattern value="(([ACMSW]|Mod[1-5])-){,5}[a-zA-Z0-9]*"/>
+            <xsd:pattern value="(([ACMSW]|Mod[1-5])-){0,5}[a-zA-Z0-9]*"/>
         </xsd:restriction>
     </xsd:simpleType>
     <xsd:simpleType name="layer">
@@ -545,6 +551,7 @@
         <xsd:restriction base="xsd:string">
             <xsd:enumeration value="Top"/>
             <xsd:enumeration value="Center"/>
+            <xsd:enumeration value="Fixed"/>
         </xsd:restriction>
     </xsd:simpleType>
     <xsd:simpleType name="popupshow">

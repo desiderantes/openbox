@@ -195,7 +195,7 @@ step "[gcc-full] stage install & pkg-config --validate"
 stage="$TMP_ROOT/stage"
 meson install -C "$TMP_ROOT/gcc-full" --destdir="$stage" >/dev/null
 pc_path=$(find "$stage" -type d -name pkgconfig | paste -sd: -)
-PKG_CONFIG_PATH="$pc_path" pkg-config --validate obt-3.7 obrender-3.7
+PKG_CONFIG_PATH="$pc_path" pkg-config --validate obt-4.0 obrender-4.0
 
 step "[gcc-full] meson dist --allow-dirty"
 meson dist -C "$TMP_ROOT/gcc-full" --formats xztar --allow-dirty

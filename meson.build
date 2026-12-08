@@ -1,7 +1,7 @@
 project(
     'openbox',
     'c',
-    version: '3.7',
+    version: '4.0',
     license: 'GPL-2.0-or-later',
     meson_version: '>= 1.10.0',
     default_options: [
@@ -29,8 +29,8 @@ default_theme = get_option('default-theme')
 # If any functions have been added, set *_interface_age to 0.
 # If backwards compatibility has been broken, set *_binary_age and *_interface_age to 0.
 # If you set anything to 0, also bump *_minor_version.
-rr_major_version = 3
-rr_minor_version = 7
+rr_major_version = 4
+rr_minor_version = 0
 rr_micro_version = 34
 rr_interface_age = 0
 rr_binary_age = 0
@@ -43,8 +43,8 @@ rr_current_minus_age = rr_current - rr_age
 rr_soversion = f'@rr_current_minus_age@'
 rr_so_version = f'@rr_current_minus_age@.@rr_age@.@rr_revision@'
 
-obt_major_version = 3
-obt_minor_version = 7
+obt_major_version = 4
+obt_minor_version = 0
 obt_micro_version = 6
 obt_interface_age = 0
 obt_binary_age = 0

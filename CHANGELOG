@@ -1,4 +1,4 @@
-3.7:
+4.0:
   * Update translations.
   * Fix ShapeInput shape mask propagation (clickthrough windows).
   * Add fullscreen, focusable conditions to If and ForEach actions.
@@ -21,7 +21,7 @@
     GLib/glib-unix APIs, adopted g_autoptr, g_rc_box, and GLib list/string
     helpers).
   * Ported obt unit tests to GTest with Meson TAP integration.
-  * Bumped libobrender and libobt ABI versions for 3.7 and enabled hidden
+  * Bumped libobrender and libobt ABI versions for 4.0 and enabled hidden
     default symbol visibility.
   * Added integer overflow checks for image and mask buffer allocations.
   * Fixed a heap-use-after-free and memory leaks in client_fake_manage /
